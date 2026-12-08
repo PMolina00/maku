@@ -1,0 +1,83 @@
+package ui
+
+// Identificar es la página para buscar en TMDB el título correcto y elegirlo, o quitar la identificación.
+templ Identificar(css string, v IdentificarVista) {
+	@LayoutNuevoEn("Identificar " + v.Nombre, css, "") {
+		<div class="mk-ident">
+			<a class="dp-btn quiet sm mk-ficha-volver" href={ templ.SafeURL(rutaTitulo(v.Title.ID)) }>&lsaquo; Volver a la ficha</a>
+			<h1 class="dp-display">Identificar</h1>
+			<p class="dp-label dp-muted">{ v.Nombre } &middot; archivo: { v.Title.Name }</p>
+			if !v.TMDBActivo {
+				<section class="dp-frame mk-marco">
+					<div class="mk-vacio-cuerpo">
+						<h2 class="dp-label dp-signal">TMDB está desactivado</h2>
+						<p class="dp-muted">Para buscar y elegir un título hace falta configurar <code>tmdb.api_key</code> y reiniciar maku. Mientras tanto solo podés quitar la identificación.</p>
+					</div>
+				</section>
+			} else {
+				<form class="mk-busca mk-ident-busca" method="get" action={ templ.SafeURL(rutaIdentificar(v.Title.ID)) } role="search">
+					<label class="dp-field" for="q">
+						<span class="mk-solo-lectores">Nombre a buscar</span>
+						<input id="q" type="text" name="q" value={ v.Q } placeholder="Nombre a buscar" autocomplete="off" required/>
+					</label>
+					<label class="dp-field mk-ident-anio" for="anio">
+						<span class="mk-solo-lectores">Año (opcional)</span>
+						<input id="anio" type="text" inputmode="numeric" name="anio" value={ v.Anio } placeholder="Año" maxlength="4" autocomplete="off"/>
+					</label>
+					<button class="dp-btn primary" type="submit">Buscar</button>
+				</form>
+				if v.Aviso != "" {
+					<p class="dp-muted" role="status">{ v.Aviso }</p>
+				}
+				if len(v.Candidatos) > 0 {
+					<ul class="mk-lista" aria-label="Resultados de TMDB">
+						for _, c := range v.Candidatos {
+							<li class="dp-frame mk-cand">
+								<div class="mk-cand-texto">
+									<strong>{ c.Titulo }</strong>
+									if a := anioCand(c.Anio); a != "" {
+										<span class="dp-label dp-dim">{ a }</span>
+									}
+									if c.Original != "" {
+										<span class="dp-label dp-dim">{ c.Original }</span>
+									}
+									if c.Sinopsis != "" {
+										<p class="mk-ep-desc">{ c.Sinopsis }</p>
+									}
+								</div>
+								<form method="post" action={ templ.SafeURL(rutaIdentificar(v.Title.ID)) }>
+									<input type="hidden" name="tmdb_id" value={ idTexto(c.ID) }/>
+									<button class="dp-btn ghost" type="submit" aria-label={ "Usar " + c.Titulo }>Usar este</button>
+								</form>
+							</li>
+						}
+					</ul>
+				}
+				<section class="dp-frame mk-marco" aria-labelledby="s-id-tmdb">
+					<div class="mk-marco-cab"><h2 id="s-id-tmdb" class="dp-label dp-signal">Tengo el ID de TMDB</h2></div>
+					<div class="dp-ruler"></div>
+					<div class="mk-marco-cuerpo">
+						<form class="mk-busca mk-ident-busca" method="post" action={ templ.SafeURL(rutaIdentificar(v.Title.ID)) }>
+							<label class="dp-field" for="tmdb_id">
+								<span class="mk-solo-lectores">ID numérico de TMDB</span>
+								<input id="tmdb_id" type="text" inputmode="numeric" pattern="[0-9]+" name="tmdb_id" placeholder="ID numérico de TMDB" autocomplete="off" required/>
+							</label>
+							<button class="dp-btn ghost" type="submit">Usar este ID</button>
+						</form>
+					</div>
+				</section>
+			}
+			<section class="dp-frame mk-marco" aria-labelledby="s-id-quitar">
+				<div class="mk-marco-cab"><h2 id="s-id-quitar" class="dp-label dp-signal">Quitar identificación</h2></div>
+				<div class="dp-ruler"></div>
+				<div class="mk-marco-cuerpo">
+					<p class="dp-muted">El título queda sin póster, sinopsis ni reparto, con el nombre del archivo, y maku no vuelve a identificarlo solo.</p>
+					<form method="post" action={ templ.SafeURL(rutaIdentificar(v.Title.ID)) }>
+						<input type="hidden" name="quitar" value="1"/>
+						<button class="dp-btn danger" type="submit">Quitar identificación</button>
+					</form>
+				</div>
+			</section>
+		</div>
+	}
+}

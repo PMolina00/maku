@@ -1,0 +1,120 @@
+package ui
+
+import (
+	"net/url"
+
+	"github.com/PMolina00/maku/internal/store"
+)
+
+// iconoLupa es la lupa de los campos de búsqueda.
+templ iconoLupa() {
+	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M16 16l4 4"></path></svg>
+}
+
+// Buscar es la página /buscar: campo grande, chips de género y resultados (buscar.js los actualiza al escribir).
+templ Buscar(css string, v BuscarVista) {
+	@LayoutNuevoEn("Buscar", css, "buscar") {
+		<div class="mk-resultados mk-buscar">
+			<h1 class="mk-solo-lectores">Buscar</h1>
+			<div class="mk-buscar-cab">
+				<form id="buscar" class="mk-busca grande" method="get" action="/buscar" role="search">
+					<label class="dp-field" for="q">
+						@iconoLupa()
+						<span class="mk-solo-lectores">Buscar títulos</span>
+						<input id="q" type="search" name="q" value={ v.Q } placeholder="Buscar títulos" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search" if v.Q == "" {
+							autofocus
+						}/>
+						<button id="q-borrar" class="mk-borrar" type="button" aria-label="Borrar texto" hidden>
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+						</button>
+					</label>
+					<input type="hidden" name="genero" value={ v.Genero }/>
+					<button class="mk-solo-lectores" type="submit">Buscar</button>
+				</form>
+			</div>
+			<p id="anuncio" class="mk-solo-lectores" role="status" aria-live="polite"></p>
+			<div id="resultados">
+				@ResultadosBuscar(v)
+			</div>
+		</div>
+	}
+}
+
+// ResultadosBuscar es el fragmento de resultados: lo pinta la página completa y lo devuelve ?parcial=1.
+templ ResultadosBuscar(v BuscarVista) {
+	<div class="mk-res" data-total={ itoa(int64(len(v.Titulos))) }>
+		if v.Vacia {
+			@estadoVacio("Sin títulos", "Tu biblioteca está vacía", "Todavía no se escaneó nada. Cuando termine el escaneo, tus títulos aparecen acá.") {
+			}
+		} else {
+			if v.Explorando() {
+				<h2 class="dp-label dp-muted">Explorar por género</h2>
+			}
+			<nav aria-label="Géneros">
+				<ul class="mk-chips">
+					<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro(v.Q, "")) } if v.Genero == "" {
+ aria-current="true"
+}>Todos</a></li>
+					for _, g := range v.Generos {
+						<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro(v.Q, g)) } if v.Genero == g {
+ aria-current="true"
+}>{ g }</a></li>
+					}
+				</ul>
+			</nav>
+			<p class="mk-contador"><span class="dp-label dp-muted">{ v.contador() }</span></p>
+			if len(v.Titulos) == 0 {
+				@estadoVacio("Sin resultados", "No encontramos nada", "Probá con otro nombre o quitá el filtro de género.") {
+					<div><a class="dp-btn ghost" href="/buscar">Limpiar búsqueda</a></div>
+				}
+			} else {
+				<ul class="mk-rejilla">
+					for _, t := range v.Titulos {
+						@tarjetaTitulo(t)
+					}
+				</ul>
+			}
+		}
+		if v.Q != "" && VisitanteDe(ctx).Solicitar {
+			<p class="mk-solicitar"><a href={ templ.SafeURL("/solicitar?q=" + url.QueryEscape(v.Q)) }>¿No está? Solicitalo</a></p>
+		}
+	</div>
+}
+
+// Sugerencias es el fragmento del panel flotante de la barra: opciones de un listbox.
+templ Sugerencias(v SugerenciasVista) {
+	if len(v.Titulos) == 0 {
+		<div class="mk-sug-vacio" role="option" aria-disabled="true">Sin resultados</div>
+	}
+	for i, t := range v.Titulos {
+		@sugerencia(i, t)
+	}
+	<a id="sug-todos" class="mk-sug-todos" role="option" href={ templ.SafeURL(rutaFiltro(v.Q, "")) }>Ver todos los resultados</a>
+}
+
+// sugerencia es una fila compacta: miniatura, nombre y "año · tipo".
+templ sugerencia(i int, t store.TituloLista) {
+	<a id={ "sug-" + itoa(int64(i)) } class="mk-sug-item" role="option" href={ templ.SafeURL(rutaTitulo(t.ID)) }>
+		if t.Poster {
+			<span class="dp-poster p23"><img src={ rutaPoster(t.ID) } width="40" height="60" loading="lazy" alt=""/></span>
+		} else {
+			<span class={ "dp-poster p23", arte(t.ID) }></span>
+		}
+		<span class="mk-sug-txt">
+			<span class="mk-tarj-nombre">{ t.Nombre }</span>
+			<span class="dp-label dp-dim">{ lineaSugerencia(t) }</span>
+		</span>
+	</a>
+}
+
+// campoBarra es el campo de la barra superior (solo en pantallas anchas): abre el panel de sugerencias al escribir.
+templ campoBarra() {
+	<form class="mk-bar-busca" method="get" action="/buscar" role="search">
+		<label class="dp-field" for="q-bar">
+			@iconoLupa()
+			<span class="mk-solo-lectores">Buscar títulos</span>
+			<input id="q-bar" type="search" name="q" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="Buscar títulos  ( / )" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
+		</label>
+		<div id="sug" class="dp-frame mk-sug" role="listbox" aria-label="Sugerencias" hidden></div>
+	</form>
+}

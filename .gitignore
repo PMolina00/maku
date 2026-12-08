@@ -1,0 +1,6 @@
+bin/
+*.exe
+dist/
+deploy/desplegar.env
+maku.yaml
+*.db

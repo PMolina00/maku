@@ -1,0 +1,14 @@
+{
+    "packets": [
+        {
+            "codec_type": "subtitle",
+            "stream_index": 1,
+            "pts": 1000,
+            "pts_time": "1.000000",
+            "duration": 1500,
+            "duration_time": "1.500000",
+            "size": "42",
+            "data": "\n00000000: 486f 6c61 206d 756e 646f 206c 6172 676f  Hola mundo largo\n00000010: 2070 6172 6120 7061 7361 7220 6465 2031   para pasar de 1\n00000020: 3620 6279 7465 7320 6f6b                 6 bytes ok\n"
+        }
+    ]
+}

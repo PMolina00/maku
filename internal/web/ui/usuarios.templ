@@ -1,0 +1,46 @@
+package ui
+
+import "strconv"
+
+// AdminUsuarios lista las cuentas del servidor, una fila por cuenta.
+templ AdminUsuarios(css string, filas []UsuarioFila) {
+	@LayoutNuevoEn("Usuarios", css, "admin") {
+		<div class="mk-admin">
+			<div class="mk-admin-cab"><h1 class="dp-display">Usuarios</h1></div>
+			@AdminSecciones("/admin/usuarios")
+			@marco("u-cuentas", "Cuentas") {
+				<a class="dp-btn primary" href="/admin/usuarios/nuevo">Nuevo usuario</a>
+				if len(filas) == 0 {
+					<p class="dp-muted">Todavía no hay cuentas.</p>
+				} else {
+					<table class="mk-tabla">
+						<thead>
+							<tr>
+								<th class="dp-label dp-dim">Usuario</th>
+								<th class="dp-label dp-dim">Rol</th>
+								<th class="dp-label dp-dim">Administrar</th>
+								<th class="dp-label dp-dim">Solicitar</th>
+								<th class="dp-label dp-dim">Aprobación automática</th>
+								<th class="dp-label dp-dim">Estado</th>
+								<th class="dp-label dp-dim">Perfiles</th>
+							</tr>
+						</thead>
+						<tbody>
+							for _, f := range filas {
+								<tr>
+									<td><a href={ templ.URL("/admin/usuarios/" + strconv.FormatInt(f.ID, 10)) }>{ f.Usuario }</a></td>
+									<td><span class="dp-chip">{ f.Rol }</span></td>
+									<td><input type="checkbox" disabled checked?={ f.Administrar } aria-label="Administrar"/></td>
+									<td><input type="checkbox" disabled checked?={ f.Solicitar } aria-label="Solicitar"/></td>
+									<td><input type="checkbox" disabled checked?={ f.AutoAprobar } aria-label="Aprobación automática"/></td>
+									<td><span class="dp-label">{ f.Estado }</span></td>
+									<td><span class="dp-readout">{ strconv.Itoa(f.Perfiles) }</span></td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				}
+			}
+		</div>
+	}
+}

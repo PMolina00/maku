@@ -1,0 +1,39 @@
+package ui
+
+// AdminUsuarioNuevo es la página de alta de cuenta; usuario y rol se precargan con lo enviado.
+templ AdminUsuarioNuevo(css, mensaje, usuario, rol string) {
+	@LayoutNuevoEn("Nuevo usuario", css, "admin") {
+		<div class="mk-admin">
+			<div class="mk-admin-cab"><h1 class="dp-display">Nuevo usuario</h1></div>
+			@AdminSecciones("/admin/usuarios")
+			@marco("u-nuevo", "Cuenta") {
+				if mensaje != "" {
+					<p role="alert" class="mk-aviso">{ mensaje }</p>
+				}
+				<form class="mk-form" method="post" action="/admin/usuarios">
+					<label for="nu-usuario">
+						<span class="dp-label dp-dim">Usuario</span>
+						<span class="dp-field"><input id="nu-usuario" type="text" name="usuario" value={ usuario } autocomplete="off" required/></span>
+					</label>
+					<label for="nu-clave">
+						<span class="dp-label dp-dim">Contraseña</span>
+						<span class="dp-field"><input id="nu-clave" type="password" name="clave" autocomplete="new-password" required/></span>
+					</label>
+					<label for="nu-rol">
+						<span class="dp-label dp-dim">Rol</span>
+						<span class="dp-field">
+							<select id="nu-rol" name="rol">
+								<option value="usuario" selected?={ rol == "usuario" }>usuario</option>
+								<option value="admin" selected?={ rol == "admin" }>admin</option>
+							</select>
+						</span>
+					</label>
+					<label><input type="checkbox" name="administrar"/> <span class="dp-label">Administrar</span></label>
+					<label><input type="checkbox" name="solicitar"/> <span class="dp-label">Solicitar</span></label>
+					<label><input type="checkbox" name="auto_aprobar"/> <span class="dp-label">Aprobación automática</span></label>
+					<button class="dp-btn primary" type="submit">Crear cuenta</button>
+				</form>
+			}
+		</div>
+	}
+}

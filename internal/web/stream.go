@@ -1,0 +1,193 @@
+package web
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/PMolina00/maku/internal/playplan"
+	"github.com/PMolina00/maku/internal/session"
+)
+
+const caducidadExterno = 12 * time.Hour
+
+type capsJSON struct {
+	Video []string `json:"video"`
+	Audio []string `json:"audio"`
+}
+
+type audioJSON struct {
+	Indice  int    `json:"indice"`
+	Idioma  string `json:"idioma"`
+	Titulo  string `json:"titulo"`
+	Accion  string `json:"accion"`
+	Canales int    `json:"canales"`
+	Codec   string `json:"codec"`
+	Defecto bool   `json:"defecto"`
+}
+
+type playJSON struct {
+	Via     string `json:"via"`
+	Motivo  string `json:"motivo"`
+	URL     string `json:"url"`
+	Externo string `json:"externo"`
+	// ExternoCaducaH: horas de validez del token de Externo.
+	ExternoCaducaH int         `json:"externo_caduca_h"`
+	Duracion       float64     `json:"duracion"`
+	Audios         []audioJSON `json:"audios"`
+	Subs           []subJSON   `json:"subs"`
+	// Optim solo va cuando el vídeo no se reproduce tal cual, se puede preparar una versión compatible
+	// y la cuenta tiene el permiso "administrar".
+	Optim *optimJSON `json:"optim,omitempty"`
+}
+
+func conjunto(l []string) map[string]bool {
+	m := map[string]bool{}
+	for _, s := range l {
+		m[s] = true
+	}
+	return m
+}
+
+// registrarStream añade POST /api/play/{fileID} y las rutas /stream/{sid}/... (la sesión la exige el router).
+func registrarStream(mux *http.ServeMux, d Deps) {
+	sinGestor := func(w http.ResponseWriter) bool {
+		if d.Sesiones == nil {
+			http.Error(w, "reproducción no disponible", http.StatusServiceUnavailable)
+		}
+		return d.Sesiones == nil
+	}
+	fallo := func(w http.ResponseWriter, r *http.Request, err error) {
+		switch {
+		case errors.Is(err, session.ErrRendition), errors.Is(err, session.ErrFueraDeRango):
+			http.NotFound(w, r)
+		default:
+			d.Logger.Error("streaming", "ruta", r.URL.Path, "error", err)
+			http.Error(w, "error interno", http.StatusInternalServerError)
+		}
+	}
+
+	mux.HandleFunc("POST /api/play/{fileID}", func(w http.ResponseWriter, r *http.Request) {
+		if sinGestor(w) {
+			return
+		}
+		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
+		var c capsJSON
+		if err != nil || id <= 0 || json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&c) != nil {
+			http.Error(w, "petición inválida", http.StatusBadRequest)
+			return
+		}
+		f, err := d.Store.ObtenerFile(id)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		ruta, err := dentroDeRaices(f.Path, d.Raices)
+		if err != nil {
+			d.Logger.Warn("play rechazado", "id", id, "error", err)
+			http.NotFound(w, r)
+			return
+		}
+		s, err := d.Sesiones.Abrir(r.Context(), id, ruta, playplan.Caps{Video: conjunto(c.Video), Audio: conjunto(c.Audio)})
+		if errors.Is(err, session.ErrNoPreparado) {
+			http.Error(w, "el archivo aún no está preparado", http.StatusConflict)
+			return
+		} else if err != nil {
+			fallo(w, r, err)
+			return
+		}
+		p := s.Plan()
+		rec := "/file/" + strconv.FormatInt(id, 10)
+		cuenta, _ := cuentaDe(r)
+		out := playJSON{Via: string(p.Via), Motivo: p.Motivo, Duracion: s.Duracion(), Audios: []audioJSON{}, Subs: pistasSubs(d, id),
+			Externo: enlaceExterno(d.ClaveHMAC, id, cuenta.ID, time.Now().Add(caducidadExterno)), ExternoCaducaH: int(caducidadExterno.Hours())}
+		if p.Via == playplan.Externo && p.Video >= 0 && d.Optim != nil && puedeOptimizar(r) {
+			out.Optim = estadoOptim(d.Optim, id, ruta)
+		}
+		switch p.Via {
+		case playplan.Directo:
+			out.URL = rec
+		case playplan.HLS:
+			out.URL = "/stream/" + s.ID() + "/master.m3u8"
+		}
+		for i, a := range p.Audios {
+			out.Audios = append(out.Audios, audioJSON{i, a.Lang, a.Title, string(a.Accion), a.Canales, a.Codec, a.Default})
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(out)
+	})
+
+	// sesion resuelve {sid}; si no existe responde 404.
+	sesion := func(w http.ResponseWriter, r *http.Request) *session.Sesion {
+		if sinGestor(w) {
+			return nil
+		}
+		s, ok := d.Sesiones.Sesion(r.PathValue("sid"))
+		if !ok {
+			http.NotFound(w, r)
+			return nil
+		}
+		return s
+	}
+
+	mux.HandleFunc("GET /stream/{sid}/{lista}", func(w http.ResponseWriter, r *http.Request) {
+		s := sesion(w, r)
+		if s == nil {
+			return
+		}
+		nombre, ok := strings.CutSuffix(r.PathValue("lista"), ".m3u8")
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		var cuerpo string
+		if nombre == "master" {
+			a, err := strconv.Atoi(r.URL.Query().Get("a"))
+			if err != nil {
+				a = -1 // sin parámetro o inválido: pista por defecto
+			}
+			cuerpo = s.Master(a)
+		} else {
+			var err error
+			if cuerpo, err = s.Playlist(nombre); err != nil {
+				fallo(w, r, err)
+				return
+			}
+		}
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write([]byte(cuerpo))
+	})
+
+	mux.HandleFunc("GET /stream/{sid}/{rend}/{archivo}", func(w http.ResponseWriter, r *http.Request) {
+		s := sesion(w, r)
+		if s == nil {
+			return
+		}
+		var datos []byte
+		var err error
+		if a := r.PathValue("archivo"); a == "init.mp4" {
+			datos, err = s.Init(r.Context(), r.PathValue("rend"))
+		} else if num, ok := strings.CutSuffix(a, ".m4s"); ok {
+			n, e := strconv.Atoi(num)
+			if e != nil || n < 0 {
+				http.NotFound(w, r)
+				return
+			}
+			datos, err = s.Segmento(r.Context(), r.PathValue("rend"), n)
+		} else {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			fallo(w, r, err)
+			return
+		}
+		w.Header().Set("Content-Type", "video/mp4")
+		w.Header().Set("Cache-Control", "private, max-age=3600")
+		_, _ = w.Write(datos)
+	})
+}

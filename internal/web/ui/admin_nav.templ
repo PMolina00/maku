@@ -1,0 +1,18 @@
+package ui
+
+// enlaceSeccion es un enlace de la barra de secciones; el de la sección activa se marca.
+templ enlaceSeccion(href, texto, activa string) {
+	<a href={ templ.SafeURL(href) } if href == activa { class="on" aria-current="page" }>{ texto }</a>
+}
+
+// AdminSecciones es la barra de secciones de Administración; activa es la ruta de la sección actual.
+templ AdminSecciones(activa string) {
+	<nav class="mk-admin-secciones" aria-label="Secciones de administración">
+		@enlaceSeccion("/admin", "Biblioteca y escaneo", activa)
+		@enlaceSeccion("/admin/solicitudes", "Solicitudes", activa)
+		if VisitanteDe(ctx).Cuentas {
+			@enlaceSeccion("/admin/usuarios", "Usuarios", activa)
+		}
+		@enlaceSeccion("/admin/conexiones", "Conexiones", activa)
+	</nav>
+}

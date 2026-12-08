@@ -1,0 +1,23 @@
+package ui
+
+// AdminConexiones muestra si maku llega a TMDB, Radarr y Sonarr.
+templ AdminConexiones(css string, v ConexionesVista) {
+	@LayoutNuevoEn("Conexiones", css, "admin") {
+		<div class="mk-admin">
+			<div class="mk-admin-cab"><h1 class="dp-display">Conexiones</h1></div>
+			@AdminSecciones("/admin/conexiones")
+			if v.Nota != "" {
+				<p class="dp-muted">{ v.Nota }</p>
+			}
+			for i, f := range v.Filas {
+				@marco("c-"+itoa(int64(i)), f.Titulo) {
+					<p><span class="dp-label dp-dim">Estado</span> <span>{ f.Estado }</span></p>
+					<p><span class="dp-label dp-dim">URL</span> <span>{ f.URL }</span></p>
+					<p><span class="dp-label dp-dim">Versión</span> <span>{ f.Version }</span></p>
+					<p><span class="dp-label dp-dim">Último error</span> <span>{ f.UltimoError }</span></p>
+				}
+			}
+			<p class="dp-muted">La configuración de Radarr y Sonarr se cambia, por ahora, en el archivo de configuración (claves radarr.* y sonarr.*). Más adelante se podrá editar desde aquí.</p>
+		</div>
+	}
+}

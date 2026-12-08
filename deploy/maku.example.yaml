@@ -1,0 +1,50 @@
+# Ejemplo de configuración de maku (Linux con systemd). Copiar a /etc/maku/maku.yaml y ajustar.
+# Solo claves que admite internal/config. Ver docs/despliegue.md.
+
+# Raíces de la biblioteca (carpetas locales o montadas por NFS/SMB). Deben existir al arrancar.
+raices: ["/srv/media"]
+
+# Direcciones de escucha. maku está pensado para una LAN o una VPN: escuchá en la IP
+# de la red local y/o de la VPN de este equipo, nunca en una interfaz expuesta a Internet.
+# Una IP que no es de este equipo hace que maku no arranque ("escuchando en ...").
+escuchar: ["127.0.0.1:8097"]
+# escuchar: ["<ip-lan-de-este-equipo>:8097", "<ip-vpn-de-este-equipo>:8097"]
+
+ffmpeg: /usr/bin/ffmpeg
+ffprobe: /usr/bin/ffprobe
+
+dir_datos: /var/lib/maku
+dir_cache: /var/cache/maku
+
+# Opcional: hash bcrypt (lo escribe «maku passwd») para sembrar la cuenta "admin" si la base no tiene
+# ninguna cuenta. Lo normal es dejarlo vacío y crear la primera con «maku cuenta crear <usuario> --admin».
+auth.password_hash: ""
+
+# Token para el webhook de Sonarr/Radarr (POST /api/scan sin sesión, cabecera X-Maku-Token).
+# Mínimo 16 caracteres; genéralo con `openssl rand -hex 24`. Vacío o ausente lo desactiva.
+# scan.token: "sustituir-por-el-token-generado"
+
+# Tope de la caché de segmentos HLS (mínimo 100MB; por defecto 2GB). Se purgan los más antiguos.
+# cache.max_segmentos: 2GB
+
+# Vídeos que el navegador no decodifica se recodifican en segundo plano a H.264.
+# optimizar.max: tope de esa caché (por defecto 20GB; se purgan los más antiguos).
+# optimizar.auto: generarlos automáticamente (por defecto true).
+# optimizar.max: 20GB
+# optimizar.auto: true
+
+# Metadatos y pósters desde TMDB: «API Key (v3)» de themoviedb.org. Vacía = desactivado.
+# Cada instalación necesita su propia clave, sujeta a los términos de uso de la API de TMDB.
+# tmdb.api_key: ""
+# tmdb.idioma: es-MX
+
+# Integración con Radarr (películas) y Sonarr (series). Sin configurar, queda desactivada.
+# Si hay url debe haber api_key (y al revés); url debe ser http o https.
+# radarr.url: "http://127.0.0.1:7878"
+# radarr.api_key: "sustituir-por-la-clave-de-radarr"
+# radarr.perfil_calidad: "HD-1080p"
+# radarr.carpeta_raiz: "/srv/media/peliculas"
+# sonarr.url: "http://127.0.0.1:8989"
+# sonarr.api_key: "sustituir-por-la-clave-de-sonarr"
+# sonarr.perfil_calidad: "HD-1080p"
+# sonarr.carpeta_raiz: "/srv/media/series"

@@ -1,0 +1,11 @@
+{
+ "h264_high": {"esperado": "avc1.640029", "streams": [{"index":0,"codec_name":"h264","codec_type":"video","profile":"High","level":41,"pix_fmt":"yuv420p","bits_per_raw_sample":"8"}]},
+ "av1_main10": {"esperado": "av01.0.08M.10", "streams": [{"index":0,"codec_name":"av1","codec_type":"video","profile":"Main","level":8,"pix_fmt":"yuv420p10le"}]},
+ "hevc_main": {"esperado": "hvc1.1.6.L93.B0", "streams": [{"index":0,"codec_name":"hevc","codec_type":"video","profile":"Main","level":93,"pix_fmt":"yuv420p"}]},
+ "opus": {"esperado": "opus", "streams": [{"index":1,"codec_name":"opus","codec_type":"audio","channels":2}]},
+ "flac": {"esperado": "fLaC", "streams": [{"index":1,"codec_name":"flac","codec_type":"audio","channels":2,"bits_per_raw_sample":"24"}]},
+ "aac_lc": {"esperado": "mp4a.40.2", "streams": [{"index":1,"codec_name":"aac","codec_type":"audio","profile":"LC","channels":2}]},
+ "eac3": {"esperado": "ec-3", "streams": [{"index":1,"codec_name":"eac3","codec_type":"audio","channels":6}]},
+ "ac3": {"esperado": "ac-3", "streams": [{"index":1,"codec_name":"ac3","codec_type":"audio","channels":6}]},
+ "mp3": {"esperado": "mp3", "streams": [{"index":1,"codec_name":"mp3","codec_type":"audio","channels":2}]}
+}

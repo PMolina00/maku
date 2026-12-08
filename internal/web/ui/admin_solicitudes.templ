@@ -1,0 +1,75 @@
+package ui
+
+import "strconv"
+
+// fallidasAbiertas cuenta las solicitudes en estado fallida.
+func fallidasAbiertas(filas []SolicitudFila) int {
+	n := 0
+	for _, s := range filas {
+		if s.Estado == "fallida" {
+			n++
+		}
+	}
+	return n
+}
+
+// solicitudFila es una fila con su estado y las acciones que admite: Aprobar y Rechazar
+// si está pendiente, Reintentar si falló.
+templ solicitudFila(s SolicitudFila) {
+	<li class="mk-ses">
+		<span class="mk-ses-nombre">{ s.Titulo } · { s.Usuario }</span>
+		if s.Temporadas != "" {
+			<span class="dp-label dp-dim">{ s.Temporadas }</span>
+		}
+		<span class={ "dp-chip mk-estado", claseEstadoSolicitud(s.Estado) }>{ s.Estado }</span>
+		<span class="dp-label dp-dim">{ s.Actualizada }</span>
+		if s.Estado == "fallida" && s.Motivo != "" {
+			<span class="dp-label dp-caution">Motivo del fallo: { s.Motivo }</span>
+		}
+		if s.Estado == "pendiente" {
+			<form method="post" action={ accionSolicitud(s.ID, "aprobar") }><button class="dp-btn primary" type="submit">Aprobar</button></form>
+			<form method="post" action={ accionSolicitud(s.ID, "rechazar") }>
+				<input type="text" name="motivo" required placeholder="Motivo del rechazo" aria-label="Motivo del rechazo"/>
+				<button class="dp-btn ghost" type="submit">Rechazar</button>
+			</form>
+		}
+		if s.Estado == "fallida" {
+			<form method="post" action={ accionSolicitud(s.ID, "reintentar") }><button class="dp-btn primary" type="submit">Reintentar envío</button></form>
+		}
+	</li>
+}
+
+// AdminSolicitudes lista las solicitudes abiertas y, debajo, las últimas resueltas.
+templ AdminSolicitudes(css string, v SolicitudesVista) {
+	@LayoutNuevoEn("Solicitudes", css, "admin") {
+		<div class="mk-admin">
+			<div class="mk-admin-cab"><h1 class="dp-display">Solicitudes</h1></div>
+			@AdminSecciones("/admin/solicitudes")
+			@marco("s-abiertas", "Pendientes y fallidas") {
+				if len(v.Abiertas) == 0 {
+					<p class="dp-muted">No hay solicitudes abiertas.</p>
+				} else {
+					if n := fallidasAbiertas(v.Abiertas); n > 0 {
+						<p class="dp-label dp-caution">{ strconv.Itoa(n) } fallidas: revisá el motivo y reintentá</p>
+					}
+					<ul class="mk-lista">
+						for _, s := range v.Abiertas {
+							@solicitudFila(s)
+						}
+					</ul>
+				}
+			}
+			@marco("s-resueltas", "Últimas resueltas") {
+				if len(v.Resueltas) == 0 {
+					<p class="dp-muted">Todavía no hay solicitudes resueltas.</p>
+				} else {
+					<ul class="mk-lista">
+						for _, s := range v.Resueltas {
+							@solicitudFila(s)
+						}
+					</ul>
+				}
+			}
+		</div>
+	}
+}

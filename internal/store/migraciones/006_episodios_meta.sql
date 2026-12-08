@@ -1,0 +1,11 @@
+-- Datos de episodios (TMDB) en la propia tabla episode; el reparto y el control de peticiones en title.
+ALTER TABLE episode ADD COLUMN ep_meta INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE episode ADD COLUMN ep_intento INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE episode ADD COLUMN ep_titulo TEXT NOT NULL DEFAULT '';
+ALTER TABLE episode ADD COLUMN ep_desc TEXT NOT NULL DEFAULT '';
+ALTER TABLE episode ADD COLUMN ep_fecha TEXT NOT NULL DEFAULT '';
+ALTER TABLE episode ADD COLUMN ep_minutos INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE episode ADD COLUMN ep_still INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE title ADD COLUMN meta_reparto TEXT NOT NULL DEFAULT '';
+ALTER TABLE title ADD COLUMN meta_extra_ok INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE title ADD COLUMN meta_extra_intento INTEGER NOT NULL DEFAULT 0;

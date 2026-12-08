@@ -1,0 +1,23 @@
+package ui
+
+import "strconv"
+
+// Perfiles muestra un botón por perfil de la cuenta; cada uno envía su id a /perfiles/elegir.
+templ Perfiles(css string, v PerfilesVista) {
+	@LayoutNuevoEn("¿Quién mira?", css, "") {
+		<div class="mk-admin">
+			<div class="mk-admin-cab"><h1 class="dp-display">¿Quién mira?</h1></div>
+			<ul class="mk-lista mk-perfiles">
+				for _, p := range v.Perfiles {
+					<li class="mk-perfil">
+						<form method="post" action="/perfiles/elegir">
+							<input type="hidden" name="perfil" value={ strconv.FormatInt(p.ID, 10) }/>
+							<button class="dp-btn primary mk-perfil-btn" type="submit" if p.Color != "" { style={ estiloColor(p.Color) } }>{ p.Nombre }</button>
+						</form>
+					</li>
+				}
+			</ul>
+			<p><a href="/perfiles/administrar">Administrar perfiles</a></p>
+		</div>
+	}
+}

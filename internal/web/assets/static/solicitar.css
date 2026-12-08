@@ -1,0 +1,69 @@
+/* Solicitar: rejilla de tarjetas de póster (como la biblioteca) y detalle de un título. Solo se carga en /solicitar. */
+
+/* Filas de destacados: encabezado como los de la portada y separación entre filas. */
+.mk-sol-fila { display:flex; flex-direction:column; gap:16px; margin-top:24px; }
+.mk-sol-fila:first-child { margin-top:8px; }
+.mk-sol-sec h2 { margin:0; }
+
+/* Tarjetas: póster 2/3 a todo el ancho, título a 2 líneas, sinopsis a 3 y la acción pegada abajo. */
+.mk-sol-lista { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:28px 16px; margin:0 0 24px; }
+.mk-sol-res { width:auto; display:flex; flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:6px; padding:0; background:transparent; border:0; }
+.mk-sol-res .mk-sol-enlace { display:flex; flex-direction:column; gap:8px; color:var(--ink); text-decoration:none; min-width:0; }
+.mk-sol-enlace:hover { color:var(--signal); }
+.mk-sol-enlace:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.mk-sol-poster { display:block; width:100%; height:auto; aspect-ratio:2/3; object-fit:cover; background:var(--panel-2); border:1px solid var(--line); transition:border-color var(--t-1), box-shadow var(--t-2); }
+.mk-sol-enlace:hover .mk-sol-poster, .mk-sol-enlace:focus-visible .mk-sol-poster { border-color:var(--signal); box-shadow:var(--glow-sm); }
+span.mk-sol-poster { position:relative; overflow:hidden; display:grid; place-items:center; padding:12px; text-align:center; font-family:var(--f-display); font-weight:800; font-size:20px; line-height:1; text-transform:uppercase; color:var(--ink-muted); overflow-wrap:anywhere; }
+.mk-sol-res .mk-tarj-nombre { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2; overflow:hidden; font-weight:600; line-height:1.3; }
+.mk-sol-sinopsis { margin:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; line-clamp:3; overflow:hidden; }
+.mk-sol-acc { margin-top:auto; padding-top:6px; display:flex; flex-direction:column; align-items:stretch; gap:6px; min-width:0; }
+.mk-sol-acc form { margin:0; }
+.mk-sol-situ { overflow-wrap:anywhere; }
+.mk-sol-res .mk-sol-boton { display:flex; width:100%; height:auto; min-height:44px; padding:6px 10px; white-space:normal; text-align:center; line-height:1.3; letter-spacing:.1em; }
+
+@media (max-width:480px) {
+  .mk-sol-lista { grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:20px 12px; }
+  span.mk-sol-poster { font-size:16px; }
+  .mk-sol-res .mk-sol-boton { padding:6px 8px; letter-spacing:.06em; }
+}
+
+/* Detalle: fondo a todo el ancho con degradado hacia la página, póster superpuesto y texto a su derecha. */
+.mk-sol-detalle { position:relative; isolation:isolate; display:grid; grid-template-columns:clamp(160px,18vw,240px) minmax(0,1fr); gap:20px 32px; align-items:start; padding:16px 48px 48px; }
+.mk-sol-telon { position:absolute; inset:0 0 auto; height:clamp(260px,34vw,460px); overflow:hidden; z-index:-1; pointer-events:none; }
+.mk-sol-volver { grid-column:1/-1; justify-self:start; margin-left:-10px; min-height:44px; }
+.mk-sol-detalle > .mk-sol-poster { margin-top:clamp(48px,10vw,160px); box-shadow:var(--lift); }
+.mk-sol-texto { grid-column:2; display:flex; flex-direction:column; align-items:flex-start; gap:14px; min-width:0; padding-top:clamp(48px,10vw,160px); }
+.mk-sol-nombre { margin:0; font-size:clamp(32px,5vw,64px); overflow-wrap:anywhere; }
+.mk-sol-datos { display:flex; flex-wrap:wrap; gap:6px 16px; }
+.mk-sol-acciones { display:flex; flex-direction:column; align-items:flex-start; gap:12px; width:100%; }
+.mk-sol-nota { margin:0; padding:10px 14px; border:1px solid var(--line-strong); border-left-width:3px; background:var(--panel); color:var(--ink-muted); max-width:70ch; overflow-wrap:anywhere; }
+
+@media (max-width:720px) {
+  .mk-sol-detalle { grid-template-columns:clamp(120px,28vw,180px) minmax(0,1fr); gap:16px 20px; padding:12px 16px 32px; }
+}
+
+@media (max-width:480px) {
+  .mk-sol-detalle { grid-template-columns:1fr; gap:12px; }
+  .mk-sol-telon { height:220px; }
+  .mk-sol-detalle > .mk-sol-poster { width:120px; margin-top:88px; }
+  .mk-sol-texto { grid-column:auto; padding-top:0; }
+  .mk-sol-nombre { font-size:30px; }
+  .mk-sol-temp { flex-wrap:wrap; gap:4px 10px; padding:8px 12px; }
+}
+
+/* Temporadas: lista acotada, filas compactas y las cubiertas atenuadas con su estado a la derecha. */
+.mk-sol-temp-lista { list-style:none; margin:0; padding:0; width:100%; max-width:560px; border:1px solid var(--line); background:var(--panel); }
+.mk-sol-temp { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 14px; border-bottom:1px solid var(--line); }
+.mk-sol-temp:last-child { border-bottom:0; }
+.mk-sol-temp-nombre { font-weight:600; }
+.mk-sol-temp-estado { margin-left:auto; }
+.mk-sol-temp-cubierta { color:var(--ink-dim); }
+.mk-sol-temp-cubierta .mk-sol-temp-nombre { font-weight:500; }
+
+/* Casillas de temporadas del detalle de una serie: área de toque de al menos 44px. */
+.mk-sol-temporadas { display:flex; flex-direction:column; align-items:flex-start; gap:16px; width:100%; max-width:560px; }
+.mk-sol-temporadas fieldset { display:flex; flex-direction:column; width:100%; min-width:0; margin:0; padding:4px 0 0; border:1px solid var(--line); background:var(--panel); }
+.mk-sol-temporadas legend { margin-left:10px; padding:0 6px; font-family:var(--f-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim); }
+.mk-sol-temporadas label { min-height:44px; cursor:pointer; }
+.mk-sol-temporadas label:not(.mk-sol-temp-cubierta):hover { background:var(--signal-soft); }
+.mk-sol-temporadas input { flex:none; width:18px; height:18px; margin:0; accent-color:var(--signal); }

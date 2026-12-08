@@ -1,0 +1,173 @@
+package ui
+
+import "github.com/PMolina00/maku/internal/store"
+
+// Biblioteca es la portada: héroe, filas y géneros; la búsqueda vive en /buscar.
+templ Biblioteca(css string, p PortadaVista) {
+	@LayoutNuevoEn("Inicio", css, "inicio") {
+		if p.Vacia {
+			@estadoVacio("Sin títulos", "Tu biblioteca está vacía", "Todavía no se escaneó nada. Cuando termine el escaneo, tus títulos aparecen acá.") {
+			}
+		} else {
+			if p.Destacado != nil {
+				@heroe(*p.Destacado)
+			}
+			@continuarViendo(p.Continuar)
+			@fila("Mi lista", p.MiLista)
+			@fila("Añadido recientemente", p.Recientes)
+			@seccion("Series", p.Series)
+			@seccion("Películas", p.Peliculas)
+			@seccion("Sin clasificar", p.SinClasificar)
+			@generos(p)
+		}
+	}
+}
+
+// estadoVacio es el marco de "lista vacía" de los estados del sistema.
+templ estadoVacio(lampara, titulo, texto string) {
+	<div class="mk-vacio">
+		<section class="dp-frame">
+			<div class="mk-vacio-cuerpo">
+				<span class="dp-lamp idle">{ lampara }</span>
+				<h2 class="dp-display">{ titulo }</h2>
+				<p class="dp-muted dp-sm">{ texto }</p>
+				{ children... }
+			</div>
+		</section>
+	</div>
+}
+
+// heroe es el título destacado a todo el ancho.
+templ heroe(d DestacadoVista) {
+	<section class="mk-heroe" aria-labelledby="t-heroe" if c := estiloAmb(d.Color); c != "" {
+		style={ c }
+	}>
+		if d.Poster {
+			<img class="mk-heroe-fondo" src={ rutaFondo(d.ID) } width="780" height="439" alt=""/>
+		} else {
+			<div class={ "mk-heroe-fondo", arte(d.ID) } aria-hidden="true"></div>
+		}
+		<div class="mk-heroe-velo"></div>
+		<div class="mk-heroe-texto">
+			<span class="dp-label dp-signal">
+				if d.Continuar {
+					Seguí viendo
+				} else {
+					Destacado
+				}
+			</span>
+			<h1 id="t-heroe" class="dp-title dp-glow mk-heroe-nombre">{ d.Nombre }</h1>
+			if l := lineaHeroe(d.TituloLista); l != "" {
+				<p class="dp-label dp-muted">{ l }</p>
+			}
+			<div>
+				if d.Continuar {
+					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaPlay(d.FileID)) }>Continuar</a>
+				} else {
+					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaTitulo(d.ID)) }>Ver ficha</a>
+				}
+			</div>
+		</div>
+	</section>
+}
+
+// rejillaTitulos es una sección con cuadrícula de carátulas.
+templ rejillaTitulos(nombre string, ts []store.TituloLista) {
+	if len(ts) > 0 {
+		<section class="mk-bloque" aria-labelledby={ idSeccion(nombre) }>
+			<div class="mk-sec"><h2 id={ idSeccion(nombre) }>{ nombre }</h2></div>
+			<ul class="mk-rejilla">
+				for _, t := range ts {
+					@tarjetaTitulo(t)
+				}
+			</ul>
+		</section>
+	}
+}
+
+// seccion es una fila con scroll, o cuadrícula si hay muchos títulos.
+templ seccion(nombre string, ts []store.TituloLista) {
+	if muchos(ts) {
+		@rejillaTitulos(nombre, ts)
+	} else {
+		@fila(nombre, ts)
+	}
+}
+
+// fila es una fila horizontal de carátulas 2:3.
+templ fila(nombre string, ts []store.TituloLista) {
+	if len(ts) > 0 {
+		<section class="mk-bloque" aria-labelledby={ idSeccion(nombre) }>
+			<div class="mk-sec"><h2 id={ idSeccion(nombre) }>{ nombre }</h2></div>
+			<ul class="mk-row">
+				for _, t := range ts {
+					@tarjetaTitulo(t)
+				}
+			</ul>
+		</section>
+	}
+}
+
+// tarjetaTitulo es una carátula 2:3: el póster o, sin imágenes, una carátula generativa con el nombre.
+templ tarjetaTitulo(t store.TituloLista) {
+	<li class="mk-tarj">
+		<a href={ templ.SafeURL(rutaTitulo(t.ID)) }>
+			if t.Poster {
+				<div class="dp-poster p23"><img src={ rutaPoster(t.ID) } width="342" height="513" loading="lazy" alt={ t.Nombre }/></div>
+			} else {
+				<div class={ "dp-poster p23", arte(t.ID) }><span class="t">{ t.Nombre }</span></div>
+			}
+			<span class="mk-tarj-pie">
+				if t.Poster {
+					<span class="mk-tarj-nombre">{ t.Nombre }</span>
+				}
+				<span class="dp-label dp-dim">{ lineaTitulo(t) }</span>
+			</span>
+		</a>
+	</li>
+}
+
+// continuarViendo es la fila de archivos empezados, con tarjetas 16:9 y barra de progreso.
+templ continuarViendo(cs []ContinuarVista) {
+	if len(cs) > 0 {
+		<section class="mk-bloque" aria-labelledby="s-continuar-viendo">
+			<div class="mk-sec"><h2 id="s-continuar-viendo">Continuar viendo</h2></div>
+			<ul class="mk-row">
+				for _, c := range cs {
+					<li class="mk-tarj ancha">
+						<a href={ templ.SafeURL(rutaPlay(c.FileID)) }>
+							if c.Imagen {
+								<div class="dp-poster p169">
+									<img src={ rutaFondo(c.TitleID) } width="780" height="439" loading="lazy" alt=""/>
+									<span class="dp-prog"><i style={ "width:" + porcentaje(c.Posicion, c.Duracion) }></i></span>
+								</div>
+							} else {
+								<div class={ "dp-poster p169", arte(c.TitleID) }>
+									<span class="dp-prog"><i style={ "width:" + porcentaje(c.Posicion, c.Duracion) }></i></span>
+								</div>
+							}
+							<span class="mk-tarj-pie">
+								<span class="mk-tarj-nombre">{ nombreContinuar(c.Continuar) }</span>
+								<span class="dp-label dp-dim">{ mmss(c.Posicion) } de { mmss(c.Duracion) }</span>
+							</span>
+						</a>
+					</li>
+				}
+			</ul>
+		</section>
+	}
+}
+
+// generos son los chips para explorar por género.
+templ generos(p PortadaVista) {
+	if len(p.Generos) > 0 {
+		<section class="mk-bloque" aria-labelledby="s-explorar">
+			<div class="mk-sec"><h2 id="s-explorar">Explorar por género</h2></div>
+			<ul class="mk-chips mk-chips-pad">
+				for _, g := range p.Generos {
+					<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro("", g)) }>{ g }</a></li>
+				}
+			</ul>
+		</section>
+	}
+}

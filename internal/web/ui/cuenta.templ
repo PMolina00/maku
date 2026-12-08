@@ -1,0 +1,25 @@
+package ui
+
+// Cuenta muestra los datos de la cuenta (solo lectura) y el formulario para cambiar la contraseña.
+templ Cuenta(css string, v CuentaVista) {
+	@LayoutNuevoEn("Mi cuenta", css, "") {
+		<div class="mk-admin">
+			<div class="mk-admin-cab"><h1 class="dp-display">Mi cuenta</h1></div>
+			<p>Usuario: <strong>{ v.Usuario }</strong></p>
+			<p>Rol: <strong>{ v.Rol }</strong></p>
+			<p><label><input type="checkbox" name="administrar" checked?={ v.Administrar } disabled/> Administrar</label></p>
+			<p><label><input type="checkbox" name="solicitar" checked?={ v.Solicitar } disabled/> Solicitar</label></p>
+			<p><label><input type="checkbox" name="auto_aprobar" checked?={ v.AutoAprobar } disabled/> Aprobar solicitudes automáticamente</label></p>
+			<h2>Cambiá tu contraseña</h2>
+			if v.Mensaje != "" {
+				<p class="mk-error" role="alert">{ v.Mensaje }</p>
+			}
+			<form class="mk-form" method="post" action="/cuenta/clave">
+				<p><label>Contraseña actual <input type="password" name="actual" required autocomplete="current-password"/></label></p>
+				<p><label>Contraseña nueva <input type="password" name="nueva" required minlength="8" autocomplete="new-password"/></label></p>
+				<p><label>Repetí la contraseña nueva <input type="password" name="repetir" required minlength="8" autocomplete="new-password"/></label></p>
+				<button class="dp-btn primary" type="submit">Cambiar contraseña</button>
+			</form>
+		</div>
+	}
+}

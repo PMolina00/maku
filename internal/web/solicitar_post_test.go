@@ -1,0 +1,81 @@
+package web
+
+import (
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// Un POST con kind ausente o tmdb_id no entero responde 400 sin crear solicitudes.
+func TestSolicitarPOSTDatosInvalidos(t *testing.T) {
+	e := entornoSolicitarP35(t, true)
+	casos := []struct {
+		nombre string
+		datos  url.Values
+	}{
+		{"sin kind", url.Values{"tmdb_id": {"603"}}},
+		{"tmdb_id no entero", url.Values{"kind": {"movie"}, "tmdb_id": {"abc"}}},
+		{"sin tmdb_id", url.Values{"kind": {"movie"}}},
+		{"tmdb_id cero", url.Values{"kind": {"movie"}, "tmdb_id": {"0"}}},
+		{"tmdb_id negativo", url.Values{"kind": {"movie"}, "tmdb_id": {"-5"}}},
+		{"kind desconocido", url.Values{"kind": {"book"}, "tmdb_id": {"603"}}},
+	}
+	for _, c := range casos {
+		t.Run(c.nombre, func(t *testing.T) {
+			req, _ := http.NewRequest("POST", e.srv.URL+"/solicitar", strings.NewReader(c.datos.Encode()))
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			req.Header.Set("Origin", e.srv.URL)
+			req.AddCookie(e.conPerm)
+			r, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.Body.Close()
+			if r.StatusCode != http.StatusBadRequest {
+				t.Errorf("estado %d, quería 400", r.StatusCode)
+			}
+		})
+	}
+}
+
+// tmdbInexistenteP56 es un id al que el TMDB falso de P56 responde 404.
+const tmdbInexistenteP56 = 999999
+
+// Un tmdb_id que TMDB no tiene da 404 con mensaje, no 500, y no crea solicitudes.
+func TestSolicitarPOSTTituloInexistente(t *testing.T) {
+	e := montarP56(t)
+	for _, datos := range []url.Values{
+		{"kind": {"movie"}, "tmdb_id": {strconv.Itoa(tmdbInexistenteP56)}},
+		{"kind": {"show"}, "tmdb_id": {strconv.Itoa(tmdbInexistenteP56)}, "temporada": {"1"}},
+	} {
+		est, cuerpo := e.postP56(t, e.admin, "/solicitar", datos)
+		if est != http.StatusNotFound || !strings.Contains(cuerpo, "No encontramos ese título.") {
+			t.Errorf("%s: %d, se esperaba 404 con el mensaje", datos.Get("kind"), est)
+		}
+	}
+	if n := totalSolicitudesP79(t, e.st); n != 0 {
+		t.Errorf("se crearon %d solicitudes", n)
+	}
+}
+
+// tmdbCaidoP56 es un id al que el TMDB falso de P56 responde 500 (TMDB caído).
+const tmdbCaidoP56 = 999998
+
+// Con TMDB caído, el POST responde 502 con un aviso claro (no un 500 genérico) y no crea solicitudes.
+func TestSolicitarPOSTTMDBCaido(t *testing.T) {
+	e := montarP56(t)
+	for _, datos := range []url.Values{
+		{"kind": {"movie"}, "tmdb_id": {strconv.Itoa(tmdbCaidoP56)}},
+		{"kind": {"show"}, "tmdb_id": {strconv.Itoa(tmdbCaidoP56)}, "temporada": {"1"}},
+	} {
+		est, cuerpo := e.postP56(t, e.admin, "/solicitar", datos)
+		if est != http.StatusBadGateway || !strings.Contains(cuerpo, "TMDB no responde ahora mismo") {
+			t.Errorf("%s: %d, se esperaba 502 con el aviso", datos.Get("kind"), est)
+		}
+	}
+	if n := totalSolicitudesP79(t, e.st); n != 0 {
+		t.Errorf("se crearon %d solicitudes", n)
+	}
+}
