@@ -28,7 +28,7 @@ type destacados struct {
 	mu        sync.Mutex
 	datos     []meta.Resultado
 	vence     time.Time
-	reintento time.Time     // tras un fallo, antes de este instante no se llama a TMDB
+	reintento time.Time     // after a failure, TMDB is not called before this instant
 	enVuelo   chan struct{} // non-nil while a call is in flight; closed when it ends
 }
 

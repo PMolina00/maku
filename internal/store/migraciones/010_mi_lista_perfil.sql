@@ -1,7 +1,7 @@
--- Mi lista por perfil. Las filas previas pasan al perfil 1. La versión anterior solo creaba el
--- perfil 1 al guardar progreso: si hay filas y no existe, se crea igual que entonces ('Principal'),
--- sin cuenta, para que la cuenta admin lo adopte al sembrarse (CrearCuenta adopta el primer
--- perfil sin cuenta).
+-- My list per profile. Existing rows move to profile 1. The previous version only created
+-- profile 1 when saving progress: if there are rows and it does not exist, it is created the
+-- same way as back then ('Principal'), with no account, so that the admin account adopts it when
+-- it is seeded (CrearCuenta adopts the first profile without an account).
 INSERT OR IGNORE INTO profile(id, name) SELECT 1, 'Principal' WHERE EXISTS (SELECT 1 FROM mi_lista);
 CREATE TABLE mi_lista_nueva (
   profile_id INTEGER NOT NULL REFERENCES profile(id) ON DELETE CASCADE,

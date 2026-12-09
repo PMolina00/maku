@@ -1,14 +1,14 @@
-# JASSUB (vendorizado)
+# JASSUB (vendored)
 
-- Versión: 1.8.8 (npm `jassub`, https://registry.npmjs.org/jassub/-/jassub-1.8.8.tgz), solo `dist/`
-  autocontenido (`jassub.es.js`, worker, wasm normal y SIMD, `default.woff2`). No se copia
-  `jassub-worker.wasm.js` (solo para navegadores sin WebAssembly).
-- Código fuente: https://github.com/ThaUnknown/jassub (etiqueta v1.8.8).
-- Licencia: MIT (LICENSE); avisos y licencias de lo compilado en el wasm (libass, FreeType, HarfBuzz,
-  fontconfig, expat, brotli y FriBidi, esta bajo LGPL-2.1+) en COPYRIGHT. Ver THIRD-PARTY-LICENSES en la raíz.
-- Se usa la 1.8.8 y no la 2.x porque la 2.x se publica como módulos ES sueltos y exige bundler.
+- Version: 1.8.8 (npm `jassub`, https://registry.npmjs.org/jassub/-/jassub-1.8.8.tgz), only the
+  self-contained `dist/` (`jassub.es.js`, worker, normal and SIMD wasm, `default.woff2`).
+  `jassub-worker.wasm.js` is not copied (it is only for browsers without WebAssembly).
+- Source code: https://github.com/ThaUnknown/jassub (tag v1.8.8).
+- License: MIT (LICENSE); notices and licenses of what is compiled into the wasm (libass, FreeType, HarfBuzz,
+  fontconfig, expat, brotli and FriBidi, which is LGPL-2.1+) are in COPYRIGHT. See THIRD-PARTY-LICENSES at the repository root.
+- 1.8.8 is used rather than 2.x because 2.x is published as loose ES modules and requires a bundler.
 
-| Archivo | Bytes | sha256 |
+| File | Bytes | sha256 |
 |---|---:|---|
 | jassub.es.js | 32803 | dd25d6534ccf4c7701477518064effcf81af27f1f32bc00aa18a9cf2ff102c62 |
 | jassub-worker.js | 31069 | 0fb9a83f96fc39426e733a94f3e7fe4e37099324c08328450ba032b653e85707 |

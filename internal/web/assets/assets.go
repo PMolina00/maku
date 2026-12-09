@@ -31,7 +31,7 @@ var (
 	URLHls       = ruta("vendor/hlsjs/hls.min.js")
 	URLPlayer    = ruta("player.js")
 	URLControles = ruta("controles.js") // own controls (seek bar, panel, shortcuts)
-	URLSubs      = ruta("subs.js")      // módulo de subtítulos, importado bajo demanda por player.js
+	URLSubs      = ruta("subs.js")      // subtitles module, imported on demand by player.js
 )
 
 // URLAdmin is the live-update script for /admin (loaded only there).
