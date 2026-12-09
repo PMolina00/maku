@@ -77,7 +77,7 @@ func pista(ctx context.Context, s store.Stream) string {
 		}
 	}
 	if s.Type == "a" && s.Channels > 0 {
-		p = append(p, tr(ctx, "browse.track.channels", s.Channels))
+		p = append(p, trN(ctx, "browse.track.channels", s.Channels))
 	}
 	if s.Default {
 		p = append(p, tr(ctx, "browse.track.default"))

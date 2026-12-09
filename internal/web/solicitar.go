@@ -100,7 +100,13 @@ func solicitarGET(d Deps) http.HandlerFunc {
 	dest := nuevosDestacados(d) // one cache per router: registrarRutas calls this once per router
 	return func(w http.ResponseWriter, r *http.Request) {
 		if d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, i18n.T(r.Context(), "requests.err.unavailable")))
+			if r.URL.Query().Get("parcial") == "1" {
+				// The live search treats an error as "navigate to the full page", which explains it.
+				pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, i18n.T(r.Context(), "requests.err.unavailable")))
+				return
+			}
+			// Not a failure: requests are simply not enabled on this server.
+			pintar(w, r, http.StatusOK, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: i18n.T(r.Context(), "requests.err.not_enabled")}))
 			return
 		}
 		v := ui.SolicitarVista{Q: recortar(r.URL.Query().Get("q"), consultaMax)}

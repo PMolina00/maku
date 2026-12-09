@@ -1,2 +1,2 @@
--- Color dominante del póster (#rrggbb), calculado una vez; '-' = el póster no tiene un color utilizable.
+-- Dominant poster colour (#rrggbb), computed once; '-' = the poster has no usable colour.
 ALTER TABLE title ADD COLUMN meta_color TEXT NOT NULL DEFAULT '';

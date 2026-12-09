@@ -195,10 +195,19 @@ func registrarStream(mux *http.ServeMux, d Deps) {
 }
 
 // motivoPlan translates the plan reason built in playplan/session (English, a small fixed
-// set); technical tags (COPY, DIRECTO, AUDIO→AAC) and unknown texts are kept as they are.
+// set), including the COPY / DIRECT tags; unknown texts are kept as they are.
 func motivoPlan(ctx context.Context, m string) string {
 	if resto, ok := strings.CutPrefix(m, "compatible version · "); ok {
 		return i18n.T(ctx, "browse.reason.compatible", motivoPlan(ctx, resto))
+	}
+	switch m {
+	case "DIRECT":
+		return i18n.T(ctx, "browse.reason.direct")
+	case "COPY":
+		return i18n.T(ctx, "browse.reason.copy")
+	}
+	if a, ok := strings.CutPrefix(m, "COPY / AUDIO→"); ok {
+		return i18n.T(ctx, "browse.reason.copy_audio", a)
 	}
 	if m == "no video: open in an external player" {
 		return i18n.T(ctx, "browse.reason.no_video")

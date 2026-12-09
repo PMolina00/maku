@@ -18,6 +18,7 @@ type Servicio struct {
 	correr    func(ctx context.Context) (Resumen, int, error)
 	subs      *OpcionesSubs
 	rastro    *rastro
+	prepErr   int // files that failed to probe or index in the current cycle
 	trasEsc   func(ctx context.Context)
 	trasPrep  func(ctx context.Context)
 	escanear  func(ctx context.Context) (Resumen, error)
@@ -30,7 +31,8 @@ func NuevoServicio(st *store.Store, raices []string, ffprobe string, log *slog.L
 	s := &Servicio{pedido: make(chan struct{}, 1), hecho: make(chan struct{}), log: log, rastro: &rastro{raices: raices}}
 	s.escanear = func(ctx context.Context) (Resumen, error) { return Escanear(ctx, st, raices) }
 	s.preparar = func(ctx context.Context) (int, error) {
-		n, _, err := preparar(ctx, st, ffprobe, s.rastro)
+		n, errs, err := preparar(ctx, st, ffprobe, s.rastro)
+		s.prepErr += errs
 		return n, err
 	}
 	s.subtitulo = func(ctx context.Context) error {
@@ -47,6 +49,7 @@ func NuevoServicio(st *store.Store, raices []string, ffprobe string, log *slog.L
 // ciclo walks the tree, fast-prepares all files and then extracts subtitles.
 // TrasEscanear runs in parallel with preparation; TrasPreparar when the fast phase ends.
 func (s *Servicio) ciclo(ctx context.Context) (Resumen, int, error) {
+	s.prepErr = 0
 	r, err := s.escanear(ctx)
 	if err != nil {
 		return r, 0, fmt.Errorf("scanning the library: %w", err)
@@ -59,6 +62,9 @@ func (s *Servicio) ciclo(ctx context.Context) (Resumen, int, error) {
 		go func() { defer wg.Done(); s.trasEsc(ctx) }()
 	}
 	prep, err := s.preparar(ctx)
+	// Probe and index failures count as scan errors: a cycle must not report zero errors when
+	// files could not be probed (e.g. a missing or broken ffprobe).
+	r.Errores += s.prepErr
 	if err != nil {
 		return r, prep, fmt.Errorf("preparing files: %w", err)
 	}

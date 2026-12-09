@@ -281,9 +281,9 @@ func TestAceptacionDetalleErrores(t *testing.T) {
 	for nombre, o := range map[string]opcionesP73{"TMDB nil": {sinTMDB: true}, "Solicitudes nil": {sinSolicitudes: true}} {
 		en := entornoDetalleP73(t, o)
 		estado, cuerpo, _ := en.get(t, en.ana, "/solicitar/movie/603")
-		if estado != http.StatusServiceUnavailable {
-			t.Errorf("%s: status %d, want 503", nombre, estado)
+		if estado != http.StatusOK {
+			t.Errorf("%s: status %d, want 200 (explanation page)", nombre, estado)
 		}
-		contieneP73(t, nombre, cuerpo, "Requests are not available.")
+		contieneP73(t, nombre, cuerpo, "Requests are not enabled on this server")
 	}
 }

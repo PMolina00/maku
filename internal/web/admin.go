@@ -24,7 +24,7 @@ import (
 // AdminDeps is the read-only data behind the /admin page; none of it includes secrets.
 type AdminDeps struct {
 	EstadoEscaneo func() scan.Estado // nil = scan section unavailable
-	Version       string             // vacío = se omite
+	Version       string             // empty = omitted
 	FFmpeg        string
 	Escuchar      []string
 	DirCache      string

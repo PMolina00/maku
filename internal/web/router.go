@@ -91,10 +91,22 @@ func NuevoRouter(d Deps) http.Handler {
 	for _, f := range rutasRegistradas {
 		f(mux, d)
 	}
-	return envolver(logger, conIdioma(conTokenEscaneo(d.TokenEscaneo, a, mux, exigirSesion(a, mux))))
+	return envolver(logger, conIdioma(conOrigen(conTokenEscaneo(d.TokenEscaneo, a, mux, exigirSesion(a, mux)))))
 }
 
 // envolver applies the middlewares: logging is outermost so 500s are logged too.
 func envolver(logger *slog.Logger, h http.Handler) http.Handler {
-	return conLog(logger, conRecuperacion(logger, h))
+	return conLog(logger, conRecuperacion(logger, conCabeceras(h)))
+}
+
+// conCabeceras sets basic hardening headers on every response (no Content-Security-Policy yet,
+// see SECURITY.md).
+func conCabeceras(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		c := w.Header()
+		c.Set("X-Content-Type-Options", "nosniff")
+		c.Set("X-Frame-Options", "DENY")
+		c.Set("Referrer-Policy", "same-origin")
+		h.ServeHTTP(w, r)
+	})
 }

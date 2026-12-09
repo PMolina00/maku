@@ -52,6 +52,7 @@
   "requests.err.origin": "origen no permitido",
   "requests.err.reason_required": "Indicá el motivo del rechazo",
   "requests.err.retry_forbidden": "No tenés permiso para reintentar esta solicitud.",
+  "requests.err.not_enabled": "Las solicitudes no están activadas en este servidor. El administrador debe configurar una clave de API de TMDB (tmdb.api_key) para activarlas.",
   "requests.err.search_off": "La búsqueda no está disponible: falta configurar la clave de TMDB (tmdb.api_key).",
   "requests.err.season_missing": "Esa serie no tiene alguna de las temporadas elegidas.",
   "requests.err.title_not_found": "No encontramos ese título.",

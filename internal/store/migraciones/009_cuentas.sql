@@ -1,4 +1,4 @@
--- Cuentas de usuario con rol y permisos; los perfiles y las sesiones cuelgan de la cuenta.
+-- User accounts with a role and permissions; profiles and sessions hang off the account.
 CREATE TABLE cuenta (
   id INTEGER PRIMARY KEY,
   usuario TEXT NOT NULL UNIQUE COLLATE NOCASE,

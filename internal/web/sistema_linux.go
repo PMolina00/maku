@@ -30,7 +30,7 @@ type lecturaSis struct {
 type telemetria struct {
 	mu     sync.Mutex
 	previa *lecturaSis
-	ultima []ui.MedidorVista // unlabeled: etiquetas y carga se aplican al devolver
+	ultima []ui.MedidorVista // unlabeled: labels and load are applied when returned
 	carga  string
 }
 

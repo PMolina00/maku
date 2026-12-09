@@ -27,8 +27,8 @@ Las capturas (en inglés) muestran una biblioteca de demostración con archivos 
 ## Requisitos
 
 - **Servidor:** Linux con systemd (probado en Debian y Ubuntu; compila para amd64 y arm64). maku compila en otros sistemas, pero solo Linux está soportado y probado.
-- **ffmpeg y ffprobe** instalados (no se incluyen). Se recomienda 6.x o posterior; usado con 6.1 y 7.1.
-- **Go 1.26+** para compilar.
+- **ffmpeg y ffprobe** instalados (no se incluyen). Se recomienda 6.x o posterior; usado con 6.1 y 7.1. maku comprueba al arrancar que ambos existen y son ejecutables, y se niega a arrancar si no.
+- **Go 1.26.11 o posterior** para compilar (las versiones 1.26.x anteriores descargan la toolchain necesaria automáticamente).
 - **Navegadores:** Chrome, Edge o Firefox de escritorio; Chrome en Android. Sin soporte para iOS (el iPhone no tiene Media Source Extensions).
 - Opcional: una **clave de la API de TMDB** (la tuya, ver abajo) para metadatos y solicitudes; **Radarr** y/o **Sonarr** para las solicitudes.
 
@@ -90,7 +90,7 @@ maku es un proyecto joven que mantiene una sola persona. Limitaciones conocidas:
 - La integración con Radarr/Sonarr solo se ha probado contra dobles de test, no contra instancias reales.
 - Falta validarlo con una biblioteca real amplia para PGS, VobSub y H.264 de 10 bits, y en móvil.
 - Sin HTTPS propio ni cabecera Content-Security-Policy (ver `SECURITY.md`).
-- Los identificadores del código, las claves de configuración, las rutas y los subcomandos están en español (`raices`, `cuenta crear`, `/solicitar`); los comentarios, los logs, la salida de la línea de comandos y la documentación, en inglés.
+- Las interfaces públicas y los datos almacenados conservan nombres en español: identificadores del código y nombres de paquetes Go, claves de configuración (`raices`), nombres de permisos (`administrar`, `solicitar`, `auto_aprobar`), rutas (`/solicitar`), subcomandos (`cuenta crear`), tablas y columnas de la base de datos, claves de log y campos JSON. Renombrarlos rompería las instalaciones existentes. Los comentarios, los mensajes de error y de log, la salida de la línea de comandos y la documentación están en inglés; la interfaz web está en inglés con una localización en español.
 - La suite de tests solo corre en Linux.
 
 Documentación (en inglés):

@@ -10,12 +10,12 @@ What maku protects against:
 - **Accounts acting beyond their permissions**: permissions (`administrar`, `solicitar`, `auto_aprobar`, account management for the `admin` role) are enforced on the server.
 - **Access outside the library**: file paths are resolved and checked against the configured library roots.
 - **Disabled accounts**: their sessions are closed and their signed external-player links stop working immediately.
-- **Cross-site form posts**: every form POST checks the request origin.
+- **Cross-site requests**: every state-changing request (any method other than GET, HEAD or OPTIONS) is rejected when its `Origin` or `Sec-Fetch-Site` header shows another site.
 
 Out of scope / known limitations:
 
 - **No built-in HTTPS.** Traffic is plain HTTP; use a VPN, or a reverse proxy with TLS if you need encryption. Behind a TLS-terminating proxy the session cookie is not marked `Secure`.
-- **No Content-Security-Policy** header yet.
+- **No Content-Security-Policy** header yet (`X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` are set).
 - Signed external-player links (for mpv/VLC) are bearer URLs valid for up to 12 hours: anyone who obtains one can download that file while the account stays active.
 - Anyone with shell access to the server, or with read access to its data directory (database, HMAC key) or configuration file (API keys), is fully trusted.
 - maku contacts TMDB (over HTTPS) and the Radarr/Sonarr instances you configure; their security is outside this project.

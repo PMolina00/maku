@@ -1,4 +1,4 @@
--- Datos de episodios (TMDB) en la propia tabla episode; el reparto y el control de peticiones en title.
+-- Episode data (TMDB) lives in the episode table itself; the cast and the request throttling live in title.
 ALTER TABLE episode ADD COLUMN ep_meta INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE episode ADD COLUMN ep_intento INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE episode ADD COLUMN ep_titulo TEXT NOT NULL DEFAULT '';

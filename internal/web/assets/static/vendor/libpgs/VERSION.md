@@ -1,9 +1,9 @@
-# libpgs (vendorizado)
+# libpgs (vendored)
 
-- Versión: 0.9.0 (npm `libpgs`, https://registry.npmjs.org/libpgs/-/libpgs-0.9.0.tgz): `libpgs.js` y `libpgs.worker.js`.
-- Licencia: MIT (LICENSE).
+- Version: 0.9.0 (npm `libpgs`, https://registry.npmjs.org/libpgs/-/libpgs-0.9.0.tgz): `libpgs.js` and `libpgs.worker.js`.
+- License: MIT (LICENSE).
 
-| Archivo | Bytes | sha256 |
+| File | Bytes | sha256 |
 |---|---:|---|
 | libpgs.js | 70282 | 4eed3112dae7d3bfc766edada40fe5d13de07c2925db099f84b06b707f2f6d5b |
 | libpgs.worker.js | 65959 | 5460e671c1db4377ef6b42b95c63f24a47d474b5ec3f56b0da4f2cd96f442435 |

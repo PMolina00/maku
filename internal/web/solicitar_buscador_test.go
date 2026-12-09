@@ -238,11 +238,11 @@ func TestAceptacionSolicitarServicioDesactivado(t *testing.T) {
 	e := entornoSolicitarP35(t, false)
 	for _, ruta := range []string{"/solicitar", "/solicitar?q=matrix"} {
 		estado, cuerpo := e.get(t, ruta, e.conPerm)
-		if estado != http.StatusServiceUnavailable {
-			t.Errorf("%s: %d, want 503", ruta, estado)
+		if estado != http.StatusOK {
+			t.Errorf("%s: %d, want 200 (explanation page, not an error)", ruta, estado)
 		}
-		if !strings.Contains(strings.ToLower(cuerpo), "requests are not available") {
-			t.Errorf("%s: missing the message that requests are unavailable: %q", ruta, cuerpo)
+		if !strings.Contains(cuerpo, "Requests are not enabled on this server") || strings.Contains(cuerpo, "Something went wrong") {
+			t.Errorf("%s: missing the explanation that requests are not enabled: %q", ruta, cuerpo)
 		}
 	}
 }

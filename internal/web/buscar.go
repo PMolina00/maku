@@ -16,7 +16,7 @@ import (
 
 const (
 	consultaMax   = 100 // maximum characters of q
-	sugerenciaMax = 8   // filas del panel flotante de la barra
+	sugerenciaMax = 8   // rows of the floating panel of the search bar
 )
 
 var sinAcentos = strings.NewReplacer("á", "a", "à", "a", "â", "a", "ä", "a", "é", "e", "è", "e", "ê", "e", "ë", "e",

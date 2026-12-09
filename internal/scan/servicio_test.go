@@ -78,3 +78,17 @@ func TestServicioSeDetieneAlCancelar(t *testing.T) {
 	cancelar()
 	esperarCanal(t, s.hecho)
 }
+
+// A cycle whose files could not be probed (here: ffprobe does not exist) must report errors,
+// never "errores=0".
+func TestServicioCuentaFallosDeSondeo(t *testing.T) {
+	st, raiz := montar(t)
+	s := NuevoServicio(st, []string{raiz}, "/no/existe/ffprobe", logDescarte())
+	r, _, err := s.correr(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Errores != 3 {
+		t.Fatalf("errors in the cycle: %d, want 3 (one per file that failed to probe)", r.Errores)
+	}
+}

@@ -263,6 +263,9 @@ func interpretarYAML(datos []byte, c *Config) error {
 			continue
 		}
 		claveBloque = ""
+		if strings.HasPrefix(valor, "[") && !strings.HasSuffix(valor, "]") {
+			return fmt.Errorf("line %d: syntax error: the list is not closed (missing \"]\")", n+1)
+		}
 		if strings.HasPrefix(valor, "[") && strings.HasSuffix(valor, "]") {
 			var items []string
 			for _, p := range strings.Split(valor[1:len(valor)-1], ",") {

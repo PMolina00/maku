@@ -75,9 +75,8 @@ func TestAceptacionParcial(t *testing.T) {
 
 	// Errors: same as the full page.
 	casos := map[string]Deps{
-		"tmdb nil":     {TMDB: nil, Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)},
-		"tmdb falla":   {TMDB: tmdbRotoP72(t), Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)},
-		"sin servicio": {TMDB: tmdbRotoP72(t), Solicitudes: nil},
+		"tmdb nil":   {TMDB: nil, Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)},
+		"tmdb falla": {TMDB: tmdbRotoP72(t), Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)},
 	}
 	for nombre, dd := range casos {
 		t.Run(nombre, func(t *testing.T) {
@@ -91,7 +90,11 @@ func TestAceptacionParcial(t *testing.T) {
 			}
 		})
 	}
-	if w := getDirectoP72(casos["sin servicio"], "/solicitar?q=matrix&parcial=1"); w.Code != http.StatusServiceUnavailable {
+	sinServicio := Deps{TMDB: tmdbRotoP72(t), Solicitudes: nil}
+	if w := getDirectoP72(sinServicio, "/solicitar?q=matrix"); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "not enabled") {
+		t.Errorf("nil service, full page: status %d, want 200 with the explanation", w.Code)
+	}
+	if w := getDirectoP72(sinServicio, "/solicitar?q=matrix&parcial=1"); w.Code != http.StatusServiceUnavailable {
 		t.Errorf("nil service: status %d, want 503", w.Code)
 	}
 }

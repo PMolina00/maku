@@ -118,7 +118,7 @@ func Planificar(contenedor string, streams []store.Stream, caps Caps) Plan {
 		p.Motivo = "COPY / AUDIO→" + transcodifica
 	} else if len(p.Audios) == 1 && strings.Contains(contenedor, "mp4") {
 		p.Via = Directo
-		p.Motivo = "DIRECTO"
+		p.Motivo = "DIRECT"
 	}
 	return p
 }

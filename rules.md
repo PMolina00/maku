@@ -2,7 +2,7 @@
 
 > **This file is the single source of truth for how code is written, reviewed and accepted in this repository.**
 > It applies to every contributor — human or AI. AI coding assistants **MUST** read it in full before proposing or making any change.
-> Tool-specific files (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`) only point here; if they ever disagree with this file, this file wins.
+> Tool-specific files (`AGENTS.md`, `CLAUDE.md`) only point here; if they ever disagree with this file, this file wins.
 
 The key words **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT** and **MAY** are used as described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119).
 
