@@ -27,8 +27,8 @@ The screenshots show a demo library of dummy files named after Blender Foundatio
 ## Requirements
 
 - **Server:** Linux with systemd (tested on Debian and Ubuntu; arm64 and amd64 build). maku also compiles on other systems, but only Linux is supported and tested.
-- **ffmpeg and ffprobe** installed (not bundled). Version 6.x or later recommended; used with 6.1 and 7.1.
-- **Go 1.26+** to build from source.
+- **ffmpeg and ffprobe** installed (not bundled). Version 6.x or later recommended; used with 6.1 and 7.1. maku checks at startup that both exist and are executable and refuses to start otherwise.
+- **Go 1.26.11 or later** to build from source (older 1.26.x releases download the required toolchain automatically).
 - **Browsers:** desktop Chrome, Edge or Firefox; Chrome on Android. iOS is not supported (no Media Source Extensions on iPhone).
 - Optional: a **TMDB API key** (your own, see below) for metadata and requests; **Radarr** and/or **Sonarr** for requests.
 
@@ -90,7 +90,7 @@ maku is a young project maintained by one person. Known limitations:
 - The Radarr/Sonarr integration has only been tested against test doubles, not real instances.
 - Not yet validated on a large real library for PGS, VobSub, 10-bit H.264, or on mobile.
 - No HTTPS of its own and no Content-Security-Policy header (see `SECURITY.md`).
-- Code identifiers, configuration keys, routes and CLI subcommands are in Spanish (`raices`, `cuenta crear`, `/solicitar`); comments, logs, CLI output and docs are in English.
+- Public interfaces and stored data keep Spanish names: code identifiers and Go package names, configuration keys (`raices`), permission names (`administrar`, `solicitar`, `auto_aprobar`), routes (`/solicitar`), CLI subcommands (`cuenta crear`), database tables and columns, log keys and JSON field names. Renaming them would break existing installations. Comments, error and log messages, CLI output and docs are in English; the web UI is in English with a Spanish locale.
 - The test suite runs on Linux only.
 
 Documentation:
