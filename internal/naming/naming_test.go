@@ -1152,11 +1152,6 @@ func TestParse(t *testing.T) {
 			if got1 != tc.want {
 				t.Errorf("Parse(%q) =\n%+v\nse esperaba:\n%+v", tc.ruta, got1, tc.want)
 			}
-
-			// Comprobar método Anio() coherente con Año.
-			if got1.Anio() != got1.Año {
-				t.Errorf("Parse(%q) got.Anio() = %d no coincide con got.Año = %d", tc.ruta, got1.Anio(), got1.Año)
-			}
 		})
 	}
 

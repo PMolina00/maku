@@ -56,13 +56,6 @@ func duracion(seg float64) string {
 	return fmt.Sprintf("%d min", m)
 }
 
-func anio(y int) string {
-	if y <= 0 {
-		return ""
-	}
-	return fmt.Sprintf("(%d)", y)
-}
-
 // pista describe una pista: códec/perfil para vídeo; idioma, título, códec, canales y marcas para el resto.
 func pista(s store.Stream) string {
 	var p []string

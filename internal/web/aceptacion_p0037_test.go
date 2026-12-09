@@ -21,15 +21,14 @@ import (
 // entornoP37 arma un servidor con sesión de admin, una cuenta "sofi" y otra sin permisos ("luis").
 // Devuelve también la ruta de la base para fijar 'actualizada' con una segunda conexión.
 type entornoP37 struct {
-	srv      *httptest.Server
-	admin    *http.Cookie
-	luis     *http.Cookie
-	st       *store.Store
-	rutaDB   string
-	sofiID   int64
-	proximo  int64
-	fijarAct map[int64]int64
-	titulos  map[int64]string
+	srv     *httptest.Server
+	admin   *http.Cookie
+	luis    *http.Cookie
+	st      *store.Store
+	rutaDB  string
+	sofiID  int64
+	proximo int64
+	titulos map[int64]string
 }
 
 func nuevoEntornoP37(t *testing.T) *entornoP37 {

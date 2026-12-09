@@ -41,11 +41,6 @@ type Resultado struct {
 	Forced      bool   // Indica si el subtítulo externo es forzado
 }
 
-// Anio devuelve el año para compatibilidad con código que use identificadores ASCII.
-func (r Resultado) Anio() int {
-	return r.Año
-}
-
 // Expresiones regulares para marcadores de episodio.
 // reSxxEyy detecta SxxEyy, sxxeyy, S00Exx, SxxEyyEzz, SxxEyy-Ezz, SxxEyy-zz, SxxEyy-SxxEzz.
 var reSxxEyy = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])S(\d{1,2})E(\d{1,3})(?:(?:E|-S\d{1,2}[Ee]|-[Ee]|-)(\d{1,3}))?(?:$|[\s._\-\]\)])`)
@@ -107,7 +102,6 @@ var (
 	reCarpetaTemporadaNum = regexp.MustCompile(`(?i)^(?:season|temporada)\s*(\d+)$`)
 	reCarpetaTemporadaS   = regexp.MustCompile(`(?i)^s(\d+)$`)
 	reCarpetaEspeciales   = regexp.MustCompile(`(?i)^(?:specials|especiales)$`)
-	reCarpetaTemporada    = regexp.MustCompile(`(?i)^(?:season|temporada|s)\s*\d+$|^specials$|^especiales$`)
 )
 
 // extensionesSubtitulos extensiones típicas de subtítulos externos.

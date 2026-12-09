@@ -21,16 +21,6 @@ func nuevo(t *testing.T) *Auth {
 	return Nuevo(string(h), st)
 }
 
-func TestVerificarContrasena(t *testing.T) {
-	a := nuevo(t)
-	if !a.Verificar("secreto") || a.Verificar("otra") {
-		t.Fatal("verificación de contraseña incorrecta")
-	}
-	if Nuevo("", nil).Verificar("") {
-		t.Fatal("sin hash no debe aceptarse nada")
-	}
-}
-
 func TestSesionValidaCaducaYSeCierra(t *testing.T) {
 	a := nuevo(t)
 	tok, _, err := a.NuevaSesion()

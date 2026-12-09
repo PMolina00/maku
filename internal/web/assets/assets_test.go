@@ -2,16 +2,6 @@ package assets
 
 import "testing"
 
-func TestIndexEmbebido(t *testing.T) {
-	datos, err := FS.ReadFile("static/index.html")
-	if err != nil {
-		t.Fatalf("no se pudo leer index.html del embed: %v", err)
-	}
-	if len(datos) == 0 {
-		t.Fatal("index.html está vacío")
-	}
-}
-
 func TestVendorSubtitulosEmbebido(t *testing.T) {
 	for _, f := range []string{
 		"subs.js", "vendor/jassub/jassub.es.js", "vendor/jassub/jassub-worker.js", "vendor/jassub/jassub-worker.wasm",

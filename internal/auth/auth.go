@@ -43,14 +43,6 @@ func Nuevo(hashBcrypt string, st *store.Store) *Auth {
 	return &Auth{hash: []byte(hashBcrypt), st: st, ahora: time.Now, intentos: map[string][]time.Time{}}
 }
 
-// Verificar comprueba la contraseña contra el hash bcrypt configurado.
-func (a *Auth) Verificar(clave string) bool {
-	if len(a.hash) == 0 {
-		return false
-	}
-	return bcrypt.CompareHashAndPassword(a.hash, []byte(clave)) == nil
-}
-
 // hashSenuelo devuelve un hash bcrypt de coste por defecto, generado una sola vez.
 func (a *Auth) hashSenuelo() []byte {
 	a.senueloUna.Do(func() {
