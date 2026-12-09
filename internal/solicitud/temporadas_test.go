@@ -7,7 +7,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// corAlmacen es un AlmacenTemporadas que falla al leer solicitudes o biblioteca.
+// corAlmacen is an AlmacenTemporadas that fails when reading requests or the library.
 type corAlmacen struct {
 	Almacen
 	errSol, errBib error

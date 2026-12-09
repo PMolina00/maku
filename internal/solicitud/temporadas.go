@@ -10,7 +10,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// AlmacenTemporadas es la parte del store que da la cobertura por temporada de una serie.
+// AlmacenTemporadas is the part of the store that gives the per-season coverage of a series.
 type AlmacenTemporadas interface {
 	SolicitudesActivas(kind string, tmdbID int64) ([]store.Solicitud, error)
 	TemporadasEnBiblioteca(tmdbID int64) ([]int, error)
@@ -18,29 +18,29 @@ type AlmacenTemporadas interface {
 
 var _ AlmacenTemporadas = (*store.Store)(nil)
 
-// ErrSinTemporadas indica que la lista de temporadas está vacía o tiene números negativos.
-var ErrSinTemporadas = errors.New("la lista de temporadas está vacía o no es válida")
+// ErrSinTemporadas indicates that the season list is empty or has negative numbers.
+var ErrSinTemporadas = errors.New("the season list is empty or invalid")
 
-// ErrTemporadaInexistente indica que se pidió una temporada que la serie no tiene en TMDB.
-var ErrTemporadaInexistente = errors.New("la serie no tiene esa temporada")
+// ErrTemporadaInexistente indicates that a season was requested that the series does not have on TMDB.
+var ErrTemporadaInexistente = errors.New("the series does not have that season")
 
-// CatalogoFichas da la ficha de TMDB con sus temporadas; si el catálogo la implementa,
-// PedirTemporadas valida contra ella las temporadas pedidas.
+// CatalogoFichas gives the TMDB record with its seasons; if the catalog implements it,
+// PedirTemporadas validates the requested seasons against it.
 type CatalogoFichas interface {
 	Ficha(ctx context.Context, kind string, id int64) (meta.Ficha, error)
 }
 
 var _ CatalogoFichas = (*meta.Cliente)(nil)
 
-// Cobertura dice qué partes de una serie ya están en la biblioteca o solicitadas.
-// Si SerieEntera, una solicitud activa cubre toda la serie con el estado EstadoSerie.
+// Cobertura says which parts of a series are already in the library or requested.
+// If SerieEntera, an active request covers the whole series with the status EstadoSerie.
 type Cobertura struct {
 	SerieEntera bool
 	EstadoSerie string
 	Temporadas  map[int]string
 }
 
-// PedirTemporadas registra una solicitud de la serie tmdbID solo con las temporadas que aún no están cubiertas.
+// PedirTemporadas records a request for series tmdbID only with the seasons not yet covered.
 func (s *Servicio) PedirTemporadas(ctx context.Context, c store.Cuenta, tmdbID int64, temporadas []int) (store.Solicitud, error) {
 	if !c.Solicitar && c.Rol != "admin" {
 		return store.Solicitud{}, ErrSinPermiso
@@ -78,7 +78,7 @@ func (s *Servicio) PedirTemporadas(ctx context.Context, c store.Cuenta, tmdbID i
 	faltan = slices.Compact(faltan)
 	var m store.Meta
 	if fc, ok := s.tmdb.(CatalogoFichas); ok {
-		// Si TMDB no responde no se puede validar: se rechaza con su error, como cuando falla Detalle.
+		// If TMDB does not respond the seasons cannot be validated: reject with its error, as when Detalle fails.
 		f, err := fc.Ficha(ctx, "show", tmdbID)
 		if err != nil {
 			return store.Solicitud{}, deCatalogo(err)
@@ -89,7 +89,7 @@ func (s *Servicio) PedirTemporadas(ctx context.Context, c store.Cuenta, tmdbID i
 		}
 		for _, n := range faltan {
 			if !existen[n] {
-				return store.Solicitud{}, fmt.Errorf("temporada %d de la serie %d: %w", n, tmdbID, ErrTemporadaInexistente)
+				return store.Solicitud{}, fmt.Errorf("season %d of series %d: %w", n, tmdbID, ErrTemporadaInexistente)
 			}
 		}
 		m = store.Meta{Titulo: f.Titulo, Anio: f.Anio, PosterPath: f.Poster}
@@ -107,7 +107,7 @@ func (s *Servicio) PedirTemporadas(ctx context.Context, c store.Cuenta, tmdbID i
 	if !c.AutoAprobar && c.Rol != "admin" {
 		return x, nil
 	}
-	// Si el envío falla, la solicitud queda fallida con su motivo y se devuelve así, como en Pedir.
+	// If sending fails, the request is left as fallida with its reason and returned that way, as in Pedir.
 	_ = s.Aprobar(ctx, x.ID)
 	final, ok, err := s.st.SolicitudPorID(x.ID)
 	if err != nil {
@@ -119,19 +119,19 @@ func (s *Servicio) PedirTemporadas(ctx context.Context, c store.Cuenta, tmdbID i
 	return final, nil
 }
 
-// Cobertura calcula la cobertura por temporada de la serie tmdbID; la biblioteca prevalece sobre las solicitudes.
+// Cobertura computes the per-season coverage of series tmdbID; the library takes precedence over requests.
 func (s *Servicio) Cobertura(tmdbID int64) (Cobertura, error) {
 	alm, ok := s.st.(AlmacenTemporadas)
 	if !ok {
-		return Cobertura{}, errors.New("el almacén no implementa AlmacenTemporadas")
+		return Cobertura{}, errors.New("the store does not implement AlmacenTemporadas")
 	}
 	activas, err := alm.SolicitudesActivas("show", tmdbID)
 	if err != nil {
-		return Cobertura{}, fmt.Errorf("solicitudes activas de la serie %d: %w", tmdbID, err)
+		return Cobertura{}, fmt.Errorf("active requests of series %d: %w", tmdbID, err)
 	}
 	enBib, err := alm.TemporadasEnBiblioteca(tmdbID)
 	if err != nil {
-		return Cobertura{}, fmt.Errorf("temporadas en biblioteca de la serie %d: %w", tmdbID, err)
+		return Cobertura{}, fmt.Errorf("library seasons of series %d: %w", tmdbID, err)
 	}
 	c := Cobertura{Temporadas: map[int]string{}}
 	for _, x := range activas {

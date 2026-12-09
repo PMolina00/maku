@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-// topeConexion es el tiempo máximo que se espera a cada destino en Conexiones.
+// topeConexion is the maximum time Conexiones waits for each target.
 const topeConexion = 3 * time.Second
 
-// Conexion es el estado de un destino, sin secretos.
+// Conexion is the status of a target, without secrets.
 type Conexion struct {
 	Nombre, URL, Estado, Version, Error string
 }
@@ -22,7 +22,7 @@ type conURLBase interface {
 	URLBase() string
 }
 
-// Conexiones devuelve el estado de Radarr y Sonarr, en ese orden, consultándolos en paralelo.
+// Conexiones returns the status of Radarr and Sonarr, in that order, querying them in parallel.
 func (s *Servicio) Conexiones(ctx context.Context) []Conexion {
 	destinos := []struct {
 		nombre string

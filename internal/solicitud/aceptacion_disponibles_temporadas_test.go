@@ -20,7 +20,7 @@ func (tempCatalogo) IDsExternos(context.Context, string, int64) (string, int64, 
 	return "", 0, nil
 }
 
-// tempEpisodioConArchivo añade a la serie un episodio con archivo en la temporada indicada.
+// tempEpisodioConArchivo adds to the series an episode with a file in the given season.
 func tempEpisodioConArchivo(t *testing.T, st *store.Store, titleID int64, temporada, episodio int64) {
 	t.Helper()
 	se, err := st.InsertarSeason(store.Season{TitleID: titleID, Number: temporada})
@@ -37,7 +37,7 @@ func tempEpisodioConArchivo(t *testing.T, st *store.Store, titleID int64, tempor
 	}
 }
 
-// CA-1: una solicitud enviada de [2] no pasa a disponible con solo la T1; con la T2 sí.
+// A sent request for [2] does not become disponible with only S1; with S2 it does.
 func TestAceptacionDisponiblePorTemporada(t *testing.T) {
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -79,19 +79,19 @@ func TestAceptacionDisponiblePorTemporada(t *testing.T) {
 
 	n, err := s.MarcarDisponibles(context.Background())
 	if err != nil || n != 0 {
-		t.Fatalf("con solo la T1: MarcarDisponibles = (%d, %v), quería (0, nil)", n, err)
+		t.Fatalf("with only S1: MarcarDisponibles = (%d, %v), want (0, nil)", n, err)
 	}
 	if e := estado(); e != "enviada" {
-		t.Fatalf("con solo la T1: estado = %q, quería enviada", e)
+		t.Fatalf("with only S1: status = %q, want enviada", e)
 	}
 
 	tempEpisodioConArchivo(t, st, titulo, 2, 1)
 
 	n, err = s.MarcarDisponibles(context.Background())
 	if err != nil || n != 1 {
-		t.Fatalf("con la T2: MarcarDisponibles = (%d, %v), quería (1, nil)", n, err)
+		t.Fatalf("with S2: MarcarDisponibles = (%d, %v), want (1, nil)", n, err)
 	}
 	if e := estado(); e != "disponible" {
-		t.Fatalf("con la T2: estado = %q, quería disponible", e)
+		t.Fatalf("with S2: status = %q, want disponible", e)
 	}
 }

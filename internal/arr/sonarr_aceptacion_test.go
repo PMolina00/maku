@@ -11,13 +11,13 @@ import (
 	"testing"
 )
 
-// servidorSonarr simula Sonarr v3. Registra los POST y las consultas de lookup.
+// servidorSonarr simulates Sonarr v3. It records the POSTs and the lookup queries.
 type servidorSonarr struct {
 	mu       sync.Mutex
 	posts    []map[string]any
 	terminos []string
 	claves   []string
-	lookup   string // cuerpo JSON del lookup; vacío usa el por defecto
+	lookup   string // lookup JSON body; empty uses the default
 	postResp func(w http.ResponseWriter)
 	status   int
 }
@@ -74,18 +74,18 @@ func (s *servidorSonarr) nuevo(t *testing.T) *httptest.Server {
 	return srv
 }
 
-// CA-1: lookup por tvdb, elección del resultado correcto y un único POST con el cuerpo esperado.
-func TestSonarrCA1AgregarFlujoCompleto(t *testing.T) {
+// lookup by tvdb, picking the right result and a single POST with the expected body.
+func TestSonarrAgregarFlujoCompleto(t *testing.T) {
 	s := &servidorSonarr{}
 	srv := s.nuevo(t)
 	if err := NuevoSonarr(srv.URL, "k", "", "").Agregar(context.Background(), 81189); err != nil {
 		t.Fatalf("Agregar: %v", err)
 	}
 	if len(s.terminos) != 1 || s.terminos[0] != "tvdb:81189" {
-		t.Fatalf("términos de lookup = %v", s.terminos)
+		t.Fatalf("lookup terms = %v", s.terminos)
 	}
 	if len(s.posts) != 1 {
-		t.Fatalf("POST esperados 1, hubo %d", len(s.posts))
+		t.Fatalf("expected 1 POST, got %d", len(s.posts))
 	}
 	for _, k := range s.claves {
 		if k != "k" {
@@ -94,13 +94,13 @@ func TestSonarrCA1AgregarFlujoCompleto(t *testing.T) {
 	}
 	p := s.posts[0]
 	if p["title"] != "Serie Objetivo" || p["tvdbId"] != float64(81189) || p["seriesType"] != "standard" {
-		t.Errorf("no conserva campos del lookup: %v", p)
+		t.Errorf("lookup fields not preserved: %v", p)
 	}
 	if extra, _ := p["extra"].(map[string]any); extra["a"] != float64(1) {
-		t.Errorf("no conserva campos anidados del lookup: %v", p["extra"])
+		t.Errorf("nested lookup fields not preserved: %v", p["extra"])
 	}
 	if p["monitored"] != true || p["seasonFolder"] != true {
-		t.Errorf("monitored/seasonFolder incorrectos: %v", p)
+		t.Errorf("wrong monitored/seasonFolder: %v", p)
 	}
 	temps, _ := p["seasons"].([]any)
 	if len(temps) != 3 {
@@ -109,7 +109,7 @@ func TestSonarrCA1AgregarFlujoCompleto(t *testing.T) {
 	for _, e := range temps {
 		m, _ := e.(map[string]any)
 		if m["monitored"] != true {
-			t.Errorf("temporada sin monitorizar: %v", m)
+			t.Errorf("unmonitored season: %v", m)
 		}
 	}
 	opts, _ := p["addOptions"].(map[string]any)
@@ -118,14 +118,14 @@ func TestSonarrCA1AgregarFlujoCompleto(t *testing.T) {
 	}
 }
 
-// CA-2: qualityProfileId y rootFolderPath salen de resolverPerfil y resolverRaiz.
-func TestSonarrCA2PerfilYRaiz(t *testing.T) {
+// qualityProfileId and rootFolderPath come from resolverPerfil and resolverRaiz.
+func TestSonarrPerfilYRaiz(t *testing.T) {
 	casos := []struct {
 		nombre, perfil, raiz string
 	}{
 		{"valores por defecto", "", ""},
 		{"perfil por nombre", "hd-1080p", ""},
-		{"raiz explícita", "", "/otras"},
+		{"explicit root", "", "/otras"},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -147,21 +147,21 @@ func TestSonarrCA2PerfilYRaiz(t *testing.T) {
 				t.Fatalf("POST = %d", len(s.posts))
 			}
 			if s.posts[0]["qualityProfileId"] != float64(wantPerfil) || s.posts[0]["rootFolderPath"] != wantRaiz {
-				t.Fatalf("POST = %v, quería perfil %d y raíz %q", s.posts[0], wantPerfil, wantRaiz)
+				t.Fatalf("POST = %v, want profile %d and root %q", s.posts[0], wantPerfil, wantRaiz)
 			}
 		})
 	}
 }
 
-// CA-3: serie ya existente (id > 0 sin POST, o 400 SeriesExistsValidator).
-func TestSonarrCA3YaExiste(t *testing.T) {
+// series already exists (id > 0 without POST, or 400 SeriesExistsValidator).
+func TestSonarrYaExiste(t *testing.T) {
 	casos := []struct {
 		nombre   string
 		lookup   string
 		postResp func(w http.ResponseWriter)
 		wantPost int
 	}{
-		{"lookup con id", `[{"id":12,"title":"X","tvdbId":81189,"seasons":[]}]`, nil, 0},
+		{"lookup with id", `[{"id":12,"title":"X","tvdbId":81189,"seasons":[]}]`, nil, 0},
 		{"POST 400 SeriesExistsValidator", "", func(w http.ResponseWriter) {
 			w.WriteHeader(400)
 			io.WriteString(w, `[{"errorCode":"SeriesExistsValidator","errorMessage":"ya existe"}]`)
@@ -173,19 +173,19 @@ func TestSonarrCA3YaExiste(t *testing.T) {
 			srv := s.nuevo(t)
 			err := NuevoSonarr(srv.URL, "k", "", "").Agregar(context.Background(), 81189)
 			if !errors.Is(err, ErrYaExiste) {
-				t.Fatalf("error = %v, quería ErrYaExiste", err)
+				t.Fatalf("error = %v, want ErrYaExiste", err)
 			}
 			if len(s.posts) != c.wantPost {
-				t.Fatalf("POST = %d, quería %d", len(s.posts), c.wantPost)
+				t.Fatalf("POST = %d, want %d", len(s.posts), c.wantPost)
 			}
 		})
 	}
 }
 
-// CA-4: sin resultado con ese tvdbId, ErrNoEncontrado y sin POST.
-func TestSonarrCA4NoEncontrado(t *testing.T) {
+// no result for that tvdbId: ErrNoEncontrado and no POST.
+func TestSonarrNoEncontrado(t *testing.T) {
 	casos := []struct{ nombre, lookup string }{
-		{"lista vacía", `[]`},
+		{"empty list", `[]`},
 		{"tvdbId ausente", `[{"title":"Otra","tvdbId":999,"seasons":[]},{"title":"Sin id","seasons":[]}]`},
 	}
 	for _, c := range casos {
@@ -194,17 +194,17 @@ func TestSonarrCA4NoEncontrado(t *testing.T) {
 			srv := s.nuevo(t)
 			err := NuevoSonarr(srv.URL, "k", "", "").Agregar(context.Background(), 81189)
 			if !errors.Is(err, ErrNoEncontrado) {
-				t.Fatalf("error = %v, quería ErrNoEncontrado", err)
+				t.Fatalf("error = %v, want ErrNoEncontrado", err)
 			}
 			if len(s.posts) != 0 {
-				t.Fatalf("no debía enviarse POST, hubo %d", len(s.posts))
+				t.Fatalf("no POST must be sent, got %d", len(s.posts))
 			}
 		})
 	}
 }
 
-// CA-5: Comprobar llama a /api/v3/system/status; nil con 200, error con 401 y 500.
-func TestSonarrCA5Comprobar(t *testing.T) {
+// Comprobar calls /api/v3/system/status; nil on 200, error on 401 and 500.
+func TestSonarrComprobar(t *testing.T) {
 	casos := []struct {
 		estado  int
 		wantErr bool
@@ -214,10 +214,10 @@ func TestSonarrCA5Comprobar(t *testing.T) {
 		srv := s.nuevo(t)
 		err := NuevoSonarr(srv.URL, "k", "", "").Comprobar(context.Background())
 		if (err != nil) != c.wantErr {
-			t.Errorf("estado %d: error = %v", c.estado, err)
+			t.Errorf("status %d: error = %v", c.estado, err)
 		}
 		if len(s.claves) != 1 || s.claves[0] != "k" {
-			t.Errorf("estado %d: X-Api-Key = %v", c.estado, s.claves)
+			t.Errorf("status %d: X-Api-Key = %v", c.estado, s.claves)
 		}
 	}
 }

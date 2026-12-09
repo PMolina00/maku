@@ -19,12 +19,12 @@ import (
 	"strings"
 )
 
-// maxJSONVob acota el tamaño del artefacto {idx}.vob.json que se envía al navegador.
+// maxJSONVob bounds the size of the {idx}.vob.json artifact sent to the browser.
 const maxJSONVob = 30 << 20
 
-var errSPU = errors.New("subpicture DVD corrupto")
+var errSPU = errors.New("corrupt DVD subpicture")
 
-// cueVob es un subpicture ya decodificado; ini y fin en segundos (fin 0 = desconocido).
+// cueVob is an already decoded subpicture; ini and fin in seconds (fin 0 = unknown).
 type cueVob struct {
 	ini, fin   float64
 	x, y, w, h int
@@ -33,8 +33,8 @@ type cueVob struct {
 
 func be16(b []byte) int { return int(b[0])<<8 | int(b[1]) }
 
-// decodificarSPU decodifica un subpicture de DVD completo (cabecera, imagen RLE y secuencias de control).
-// Los tiempos son relativos al paquete (el comando start/stop de la secuencia de control).
+// decodificarSPU decodes a complete DVD subpicture (header, RLE image and control sequences).
+// Times are relative to the packet (the start/stop command of the control sequence).
 func decodificarSPU(b []byte, pal [16]color.NRGBA) (cueVob, error) {
 	if len(b) < 4 {
 		return cueVob{}, errSPU
@@ -62,9 +62,9 @@ func decodificarSPU(b []byte, pal [16]color.NRGBA) (cueVob, error) {
 		p := ctl + 4
 	cmds:
 		for p < len(b) {
-			n := 1 // bytes del comando incluido el código
+			n := 1 // command bytes including the code
 			switch b[p] {
-			case 0x00: // forzado
+			case 0x00: // forced
 			case 0x01:
 				hayStart, c.ini = true, fecha
 			case 0x02:
@@ -125,7 +125,7 @@ func decodificarSPU(b []byte, pal [16]color.NRGBA) (cueVob, error) {
 	return c, nil
 }
 
-// decodificarCampo decodifica las líneas pares (campo 0) o impares (campo 1) del RLE de 2 bits.
+// decodificarCampo decodes the even (field 0) or odd (field 1) lines of the 2-bit RLE.
 func decodificarCampo(b []byte, pos, campo int, img *image.NRGBA, col [4]color.NRGBA) error {
 	if pos < 4 || pos >= len(b) {
 		return errSPU
@@ -158,7 +158,7 @@ func decodificarCampo(b []byte, pos, campo int, img *image.NRGBA, col [4]color.N
 			}
 			run, c := v>>2, v&3
 			if run == 0 || run > w-x {
-				run = w - x // 0 = hasta el final de la línea
+				run = w - x // 0 = until the end of the line
 			}
 			if col[c].A != 0 {
 				for i := 0; i < run; i++ {
@@ -167,12 +167,12 @@ func decodificarCampo(b []byte, pos, campo int, img *image.NRGBA, col [4]color.N
 			}
 			x += run
 		}
-		nib += nib % 2 // cada línea acaba alineada a byte
+		nib += nib % 2 // each line ends byte-aligned
 	}
 	return nil
 }
 
-// hexDeVolcado extrae los bytes del volcado hexadecimal de ffprobe ("00000000: 486f 6c61  Hola").
+// hexDeVolcado extracts the bytes from the hex dump of ffprobe ("00000000: 486f 6c61  Hola").
 func hexDeVolcado(s string) []byte {
 	var out []byte
 	for _, l := range strings.Split(s, "\n") {
@@ -183,7 +183,7 @@ func hexDeVolcado(s string) []byte {
 		for _, g := range strings.Split(l[i+2:], " ") {
 			b, err := hex.DecodeString(g)
 			if g == "" || err != nil {
-				break // dos espacios: empieza la columna ASCII
+				break // two spaces: the ASCII column starts
 			}
 			out = append(out, b...)
 		}
@@ -191,7 +191,7 @@ func hexDeVolcado(s string) []byte {
 	return out
 }
 
-// parsearIdx lee tamaño y paleta del extradata (texto estilo .idx). Sin paleta usa una escala de grises.
+// parsearIdx reads size and palette from the extradata (.idx-style text). Without a palette it uses a grayscale.
 func parsearIdx(txt string) (w, h int, pal [16]color.NRGBA) {
 	for i := range pal {
 		g := uint8(i * 17)
@@ -216,14 +216,14 @@ func parsearIdx(txt string) (w, h int, pal [16]color.NRGBA) {
 	return
 }
 
-// ensamblador reúne los paquetes del contenedor en subpictures completos (el tamaño de la cabecera manda).
+// ensamblador gathers the container packets into complete subpictures (the header size rules).
 type ensamblador struct {
 	buf   []byte
 	pts   float64
 	dur   float64
 	pal   [16]color.NRGBA
 	cues  []cueVob
-	json  int // tamaño aproximado acumulado
+	json  int // accumulated approximate size
 	lleno bool
 }
 
@@ -232,7 +232,7 @@ func (e *ensamblador) paquete(pts, dur float64, d []byte) {
 		return
 	}
 	if len(e.buf) > 0 && pts != e.pts {
-		e.buf = nil // el anterior quedó incompleto: se descarta
+		e.buf = nil // the previous one was incomplete: discard it
 	}
 	if len(e.buf) == 0 {
 		e.pts, e.dur = pts, dur
@@ -252,7 +252,7 @@ func (e *ensamblador) paquete(pts, dur float64, d []byte) {
 	c, err := decodificarSPU(e.buf[:tam], e.pal)
 	e.buf = nil
 	if err != nil {
-		return // paquete corrupto: se salta
+		return // corrupt packet: skip it
 	}
 	c.ini += e.pts
 	if c.fin > 0 {
@@ -260,10 +260,10 @@ func (e *ensamblador) paquete(pts, dur float64, d []byte) {
 	} else if e.dur > 0 {
 		c.fin = c.ini + e.dur
 	}
-	// Se estima el PNG en base64 para acotar el JSON.
+	// The base64 PNG size is estimated to bound the JSON.
 	e.json += c.w*c.h/2 + 200
 	if e.json > maxJSONVob {
-		slog.Warn("subtítulos VobSub truncados por tamaño", "cues", len(e.cues))
+		slog.Warn("VobSub subtitles truncated by size", "cues", len(e.cues))
 		e.lleno = true
 		return
 	}
@@ -286,7 +286,7 @@ type artefactoVob struct {
 	Cues  []cueJSON `json:"cues"`
 }
 
-// construirJSONVob completa los fines que faltan (hasta el siguiente cue) y serializa con PNG en base64.
+// construirJSONVob fills in the missing ends (up to the next cue) and serializes with base64 PNGs.
 func construirJSONVob(ancho, alto int, cues []cueVob) ([]byte, error) {
 	a := artefactoVob{ancho, alto, []cueJSON{}}
 	for i, c := range cues {
@@ -305,10 +305,10 @@ func construirJSONVob(ancho, alto int, cues []cueVob) ([]byte, error) {
 	return json.Marshal(a)
 }
 
-// buscarFFprobe deduce el ffprobe a partir de la ruta de ffmpeg (hermano en el mismo directorio).
+// buscarFFprobe derives ffprobe from the ffmpeg path (a sibling in the same directory).
 func buscarFFprobe(ffmpeg string) string {
 	dir := filepath.Dir(ffmpeg)
-	for _, n := range []string{"ffprobe", "ffmpeg.ffprobe"} { // el segundo es el de snap
+	for _, n := range []string{"ffprobe", "ffmpeg.ffprobe"} { // the second one is the snap one
 		for _, ext := range []string{"", ".exe"} {
 			p := filepath.Join(dir, n+ext)
 			if fi, err := os.Stat(p); err == nil && !fi.IsDir() && dir != "." {
@@ -325,7 +325,7 @@ type paqueteProbe struct {
 	Data         string `json:"data"`
 }
 
-// extraerVobSub vuelca la pista dvd_subtitle idx de entrada a {dir}/{idx}.vob.json usando solo ffprobe.
+// extraerVobSub dumps the dvd_subtitle track idx of entrada to {dir}/{idx}.vob.json using only ffprobe.
 func extraerVobSub(ctx context.Context, ffprobe, entrada string, idx int64, dir string) error {
 	i := strconv.FormatInt(idx, 10)
 	out, err := exec.CommandContext(ctx, ffprobe, "-v", "error", "-select_streams", i, "-show_streams", "-show_data", "-of", "json", entrada).Output()
@@ -339,7 +339,7 @@ func extraerVobSub(ctx context.Context, ffprobe, entrada string, idx int64, dir 
 		}
 	}
 	if err := json.Unmarshal(out, &si); err != nil || len(si.Streams) == 0 {
-		return fmt.Errorf("ffprobe (streams): salida no válida")
+		return fmt.Errorf("ffprobe (streams): invalid output")
 	}
 	w, h, pal := parsearIdx(string(hexDeVolcado(si.Streams[0].Extradata)))
 	if w <= 0 || h <= 0 {
@@ -355,7 +355,7 @@ func extraerVobSub(ctx context.Context, ffprobe, entrada string, idx int64, dir 
 		return err
 	}
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("ffprobe (paquetes): %w", err)
+		return fmt.Errorf("ffprobe (packets): %w", err)
 	}
 	e := &ensamblador{pal: pal}
 	if err := leerPaquetes(json.NewDecoder(pipe), e); err != nil {
@@ -364,7 +364,7 @@ func extraerVobSub(ctx context.Context, ffprobe, entrada string, idx int64, dir 
 		return err
 	}
 	if err := cmd.Wait(); err != nil {
-		return fmt.Errorf("ffprobe (paquetes): %w", err)
+		return fmt.Errorf("ffprobe (packets): %w", err)
 	}
 	b, err := construirJSONVob(w, h, e.cues)
 	if err != nil {
@@ -373,24 +373,24 @@ func extraerVobSub(ctx context.Context, ffprobe, entrada string, idx int64, dir 
 	return os.WriteFile(filepath.Join(dir, i+".vob.json"), b, 0o644)
 }
 
-// leerPaquetes recorre en streaming el array "packets" de la salida JSON de ffprobe.
+// leerPaquetes streams through the "packets" array of the ffprobe JSON output.
 func leerPaquetes(dec *json.Decoder, e *ensamblador) error {
-	for { // avanza hasta la clave "packets"
+	for { // advance to the "packets" key
 		t, err := dec.Token()
 		if err != nil {
-			return fmt.Errorf("ffprobe (paquetes): %w", err)
+			return fmt.Errorf("ffprobe (packets): %w", err)
 		}
 		if k, ok := t.(string); ok && k == "packets" {
 			break
 		}
 	}
 	if t, err := dec.Token(); err != nil || t != json.Delim('[') {
-		return fmt.Errorf("ffprobe (paquetes): salida no válida")
+		return fmt.Errorf("ffprobe (packets): invalid output")
 	}
 	for dec.More() {
 		var p paqueteProbe
 		if err := dec.Decode(&p); err != nil {
-			return fmt.Errorf("ffprobe (paquetes): %w", err)
+			return fmt.Errorf("ffprobe (packets): %w", err)
 		}
 		pts, err := strconv.ParseFloat(p.PtsTime, 64)
 		if err != nil {

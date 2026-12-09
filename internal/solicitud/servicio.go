@@ -1,4 +1,4 @@
-// Package solicitud gestiona las solicitudes de películas y series.
+// Package solicitud manages movie and series requests.
 package solicitud
 
 import (
@@ -11,7 +11,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Almacen es la parte del store que usa el servicio de solicitudes.
+// Almacen is the part of the store used by the request service.
 type Almacen interface {
 	CrearSolicitud(x store.Solicitud) (int64, error)
 	SolicitudPorID(id int64) (store.Solicitud, bool, error)
@@ -21,19 +21,19 @@ type Almacen interface {
 	TituloPorTMDB(kind string, tmdbID int64) (int64, bool, error)
 }
 
-// Catalogo da el detalle de un título en TMDB.
+// Catalogo gives the details of a title on TMDB.
 type Catalogo interface {
 	Detalle(ctx context.Context, kind string, id int64) (store.Meta, error)
 	IDsExternos(ctx context.Context, kind string, id int64) (string, int64, error)
 }
 
-// Agregador envía títulos a Radarr o Sonarr.
+// Agregador sends titles to Radarr or Sonarr.
 type Agregador interface {
 	Agregar(ctx context.Context, id int64) error
 	Comprobar(ctx context.Context) error
 }
 
-// Servicio coordina las solicitudes. radarr o sonarr nulos significan "sin configurar".
+// Servicio coordinates requests. A nil radarr or sonarr means "not configured".
 type Servicio struct {
 	st     Almacen
 	tmdb   Catalogo
@@ -42,12 +42,12 @@ type Servicio struct {
 	log    *slog.Logger
 }
 
-// Nuevo crea el servicio de solicitudes.
+// Nuevo creates the request service.
 func Nuevo(st Almacen, tmdb Catalogo, radarr, sonarr Agregador) *Servicio {
 	return &Servicio{st: st, tmdb: tmdb, radarr: radarr, sonarr: sonarr}
 }
 
-// ConLogger fija el logger con el que se registran los envíos fallidos y devuelve s.
+// ConLogger sets the logger used to record failed sends and returns s.
 func (s *Servicio) ConLogger(l *slog.Logger) *Servicio {
 	s.log = l
 	return s
@@ -60,17 +60,17 @@ func (s *Servicio) logger() *slog.Logger {
 	return s.log
 }
 
-// Errores de Pedir.
+// Errors of Pedir.
 var (
-	ErrSinPermiso   = errors.New("la cuenta no puede solicitar")
-	ErrSinDestino   = errors.New("no hay destino configurado para este tipo")
-	ErrYaDisponible = errors.New("el título ya está en la biblioteca")
-	ErrYaSolicitada = errors.New("ya hay una solicitud activa de este título")
-	// ErrCatalogo indica que TMDB no respondió (red, clave o estado no 200) y no se pudo registrar la solicitud.
-	ErrCatalogo = errors.New("TMDB no disponible")
+	ErrSinPermiso   = errors.New("the account cannot make requests")
+	ErrSinDestino   = errors.New("no target configured for this type")
+	ErrYaDisponible = errors.New("the title is already in the library")
+	ErrYaSolicitada = errors.New("there is already an active request for this title")
+	// ErrCatalogo indicates that TMDB did not respond (network, key or non-200 status) and the request could not be recorded.
+	ErrCatalogo = errors.New("TMDB unavailable")
 )
 
-// deCatalogo envuelve con ErrCatalogo los fallos de TMDB que no son "no encontrado".
+// deCatalogo wraps with ErrCatalogo the TMDB failures that are not "not found".
 func deCatalogo(err error) error {
 	if err == nil || errors.Is(err, meta.ErrNoEncontrado) {
 		return err
@@ -78,13 +78,13 @@ func deCatalogo(err error) error {
 	return fmt.Errorf("%w: %w", ErrCatalogo, err)
 }
 
-// Errores de Aprobar.
+// Errors of Aprobar.
 var (
-	ErrNoExiste       = errors.New("la solicitud no existe")
-	ErrEstadoInvalido = errors.New("la solicitud no está pendiente ni fallida")
+	ErrNoExiste       = errors.New("the request does not exist")
+	ErrEstadoInvalido = errors.New("the request is neither pending nor failed")
 )
 
-// Pedir registra una solicitud pendiente tras comprobar permiso, destino, biblioteca y solicitudes activas.
+// Pedir records a pending request after checking permission, target, library and active requests.
 func (s *Servicio) Pedir(ctx context.Context, c store.Cuenta, kind string, tmdbID int64) (store.Solicitud, error) {
 	if !c.Solicitar && c.Rol != "admin" {
 		return store.Solicitud{}, ErrSinPermiso
@@ -116,7 +116,7 @@ func (s *Servicio) Pedir(ctx context.Context, c store.Cuenta, kind string, tmdbI
 	if !c.AutoAprobar && c.Rol != "admin" {
 		return x, nil
 	}
-	// Si el envío falla, la solicitud queda fallida con su motivo y se devuelve así (E-11).
+	// If sending fails, the request is left as fallida with its reason and returned that way.
 	_ = s.Aprobar(ctx, x.ID)
 	final, ok, err := s.st.SolicitudPorID(x.ID)
 	if err != nil {
@@ -128,7 +128,7 @@ func (s *Servicio) Pedir(ctx context.Context, c store.Cuenta, kind string, tmdbI
 	return final, nil
 }
 
-// Disponibilidad dice si el tipo ("movie" o "show") tiene destino configurado.
+// Disponibilidad says whether the type ("movie" or "show") has a target configured.
 func (s *Servicio) Disponibilidad(kind string) bool {
 	switch kind {
 	case "movie":

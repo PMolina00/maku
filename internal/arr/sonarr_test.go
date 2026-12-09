@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Casos internos de error de Sonarr.Agregar que la aceptación no cubre.
+// Internal error cases of Sonarr.Agregar that the acceptance tests do not cover.
 func TestSonarrAgregarErroresHTTP(t *testing.T) {
 	casos := []struct {
 		nombre     string
@@ -46,7 +46,7 @@ func TestSonarrAgregarErroresHTTP(t *testing.T) {
 			err := NuevoSonarr(srv.URL, "k", "", "").Agregar(context.Background(), 81189)
 			var eh *ErrorHTTP
 			if err == nil {
-				t.Fatal("se esperaba error")
+				t.Fatal("expected an error")
 			}
 			if errors.Is(err, ErrNoEncontrado) != c.wantNoEnc {
 				t.Errorf("ErrNoEncontrado: error = %v", err)

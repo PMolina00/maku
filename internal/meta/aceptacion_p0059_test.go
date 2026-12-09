@@ -11,8 +11,8 @@ import (
 	"testing"
 )
 
-// CA-4: DescargarImagen baja BaseImg/<tam>/<ruta> de forma atómica y falla sin dejar dest si supera 5 MB.
-func TestAceptacionP0059DescargarImagen(t *testing.T) {
+// DescargarImagen downloads BaseImg/<tam>/<ruta> atomically and fails without leaving dest if it exceeds 5 MB.
+func TestAceptacionDescargarImagen(t *testing.T) {
 	grande := bytes.Repeat([]byte("x"), 5<<20+1)
 	var pedidaV atomic.Value
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,7 +31,7 @@ func TestAceptacionP0059DescargarImagen(t *testing.T) {
 		t.Fatal(err)
 	}
 	if pedida, _ := pedidaV.Load().(string); pedida != "/w342/abc.jpg" {
-		t.Errorf("ruta pedida %q", pedida)
+		t.Errorf("requested path %q", pedida)
 	}
 	if b, err := os.ReadFile(dest); err != nil || string(b) != "BYTES" {
 		t.Errorf("dest: %v %q", err, b)
@@ -39,11 +39,11 @@ func TestAceptacionP0059DescargarImagen(t *testing.T) {
 
 	dest2 := filepath.Join(t.TempDir(), "w342", "grande.jpg")
 	if err := c.DescargarImagen(context.Background(), "w342", "/grande.jpg", dest2); err == nil {
-		t.Error("una respuesta mayor de 5 MB debe dar error")
+		t.Error("a response larger than 5 MB must fail")
 	}
 	for _, p := range []string{dest2, dest2 + ".tmp"} {
 		if _, err := os.Stat(p); err == nil {
-			t.Errorf("no debe existir %s", p)
+			t.Errorf("%s must not exist", p)
 		}
 	}
 }

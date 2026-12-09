@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// falsoFicha responde con cuerpo y estado fijos y cuenta las peticiones.
+// falsoFicha answers with a fixed body and status and counts requests.
 func falsoFicha(t *testing.T, estado int, cuerpo string) (*Cliente, *int) {
 	t.Helper()
 	n := 0
@@ -27,7 +27,7 @@ func TestFichaFechaVaciaYGeneros(t *testing.T) {
 	c, n := falsoFicha(t, 200, `{"title":"X","overview":"ok","release_date":"","genres":[{"name":"A"},{"name":"B"}]}`)
 	f, err := c.Ficha(context.Background(), "movie", 7)
 	if err != nil || f.Anio != 0 || strings.Join(f.Generos, ",") != "A,B" || *n != 1 {
-		t.Fatalf("ficha: %+v %v (%d peticiones)", f, err, *n)
+		t.Fatalf("record: %+v %v (%d requests)", f, err, *n)
 	}
 }
 
@@ -39,7 +39,7 @@ func TestFichaSerieTemporadasOrdenadas(t *testing.T) {
 	f, err := c.Ficha(context.Background(), "show", 1399)
 	want := []TemporadaFicha{{0, "Especiales", 3, 2010}, {1, "T1", 10, 2011}, {2, "T2", 10, 2012}}
 	if err != nil || f.Kind != "show" || f.Anio != 2011 || f.Minutos != 0 || !reflect.DeepEqual(f.Temporadas, want) || *n != 1 {
-		t.Fatalf("ficha: %+v %v (%d peticiones)", f, err, *n)
+		t.Fatalf("record: %+v %v (%d requests)", f, err, *n)
 	}
 }
 
@@ -54,6 +54,6 @@ func TestFichaIdiomaEnUSNoRepite(t *testing.T) {
 	c, n := falsoFicha(t, 200, `{"title":"X","overview":""}`)
 	c.Idioma = "en-US"
 	if f, err := c.Ficha(context.Background(), "movie", 7); err != nil || f.Sinopsis != "" || *n != 1 {
-		t.Fatalf("ficha: %+v %v (%d peticiones)", f, err, *n)
+		t.Fatalf("record: %+v %v (%d requests)", f, err, *n)
 	}
 }

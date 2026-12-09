@@ -56,6 +56,6 @@ func TestMarcarDisponiblesErrorTemporadas(t *testing.T) {
 	s := solicitud.Nuevo(almacenTempFalla{st, boom}, catalogoVacio{}, nil, nil)
 	n, err := s.MarcarDisponibles(context.Background())
 	if !errors.Is(err, boom) || n != 0 {
-		t.Fatalf("MarcarDisponibles = (%d, %v), quería (0, boom)", n, err)
+		t.Fatalf("MarcarDisponibles = (%d, %v), want (0, boom)", n, err)
 	}
 }

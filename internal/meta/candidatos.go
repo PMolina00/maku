@@ -6,10 +6,10 @@ import (
 	"strconv"
 )
 
-// maxCandidatos es el tope de resultados que ofrece la búsqueda manual.
+// maxCandidatos is the maximum number of results offered by the manual search.
 const maxCandidatos = 10
 
-// Candidato es un resultado de la búsqueda en TMDB para elegir a mano.
+// Candidato is a TMDB search result to pick by hand.
 type Candidato struct {
 	ID               int64
 	Titulo, Original string
@@ -17,7 +17,7 @@ type Candidato struct {
 	Sinopsis         string
 }
 
-// Candidatos devuelve hasta 10 resultados de TMDB del tipo kind ("movie" o "show"); prueba con año y luego sin él.
+// Candidatos returns up to 10 TMDB results of type kind ("movie" or "show"); it tries with the year and then without it.
 func (c *Cliente) Candidatos(ctx context.Context, kind, nombre string, anio int) ([]Candidato, error) {
 	anios := []int{0}
 	if anio > 0 {
@@ -50,5 +50,5 @@ func (c *Cliente) Candidatos(ctx context.Context, kind, nombre string, anio int)
 			return out, nil
 		}
 	}
-	return nil, fmt.Errorf("sin resultados: %w", ErrNoEncontrado)
+	return nil, fmt.Errorf("no results: %w", ErrNoEncontrado)
 }

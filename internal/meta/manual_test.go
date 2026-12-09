@@ -27,10 +27,10 @@ func TestCandidatos(t *testing.T) {
 	_, c := falso(t)
 	cs, err := c.Candidatos(context.Background(), "movie", "Heat", 1995)
 	if err != nil || len(cs) != 2 || cs[1].ID != 10 || cs[0].Titulo != "Otra" {
-		t.Fatalf("candidatos: %+v %v", cs, err)
+		t.Fatalf("candidates: %+v %v", cs, err)
 	}
 	if _, err := c.Candidatos(context.Background(), "movie", "Nada", 0); !errors.Is(err, ErrNoEncontrado) {
-		t.Fatalf("sin resultados debe ser ErrNoEncontrado: %v", err)
+		t.Fatalf("no results must be ErrNoEncontrado: %v", err)
 	}
 }
 
@@ -41,7 +41,7 @@ func TestAplicarReemplazaMetadatosImagenesYExtras(t *testing.T) {
 	id, _ := st.InsertarTitle(store.Title{LibraryID: lib, Kind: "show", Name: "Serie Mala"})
 	temp, _ := st.InsertarSeason(store.Season{TitleID: id, Number: 1})
 	st.InsertarEpisode(store.Episode{SeasonID: temp, Number: 1})
-	// Estado anterior: otra identificación con datos de episodio, reparto e imágenes viejas.
+	// Previous state: another identification with episode data, cast and old images.
 	st.GuardarMeta(store.Meta{TitleID: id, TmdbID: 99, Titulo: "Vieja"}, time.Now())
 	st.GuardarEpisodio(id, 1, 1, store.EpisodioMeta{Titulo: "Viejo", Miniatura: true}, time.Now())
 	st.GuardarReparto(id, []store.Actor{{Nombre: "Viejo"}}, time.Now())
@@ -56,16 +56,16 @@ func TestAplicarReemplazaMetadatosImagenesYExtras(t *testing.T) {
 	}
 	m, _ := st.LeerMeta(id)
 	if m.Estado != store.MetaIdentificado || m.TmdbID != 20 || m.Titulo != "Serie X" || len(m.Reparto) != 1 || m.Reparto[0].Nombre != "Ana" {
-		t.Fatalf("metadatos o reparto sin reemplazar: %+v", m)
+		t.Fatalf("metadata or cast not replaced: %+v", m)
 	}
 	eps, _ := st.EpisodiosMeta(id)
 	if e := eps[store.ClaveEp{Temporada: 1, Numero: 1}]; e.Titulo != "Piloto" || !e.Miniatura {
-		t.Fatalf("episodio sin reiniciar: %+v", e)
+		t.Fatalf("episode not reset: %+v", e)
 	}
 	if b, err := os.ReadFile(filepath.Join(dir, "1", "ep", "1x1.jpg")); err != nil || string(b) != "STILL" {
-		t.Fatalf("miniatura nueva: %q %v", b, err)
+		t.Fatalf("new thumbnail: %q %v", b, err)
 	}
-	// Película: el póster viejo se reemplaza por el nuevo.
+	// Movie: the old poster is replaced by the new one.
 	_, cm := falso(t)
 	peli, _ := st.InsertarTitle(store.Title{LibraryID: lib, Kind: "movie", Name: "X"})
 	os.MkdirAll(filepath.Join(dir, "2"), 0o750)
@@ -75,13 +75,13 @@ func TestAplicarReemplazaMetadatosImagenesYExtras(t *testing.T) {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(filepath.Join(dir, "2", "poster.jpg")); string(b) != "POSTER" {
-		t.Fatalf("póster sin reemplazar: %q", b)
+		t.Fatalf("poster not replaced: %q", b)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "2", "otro.jpg")); err == nil {
-		t.Fatal("quedó una imagen anterior")
+		t.Fatal("a previous image remained")
 	}
 	if m, _ := st.LeerMeta(peli); !m.ImagenesListas || m.Titulo != "Fuego" {
-		t.Fatalf("película: %+v", m)
+		t.Fatalf("movie: %+v", m)
 	}
 }
 
@@ -100,16 +100,16 @@ func TestEleccionManualYQuitadoNoSePisan(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	Identificar(context.Background(), st, c, dir, log) // la búsqueda automática daría el id 11
+	Identificar(context.Background(), st, c, dir, log) // the automatic search would give id 11
 
 	if m, _ := st.LeerMeta(elegida); m.TmdbID != 10 || m.Estado != store.MetaIdentificado {
-		t.Fatalf("la elección manual se pisó: %+v", m)
+		t.Fatalf("the manual choice was overwritten: %+v", m)
 	}
 	m, _ := st.LeerMeta(quitada)
 	if m.Estado != store.MetaQuitado || m.TmdbID != 0 || m.Titulo != "" || m.ImagenesListas {
-		t.Fatalf("el título quitado debe quedar sin metadatos: %+v", m)
+		t.Fatalf("the removed title must have no metadata: %+v", m)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "2")); err == nil {
-		t.Fatal("quedaron imágenes del título quitado")
+		t.Fatal("images of the removed title remained")
 	}
 }

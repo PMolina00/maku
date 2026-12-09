@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// La clave viaja en la petición pero un fallo de red (servidor cerrado) no la muestra en el error.
+// The key travels in the request but a network failure (closed server) does not show it in the error.
 func TestComprobarRedSinClave(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	cl := &Cliente{Base: srv.URL, Clave: "CLAVE-RED", HTTP: srv.Client()}

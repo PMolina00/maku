@@ -13,8 +13,8 @@ func TestComprobarErrorConservaCodigoYCuerpo(t *testing.T) {
 	casos := []struct {
 		nombre, cuerpo, wantMsg string
 	}{
-		{"json con message", `{"message":"boom"}`, "boom"},
-		{"cuerpo sin message", "  fallo plano \n", "fallo plano"},
+		{"json with message", `{"message":"boom"}`, "boom"},
+		{"body without message", "  fallo plano \n", "fallo plano"},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -39,10 +39,10 @@ func TestResolverListasVacias(t *testing.T) {
 	defer srv.Close()
 	c := NuevoRadarr(srv.URL, "k", "", "")
 	if _, err := c.resolverPerfil(context.Background(), ""); err == nil {
-		t.Error("resolverPerfil: se esperaba error con lista vacía")
+		t.Error("resolverPerfil: expected an error with empty list")
 	}
 	if _, err := c.resolverRaiz(context.Background(), ""); err == nil {
-		t.Error("resolverRaiz: se esperaba error con lista vacía")
+		t.Error("resolverRaiz: expected an error with empty list")
 	}
 }
 
@@ -56,7 +56,7 @@ func TestComprobarFalloDeRedSinURL(t *testing.T) {
 	}
 }
 
-// La base con barra final no debe producir "//api/..." y una redirección es un error, no un 200.
+// A base with a trailing slash must not produce "//api/..." and a redirect is an error, not a 200.
 func TestBaseConBarraFinalYRedireccion(t *testing.T) {
 	var rutas []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -67,10 +67,10 @@ func TestBaseConBarraFinalYRedireccion(t *testing.T) {
 	}))
 	defer srv.Close()
 	if err := NuevoRadarr(srv.URL+"/", "k", "", "").Comprobar(context.Background()); err != nil {
-		t.Fatalf("base con barra final: %v (rutas %v)", err, rutas)
+		t.Fatalf("base with trailing slash: %v (paths %v)", err, rutas)
 	}
 	c := nuevoCliente(srv.URL, "k", "", "")
 	if err := c.pedir(context.Background(), http.MethodGet, "/otra", nil, nil); err == nil {
-		t.Fatal("una redirección debe devolver error")
+		t.Fatal("a redirect must return an error")
 	}
 }

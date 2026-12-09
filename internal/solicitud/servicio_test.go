@@ -11,7 +11,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Las implementaciones reales cumplen las interfaces del paquete.
+// The real implementations satisfy the package interfaces.
 var (
 	_ solicitud.Almacen   = (*store.Store)(nil)
 	_ solicitud.Catalogo  = (*meta.Cliente)(nil)
@@ -19,7 +19,7 @@ var (
 	_ solicitud.Agregador = (*arr.Sonarr)(nil)
 )
 
-// almacenFalla falla en la consulta de biblioteca o en la de solicitudes activas.
+// almacenFalla fails on the library query or the active requests query.
 type almacenFalla struct {
 	solicitud.Almacen
 	enBiblioteca, enActivas error
@@ -34,9 +34,9 @@ func (a almacenFalla) SolicitudActiva(string, int64) (store.Solicitud, bool, err
 
 type agregadorNulo struct{ solicitud.Agregador }
 
-// Los errores del almacén se propagan sin crear la solicitud (CrearSolicitud nulo haría panic).
+// Store errors propagate without creating the request (a nil CrearSolicitud would panic).
 func TestPedirPropagaErroresDelAlmacen(t *testing.T) {
-	fallo := errors.New("bd caída")
+	fallo := errors.New("db down")
 	casos := map[string]almacenFalla{
 		"biblioteca": {enBiblioteca: fallo},
 		"activas":    {enActivas: fallo},
@@ -46,7 +46,7 @@ func TestPedirPropagaErroresDelAlmacen(t *testing.T) {
 			s := solicitud.Nuevo(st, nil, agregadorNulo{}, nil)
 			_, err := s.Pedir(context.Background(), store.Cuenta{Rol: "admin"}, "movie", 1)
 			if !errors.Is(err, fallo) {
-				t.Fatalf("error = %v, quería %v", err, fallo)
+				t.Fatalf("error = %v, want %v", err, fallo)
 			}
 		})
 	}

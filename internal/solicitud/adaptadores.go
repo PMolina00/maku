@@ -8,12 +8,12 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// AgregadorTemporadas es un destino de series que puede pedir solo algunas temporadas.
+// AgregadorTemporadas is a series target that can request only some seasons.
 type AgregadorTemporadas interface {
 	AgregarTemporadas(ctx context.Context, tvdbID int64, temporadas []int) error
 }
 
-// Comprobaciones de compilación: los tipos reales cumplen las interfaces del servicio sin adaptadores.
+// Compile-time checks: the real types satisfy the service interfaces without adapters.
 var (
 	_ Almacen   = (*store.Store)(nil)
 	_ Catalogo  = (*meta.Cliente)(nil)

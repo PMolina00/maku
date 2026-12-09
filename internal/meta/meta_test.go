@@ -18,7 +18,7 @@ import (
 
 const clave = "CLAVE-SECRETA"
 
-// falso imita a TMDB con JSON fijo.
+// falso imitates TMDB with fixed JSON.
 func falso(t *testing.T) (*httptest.Server, *Cliente) {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -65,21 +65,21 @@ func TestBuscarYDetalle(t *testing.T) {
 	_, c := falso(t)
 	ctx := context.Background()
 	if id, err := c.Buscar(ctx, "movie", "Heat", 1995); err != nil || id != 10 {
-		t.Fatalf("elección del coincidente: %d %v", id, err)
+		t.Fatalf("choice of the matching one: %d %v", id, err)
 	}
 	if id, err := c.Buscar(ctx, "movie", "Sin Anio", 2000); err != nil || id != 11 {
-		t.Fatalf("respaldo sin año: %d %v", id, err)
+		t.Fatalf("fallback without year: %d %v", id, err)
 	}
 	if _, err := c.Buscar(ctx, "movie", "Nada", 0); err != ErrNoEncontrado {
-		t.Fatalf("esperaba ErrNoEncontrado: %v", err)
+		t.Fatalf("expected ErrNoEncontrado: %v", err)
 	}
 	m, err := c.Detalle(ctx, "movie", 10)
 	if err != nil || m.Titulo != "Fuego" || m.Original != "Heat" || m.Descripcion != "english overview" ||
 		m.Generos != "Accion, Crimen" || m.Nota != 8.2 || m.Anio != 1995 || m.Minutos != 170 || m.PosterPath != "/p.jpg" {
-		t.Fatalf("detalle de película: %+v %v", m, err)
+		t.Fatalf("movie detail: %+v %v", m, err)
 	}
 	if m, err := c.Detalle(ctx, "show", 20); err != nil || m.Minutos != 45 || m.Anio != 2010 {
-		t.Fatalf("detalle de serie: %+v %v", m, err)
+		t.Fatalf("series detail: %+v %v", m, err)
 	}
 }
 
@@ -100,7 +100,7 @@ func TestReintento429(t *testing.T) {
 		t.Fatalf("%d %v", id, err)
 	}
 	if n.Load() != 2 || time.Since(ini) < 900*time.Millisecond {
-		t.Fatalf("no respetó Retry-After: %d peticiones en %v", n.Load(), time.Since(ini))
+		t.Fatalf("did not respect Retry-After: %d requests in %v", n.Load(), time.Since(ini))
 	}
 }
 
@@ -112,10 +112,10 @@ func TestClaveNoApareceEnErrores(t *testing.T) {
 			t.Fatalf("error = %v", err)
 		}
 	}
-	srv.Close() // error de red: net/http incluiría la URL con la clave
+	srv.Close() // network error: net/http would include the URL with the key
 	_, err := c.Detalle(context.Background(), "movie", 10)
 	if err == nil || strings.Contains(err.Error(), clave) {
-		t.Fatalf("error de red = %v", err)
+		t.Fatalf("network error = %v", err)
 	}
 }
 
@@ -136,20 +136,20 @@ func TestIdentificar(t *testing.T) {
 	Identificar(context.Background(), st, c, dir, log)
 
 	if b, err := os.ReadFile(filepath.Join(dir, "1", "poster.jpg")); err != nil || string(b) != "POSTER" {
-		t.Fatalf("póster de la película: %q %v", b, err)
+		t.Fatalf("movie poster: %q %v", b, err)
 	}
 	if _, err := os.ReadFile(filepath.Join(dir, "1", "fondo.jpg")); err != nil {
-		t.Fatalf("fondo: %v", err)
+		t.Fatalf("backdrop: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "2", "poster.jpg")); err != nil {
-		t.Fatalf("póster de la serie: %v", err)
+		t.Fatalf("series poster: %v", err)
 	}
 	for id, est := range map[int64]int{peli: store.MetaIdentificado, serie: store.MetaIdentificado, nada: store.MetaNoEncontrado} {
 		if m, _ := st.LeerMeta(id); m.Estado != est {
-			t.Errorf("título %d estado %d, quería %d", id, m.Estado, est)
+			t.Errorf("title %d status %d, want %d", id, m.Estado, est)
 		}
 	}
 	if p, _ := st.TitulosPendientes(time.Now()); len(p) != 0 {
-		t.Fatalf("quedan pendientes: %+v", p)
+		t.Fatalf("pending remain: %+v", p)
 	}
 }

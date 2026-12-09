@@ -9,10 +9,10 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// dispAlmacen es un almacén en memoria con solicitudes y títulos identificados de la biblioteca.
+// dispAlmacen is an in-memory store with requests and identified library titles.
 type dispAlmacen struct {
 	sols    map[int64]store.Solicitud
-	titulos map[string]bool // "kind:tmdbID" de los títulos identificados
+	titulos map[string]bool // "kind:tmdbID" of the identified titles
 	errList error
 	errBib  error
 	errCamb error
@@ -69,7 +69,7 @@ func (dispCatalogo) IDsExternos(context.Context, string, int64) (string, int64, 
 	return "", 0, nil
 }
 
-// dispMontar crea el escenario del CA-1: A, B, C enviadas, D en otro estado, y la biblioteca con la película 100.
+// dispMontar builds the scenario: A, B, C sent, D in another status, and the library with movie 100.
 func dispMontar() (*dispAlmacen, *solicitud.Servicio) {
 	st := &dispAlmacen{
 		sols: map[int64]store.Solicitud{
@@ -91,22 +91,22 @@ func dispEstados(st *dispAlmacen) map[int64]string {
 	return m
 }
 
-// CA-1: solo pasa a disponible la enviada con mismo tipo y TMDB identificado en la biblioteca.
+// only a sent request with the same kind and a TMDB id identified in the library becomes disponible.
 func TestAceptacionMarcarDisponibles(t *testing.T) {
 	st, s := dispMontar()
 	n, err := s.MarcarDisponibles(context.Background())
 	if err != nil || n != 1 {
-		t.Fatalf("MarcarDisponibles = (%d, %v), quería (1, nil)", n, err)
+		t.Fatalf("MarcarDisponibles = (%d, %v), want (1, nil)", n, err)
 	}
 	want := map[int64]string{1: "disponible", 2: "enviada", 3: "enviada", 4: "pendiente"}
 	for id, e := range want {
 		if st.sols[id].Estado != e {
-			t.Errorf("solicitud %d: estado = %q, quería %q", id, st.sols[id].Estado, e)
+			t.Errorf("solicitud %d: status = %q, want %q", id, st.sols[id].Estado, e)
 		}
 	}
 }
 
-// CA-2: segunda llamada idempotente y caso sin solicitudes enviadas.
+// A second call is idempotent, and the case without sent requests.
 func TestAceptacionMarcarDisponiblesIdempotente(t *testing.T) {
 	st, s := dispMontar()
 	if _, err := s.MarcarDisponibles(context.Background()); err != nil {
@@ -115,38 +115,38 @@ func TestAceptacionMarcarDisponiblesIdempotente(t *testing.T) {
 	antes := dispEstados(st)
 	n, err := s.MarcarDisponibles(context.Background())
 	if err != nil || n != 0 {
-		t.Fatalf("segunda llamada = (%d, %v), quería (0, nil)", n, err)
+		t.Fatalf("second call = (%d, %v), want (0, nil)", n, err)
 	}
 	for id, e := range dispEstados(st) {
 		if antes[id] != e {
-			t.Errorf("solicitud %d cambió: %q -> %q", id, antes[id], e)
+			t.Errorf("request %d changed: %q -> %q", id, antes[id], e)
 		}
 	}
 
 	vacio := &dispAlmacen{sols: map[int64]store.Solicitud{}, titulos: map[string]bool{}}
 	n, err = solicitud.Nuevo(vacio, dispCatalogo{}, nil, nil).MarcarDisponibles(context.Background())
 	if err != nil || n != 0 {
-		t.Fatalf("sin enviadas = (%d, %v), quería (0, nil)", n, err)
+		t.Fatalf("without sent = (%d, %v), want (0, nil)", n, err)
 	}
 }
 
-// CA-3: fallos de lectura de solicitudes, de biblioteca y de actualización devuelven error.
+// failures reading requests, reading the library and updating return an error.
 func TestAceptacionMarcarDisponiblesErrores(t *testing.T) {
-	fallo := errors.New("fallo simulado")
+	fallo := errors.New("simulated failure")
 	casos := []struct {
 		nombre string
 		ajusta func(*dispAlmacen)
 	}{
-		{"lectura de solicitudes", func(a *dispAlmacen) { a.errList = fallo }},
-		{"lectura de biblioteca", func(a *dispAlmacen) { a.errBib = fallo }},
-		{"actualización de estado", func(a *dispAlmacen) { a.errCamb = fallo }},
+		{"reading requests", func(a *dispAlmacen) { a.errList = fallo }},
+		{"reading library", func(a *dispAlmacen) { a.errBib = fallo }},
+		{"status update", func(a *dispAlmacen) { a.errCamb = fallo }},
 	}
 	for _, c := range casos {
-		t.Run("CA-3 "+c.nombre, func(t *testing.T) {
+		t.Run(c.nombre, func(t *testing.T) {
 			st, s := dispMontar()
 			c.ajusta(st)
 			if _, err := s.MarcarDisponibles(context.Background()); err == nil {
-				t.Fatal("quería error y devolvió nil")
+				t.Fatal("wanted an error and got nil")
 			}
 		})
 	}

@@ -1,4 +1,4 @@
-// Package arr es un cliente mínimo de Radarr y Sonarr (API v3) para pedir títulos nuevos.
+// Package arr is a minimal Radarr and Sonarr (API v3) client for requesting new titles.
 package arr
 
 import (
@@ -14,13 +14,13 @@ import (
 	"time"
 )
 
-// ErrYaExiste indica que el título ya está en Radarr o Sonarr.
-var ErrYaExiste = errors.New("el título ya está en la aplicación")
+// ErrYaExiste indicates that the title is already in Radarr or Sonarr.
+var ErrYaExiste = errors.New("the title is already in the application")
 
-// ErrNoEncontrado indica que la aplicación no encontró el título.
-var ErrNoEncontrado = errors.New("título no encontrado en la aplicación")
+// ErrNoEncontrado indicates that the application did not find the title.
+var ErrNoEncontrado = errors.New("title not found in the application")
 
-// ErrorHTTP es una respuesta no 2xx; conserva el código y el cuerpo para inspeccionarlos.
+// ErrorHTTP is a non-2xx response; it keeps the code and the body for inspection.
 type ErrorHTTP struct {
 	Codigo  int
 	Cuerpo  []byte
@@ -29,26 +29,26 @@ type ErrorHTTP struct {
 }
 
 func (e *ErrorHTTP) Error() string {
-	return fmt.Sprintf("%s respondió %d: %s", e.Ruta, e.Codigo, e.Mensaje)
+	return fmt.Sprintf("%s responded %d: %s", e.Ruta, e.Codigo, e.Mensaje)
 }
 
-// Cliente es la base común de Radarr y Sonarr.
+// Cliente is the common base of Radarr and Sonarr.
 type Cliente struct {
 	Base, Clave  string
 	HTTP         *http.Client
 	Perfil, Raiz string
 }
 
-// nuevoCliente quita las barras finales de la base (con "http://host:7878/" las rutas saldrían con
-// "//api/..." y el servidor redirige al login) y no sigue redirecciones: la API nunca redirige, y una
-// redirección (clave mala, base mal escrita) debe verse como error y no como una página HTML con 200.
+// nuevoCliente strips trailing slashes from the base (with "http://host:7878/" paths would come out as
+// "//api/..." and the server redirects to the login) and does not follow redirects: the API never redirects, and a
+// redirect (bad key, mistyped base) must show up as an error and not as an HTML page with 200.
 func nuevoCliente(base, clave, perfil, raiz string) Cliente {
 	return Cliente{Base: strings.TrimRight(base, "/"), Clave: clave, Perfil: perfil, Raiz: raiz,
 		HTTP: &http.Client{Timeout: 15 * time.Second,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
-// sinURL quita la URL (que lleva la base) de los errores de net/http.
+// sinURL strips the URL (which carries the base) from net/http errors.
 func sinURL(err error) error {
 	var ue *url.Error
 	if errors.As(err, &ue) {
@@ -57,20 +57,20 @@ func sinURL(err error) error {
 	return err
 }
 
-// pedir envía metodo ruta con entrada como JSON (si no es nil) y decodifica la respuesta en salida (si no es nil).
-// Un estado no 2xx devuelve un *ErrorHTTP con el mensaje del servidor; nunca incluye la clave ni la URL base.
+// pedir sends metodo ruta with entrada as JSON (if not nil) and decodes the response into salida (if not nil).
+// A non-2xx status returns an *ErrorHTTP with the server message; it never includes the key or the base URL.
 func (c *Cliente) pedir(ctx context.Context, metodo, ruta string, entrada, salida any) error {
 	var cuerpoReq io.Reader
 	if entrada != nil {
 		b, err := json.Marshal(entrada)
 		if err != nil {
-			return fmt.Errorf("codificando la petición a %s: %w", ruta, err)
+			return fmt.Errorf("encoding request to %s: %w", ruta, err)
 		}
 		cuerpoReq = bytes.NewReader(b)
 	}
 	req, err := http.NewRequestWithContext(ctx, metodo, c.Base+ruta, cuerpoReq)
 	if err != nil {
-		return fmt.Errorf("petición a %s: %w", ruta, sinURL(err))
+		return fmt.Errorf("request to %s: %w", ruta, sinURL(err))
 	}
 	req.Header.Set("X-Api-Key", c.Clave)
 	req.Header.Set("Accept", "application/json")
@@ -79,7 +79,7 @@ func (c *Cliente) pedir(ctx context.Context, metodo, ruta string, entrada, salid
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("petición a %s: %w", ruta, sinURL(err))
+		return fmt.Errorf("request to %s: %w", ruta, sinURL(err))
 	}
 	defer resp.Body.Close()
 	cuerpo, errLeer := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
@@ -94,17 +94,17 @@ func (c *Cliente) pedir(ctx context.Context, metodo, ruta string, entrada, salid
 		return &ErrorHTTP{Codigo: resp.StatusCode, Cuerpo: cuerpo, Mensaje: msg, Ruta: ruta}
 	}
 	if errLeer != nil {
-		return fmt.Errorf("leyendo la respuesta de %s: %w", ruta, sinURL(errLeer))
+		return fmt.Errorf("reading response from %s: %w", ruta, sinURL(errLeer))
 	}
 	if salida != nil {
 		if err := json.Unmarshal(cuerpo, salida); err != nil {
-			return fmt.Errorf("interpretando la respuesta de %s: %w", ruta, err)
+			return fmt.Errorf("parsing response from %s: %w", ruta, err)
 		}
 	}
 	return nil
 }
 
-// resolverPerfil devuelve el id del perfil de calidad: el primero si nombre está vacío, o el que coincide sin distinguir mayúsculas.
+// resolverPerfil returns the quality profile id: the first one if nombre is empty, or the one that matches case-insensitively.
 func (c *Cliente) resolverPerfil(ctx context.Context, nombre string) (int, error) {
 	var perfiles []struct {
 		ID   int    `json:"id"`
@@ -119,12 +119,12 @@ func (c *Cliente) resolverPerfil(ctx context.Context, nombre string) (int, error
 		}
 	}
 	if nombre == "" {
-		return 0, errors.New("no hay perfiles de calidad configurados")
+		return 0, errors.New("no quality profiles configured")
 	}
-	return 0, fmt.Errorf("perfil de calidad %q no encontrado", nombre)
+	return 0, fmt.Errorf("quality profile %q not found", nombre)
 }
 
-// resolverRaiz devuelve raiz si se indica; si no, la primera carpeta raíz configurada.
+// resolverRaiz returns raiz if given; otherwise the first configured root folder.
 func (c *Cliente) resolverRaiz(ctx context.Context, raiz string) (string, error) {
 	if raiz != "" {
 		return raiz, nil
@@ -136,12 +136,12 @@ func (c *Cliente) resolverRaiz(ctx context.Context, raiz string) (string, error)
 		return "", err
 	}
 	if len(carpetas) == 0 {
-		return "", errors.New("no hay carpetas raíz configuradas")
+		return "", errors.New("no root folders configured")
 	}
 	return carpetas[0].Path, nil
 }
 
-// Comprobar verifica la conexión y la clave con GET /api/v3/system/status.
+// Comprobar verifies the connection and the key with GET /api/v3/system/status.
 func (c *Cliente) Comprobar(ctx context.Context) error {
 	return c.pedir(ctx, http.MethodGet, "/api/v3/system/status", nil, nil)
 }

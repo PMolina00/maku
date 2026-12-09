@@ -13,22 +13,22 @@ import (
 	"testing"
 )
 
-// acepLlamada es una petición recibida por el servidor falso.
+// acepLlamada is a request received by the fake server.
 type acepLlamada struct {
 	metodo, ruta string
 	cuerpo       map[string]any
 }
 
-// acepSonarr simula Sonarr v3 para AgregarTemporadas y registra todas las peticiones en orden.
+// acepSonarr simulates Sonarr v3 for AgregarTemporadas and records all requests in order.
 type acepSonarr struct {
 	mu        sync.Mutex
 	llamadas  []acepLlamada
-	lookups   []string // respuestas sucesivas del lookup; la última se repite
-	lookupEst int      // estado del lookup si no es 0
+	lookups   []string // successive lookup responses; the last one repeats
+	lookupEst int      // lookup status if not 0
 	nLookups  int
-	postEst   int // estado del POST /series si no es 0
+	postEst   int // POST /series status if not 0
 	postBody  string
-	putEst    int // estado del PUT si no es 0
+	putEst    int // PUT status if not 0
 }
 
 const acepSerie7 = `{"id":7,"title":"Serie Objetivo","tvdbId":81189,"monitored":false,"extra":{"a":1},
@@ -92,7 +92,7 @@ func (s *acepSonarr) nuevo(t *testing.T) *httptest.Server {
 	return srv
 }
 
-// relevantes devuelve las llamadas sin los ayudantes (lookup, perfil, raíz).
+// relevantes returns the calls without the helpers (lookup, profile, root).
 func (s *acepSonarr) relevantes() []acepLlamada {
 	var out []acepLlamada
 	for _, l := range s.llamadas {
@@ -123,45 +123,45 @@ func acepTemporadas(t *testing.T, c map[string]any) map[int]any {
 		out[int(n)] = m["monitored"]
 	}
 	if len(out) != len(lista) {
-		t.Fatalf("temporadas repetidas o mal formadas: %v", lista)
+		t.Fatalf("duplicate or malformed seasons: %v", lista)
 	}
 	return out
 }
 
-// acepVerificarSerieExistente comprueba GET, PUT y SeasonSearch de las temporadas 2 y 4 (CA-2).
+// acepVerificarSerieExistente checks GET, PUT and SeasonSearch for seasons 2 and 4.
 func acepVerificarSerieExistente(t *testing.T, s *acepSonarr, prefijo []string) {
 	t.Helper()
 	want := append(append([]string{}, prefijo...),
 		"GET /api/v3/series/7", "PUT /api/v3/series/7", "POST /api/v3/command", "POST /api/v3/command")
 	if got := s.secuencia(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("secuencia = %v, quería %v", got, want)
+		t.Fatalf("sequence = %v, want %v", got, want)
 	}
 	rel := s.relevantes()
 	n := len(prefijo)
 	put := rel[n+1].cuerpo
 	if put["monitored"] != true || put["title"] != "Serie Objetivo" || put["tvdbId"] != float64(81189) {
-		t.Errorf("PUT no conserva/actualiza campos: %v", put)
+		t.Errorf("PUT does not preserve/update fields: %v", put)
 	}
 	if extra, _ := put["extra"].(map[string]any); extra["a"] != float64(1) {
-		t.Errorf("PUT no conserva campos anidados: %v", put["extra"])
+		t.Errorf("PUT does not preserve nested fields: %v", put["extra"])
 	}
 	wantTemps := map[int]any{1: true, 2: true, 3: true, 4: true, 5: false}
 	if got := acepTemporadas(t, put); !reflect.DeepEqual(got, wantTemps) {
-		t.Errorf("temporadas del PUT = %v, quería %v", got, wantTemps)
+		t.Errorf("PUT seasons = %v, want %v", got, wantTemps)
 	}
 	for i, num := range []float64{2, 4} {
 		got := rel[n+2+i].cuerpo
 		want := map[string]any{"name": "SeasonSearch", "seriesId": float64(7), "seasonNumber": num}
 		if !reflect.DeepEqual(got, want) {
-			t.Errorf("comando %d = %v, quería %v", i, got, want)
+			t.Errorf("command %d = %v, want %v", i, got, want)
 		}
 	}
 }
 
-// CA-1: serie nueva (lookup sin id o con id 0): un único POST /series con el cuerpo esperado.
-func TestAceptacionTemporadasCA1SerieNueva(t *testing.T) {
+// new series (lookup without id or with id 0): a single POST /series with the expected body.
+func TestAceptacionTemporadasSerieNueva(t *testing.T) {
 	casos := []struct{ nombre, lookup string }{
-		{"sin id", `[{"title":"Otra","tvdbId":999,"seasons":[]},{"title":"Serie Objetivo","tvdbId":81189,"seasons":[{"seasonNumber":0,"monitored":false},{"seasonNumber":1,"monitored":false},{"seasonNumber":2,"monitored":false}]}]`},
+		{"without id", `[{"title":"Otra","tvdbId":999,"seasons":[]},{"title":"Serie Objetivo","tvdbId":81189,"seasons":[{"seasonNumber":0,"monitored":false},{"seasonNumber":1,"monitored":false},{"seasonNumber":2,"monitored":false}]}]`},
 		{"id 0", `[{"id":0,"title":"Serie Objetivo","tvdbId":81189,"seasons":[{"seasonNumber":0,"monitored":false},{"seasonNumber":1,"monitored":true},{"seasonNumber":2,"monitored":true}]}]`},
 	}
 	for _, c := range casos {
@@ -173,7 +173,7 @@ func TestAceptacionTemporadasCA1SerieNueva(t *testing.T) {
 				t.Fatalf("AgregarTemporadas: %v", err)
 			}
 			if got, want := s.secuencia(), []string{"POST /api/v3/series"}; !reflect.DeepEqual(got, want) {
-				t.Fatalf("secuencia = %v, quería %v", got, want)
+				t.Fatalf("sequence = %v, want %v", got, want)
 			}
 			p := s.relevantes()[0].cuerpo
 			wantPerfil, _ := cli.resolverPerfil(context.Background(), "")
@@ -182,21 +182,21 @@ func TestAceptacionTemporadasCA1SerieNueva(t *testing.T) {
 				t.Errorf("monitored/seasonFolder: %v", p)
 			}
 			if p["qualityProfileId"] != float64(wantPerfil) || p["rootFolderPath"] != wantRaiz {
-				t.Errorf("perfil/raíz: %v", p)
+				t.Errorf("profile/root: %v", p)
 			}
 			wantTemps := map[int]any{0: false, 1: true, 2: false, 3: true}
 			if got := acepTemporadas(t, p); !reflect.DeepEqual(got, wantTemps) {
-				t.Errorf("temporadas = %v, quería %v", got, wantTemps)
+				t.Errorf("seasons = %v, want %v", got, wantTemps)
 			}
 			if got, want := p["addOptions"], map[string]any{"searchForMissingEpisodes": true}; !reflect.DeepEqual(got, want) {
-				t.Errorf("addOptions = %v, quería %v", got, want)
+				t.Errorf("addOptions = %v, want %v", got, want)
 			}
 		})
 	}
 }
 
-// CA-2: serie existente: GET, PUT conservando campos y un SeasonSearch por temporada; sin POST /series.
-func TestAceptacionTemporadasCA2SerieExistente(t *testing.T) {
+// existing series: GET, PUT preserving fields and one SeasonSearch per season; no POST /series.
+func TestAceptacionTemporadasSerieExistente(t *testing.T) {
 	s := &acepSonarr{lookups: []string{`[{"id":7,"title":"Serie Objetivo","tvdbId":81189,"seasons":[]}]`}}
 	srv := s.nuevo(t)
 	if err := NuevoSonarr(srv.URL, "k", "", "").AgregarTemporadas(context.Background(), 81189, []int{2, 4}); err != nil {
@@ -205,8 +205,8 @@ func TestAceptacionTemporadasCA2SerieExistente(t *testing.T) {
 	acepVerificarSerieExistente(t, s, nil)
 }
 
-// CA-3: 400 SeriesExistsValidator en el alta: segundo lookup con id 7 y camino de serie existente.
-func TestAceptacionTemporadasCA3ReintentoTrasYaExiste(t *testing.T) {
+// 400 SeriesExistsValidator on create: second lookup with id 7 and the existing-series path.
+func TestAceptacionTemporadasReintentoTrasYaExiste(t *testing.T) {
 	s := &acepSonarr{
 		lookups: []string{
 			`[{"title":"Serie Objetivo","tvdbId":81189,"seasons":[{"seasonNumber":1,"monitored":false}]}]`,
@@ -220,13 +220,13 @@ func TestAceptacionTemporadasCA3ReintentoTrasYaExiste(t *testing.T) {
 		t.Fatalf("AgregarTemporadas: %v", err)
 	}
 	if s.nLookups != 2 {
-		t.Errorf("lookups = %d, quería 2", s.nLookups)
+		t.Errorf("lookups = %d, want 2", s.nLookups)
 	}
 	acepVerificarSerieExistente(t, s, []string{"POST /api/v3/series"})
 }
 
-// CA-4: errores distinguibles.
-func TestAceptacionTemporadasCA4Errores(t *testing.T) {
+// distinguishable errors.
+func TestAceptacionTemporadasErrores(t *testing.T) {
 	const clave = "clave-secreta-xyz"
 	existente := `[{"id":7,"title":"Serie Objetivo","tvdbId":81189,"seasons":[]}]`
 	casos := []struct {
@@ -236,10 +236,10 @@ func TestAceptacionTemporadasCA4Errores(t *testing.T) {
 		want        string // "noencontrado", "vacio", "http"
 		peticiones0 bool
 	}{
-		{"lookup sin resultados", &acepSonarr{lookups: []string{`[]`}}, []int{1}, "noencontrado", false},
-		{"lookup sin ese tvdbId", &acepSonarr{lookups: []string{`[{"title":"Otra","tvdbId":999,"seasons":[]}]`}}, []int{1}, "noencontrado", false},
+		{"lookup without results", &acepSonarr{lookups: []string{`[]`}}, []int{1}, "noencontrado", false},
+		{"lookup without that tvdbId", &acepSonarr{lookups: []string{`[{"title":"Otra","tvdbId":999,"seasons":[]}]`}}, []int{1}, "noencontrado", false},
 		{"lookup 404", &acepSonarr{lookupEst: 404}, []int{1}, "noencontrado", false},
-		{"temporadas vacías", &acepSonarr{lookups: []string{existente}}, []int{}, "vacio", true},
+		{"empty seasons", &acepSonarr{lookups: []string{existente}}, []int{}, "vacio", true},
 		{"temporadas nil", &acepSonarr{lookups: []string{existente}}, nil, "vacio", true},
 		{"500 en el PUT", &acepSonarr{lookups: []string{existente}, putEst: 500}, []int{2}, "http", false},
 	}
@@ -248,34 +248,34 @@ func TestAceptacionTemporadasCA4Errores(t *testing.T) {
 			srv := c.s.nuevo(t)
 			err := NuevoSonarr(srv.URL, clave, "", "").AgregarTemporadas(context.Background(), 81189, c.temporadas)
 			if err == nil {
-				t.Fatal("quería error y devolvió nil")
+				t.Fatal("wanted an error and got nil")
 			}
 			switch c.want {
 			case "noencontrado":
 				if !errors.Is(err, ErrNoEncontrado) {
-					t.Errorf("error = %v, quería ErrNoEncontrado", err)
+					t.Errorf("error = %v, want ErrNoEncontrado", err)
 				}
 				if len(c.s.secuencia()) != 0 {
-					t.Errorf("no debía enviarse nada más que el lookup: %v", c.s.secuencia())
+					t.Errorf("nothing but the lookup must be sent: %v", c.s.secuencia())
 				}
 			case "vacio":
 				if len(c.s.llamadas) != 0 {
-					t.Errorf("no debía haber peticiones, hubo %d", len(c.s.llamadas))
+					t.Errorf("there must be no requests, got %d", len(c.s.llamadas))
 				}
 			case "http":
 				var eh *ErrorHTTP
 				if !errors.As(err, &eh) {
-					t.Fatalf("error = %v, quería *ErrorHTTP", err)
+					t.Fatalf("error = %v, want *ErrorHTTP", err)
 				}
 				if eh.Codigo != 500 {
-					t.Errorf("código = %d", eh.Codigo)
+					t.Errorf("code = %d", eh.Codigo)
 				}
 				if strings.Contains(err.Error(), clave) || strings.Contains(err.Error(), srv.URL) {
-					t.Errorf("el error filtra clave o URL: %v", err)
+					t.Errorf("the error leaks key or URL: %v", err)
 				}
 				for _, l := range c.s.llamadas {
 					if l.ruta == "/api/v3/command" {
-						t.Errorf("no debía enviarse SeasonSearch tras fallar el PUT")
+						t.Errorf("SeasonSearch must not be sent after the PUT fails")
 					}
 				}
 			}

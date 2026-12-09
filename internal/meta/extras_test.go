@@ -16,7 +16,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// falsoExtras imita a TMDB con credits y temporadas, y cuenta las peticiones por ruta.
+// falsoExtras imitates TMDB with credits and seasons, and counts requests per path.
 func falsoExtras(t *testing.T) (*Cliente, *atomic.Int32) {
 	t.Helper()
 	var n atomic.Int32
@@ -77,7 +77,7 @@ func TestEpisodiosYReparto(t *testing.T) {
 	Identificar(context.Background(), st, c, dir, log)
 
 	if b, err := os.ReadFile(filepath.Join(dir, "2", "ep", "1x1.jpg")); err != nil || string(b) != "STILL" {
-		t.Fatalf("miniatura: %q %v", b, err)
+		t.Fatalf("thumbnail: %q %v", b, err)
 	}
 	eps, _ := st.EpisodiosMeta(serie)
 	e1, e2 := eps[store.ClaveEp{Temporada: 1, Numero: 1}], eps[store.ClaveEp{Temporada: 1, Numero: 2}]
@@ -86,32 +86,32 @@ func TestEpisodiosYReparto(t *testing.T) {
 	}
 	m, _ := st.LeerMeta(peli)
 	if len(m.Reparto) != 8 || m.Reparto[0].Nombre != "ActorA" || m.Reparto[0].Personaje != "Papel" {
-		t.Fatalf("reparto de película: %+v", m.Reparto)
+		t.Fatalf("movie cast: %+v", m.Reparto)
 	}
 	if m, _ := st.LeerMeta(serie); len(m.Reparto) != 1 || m.Reparto[0].Personaje != "Eva" {
-		t.Fatalf("reparto de serie: %+v", m.Reparto)
+		t.Fatalf("series cast: %+v", m.Reparto)
 	}
 	if r, _ := st.ResumenMeta(); r.SeriesTotal != 1 || r.SeriesCompletas != 1 {
-		t.Fatalf("resumen: %+v", r)
+		t.Fatalf("summary: %+v", r)
 	}
-	if n.Load() != 3 { // película: credits; serie: credits + 1 temporada
-		t.Fatalf("peticiones = %d, quería 3", n.Load())
+	if n.Load() != 3 { // movie: credits; series: credits + 1 season
+		t.Fatalf("requests = %d, want 3", n.Load())
 	}
 
-	// Segunda pasada: nada nuevo que pedir.
+	// Second pass: nothing new to request.
 	Identificar(context.Background(), st, c, dir, log)
 	if n.Load() != 3 {
-		t.Fatalf("repitió peticiones: %d", n.Load())
+		t.Fatalf("repeated requests: %d", n.Load())
 	}
-	// Episodio nuevo: se pide otra vez la temporada, sin repetir el reparto.
+	// New episode: the season is requested again, without repeating the cast.
 	st.InsertarEpisode(store.Episode{SeasonID: temp, Number: 3})
 	Complementar(context.Background(), st, c, dir, log)
 	if n.Load() != 4 {
-		t.Fatalf("episodio nuevo: peticiones = %d, quería 4", n.Load())
+		t.Fatalf("episodio nuevo: peticiones = %d, want 4", n.Load())
 	}
-	// El episodio 3 no existe en TMDB: no se reintenta hasta pasados 7 días.
+	// Episode 3 does not exist on TMDB: it is not retried until 7 days have passed.
 	Complementar(context.Background(), st, c, dir, log)
 	if p, _ := st.TemporadasPendientes(serie, time.Now()); len(p) != 0 || n.Load() != 4 {
-		t.Fatalf("reintento anticipado: %v %d", p, n.Load())
+		t.Fatalf("early retry: %v %d", p, n.Load())
 	}
 }

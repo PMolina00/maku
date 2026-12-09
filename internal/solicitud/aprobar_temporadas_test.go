@@ -35,9 +35,9 @@ func (d *temDestino) AgregarTemporadas(context.Context, int64, []int) error {
 	return nil
 }
 
-// Sin temporadas (nil o vacía) se sigue usando Agregar.
+// Without seasons (nil or empty) Agregar is still used.
 func TestAprobarSerieSinTemporadasUsaAgregar(t *testing.T) {
-	for nombre, temps := range map[string][]int{"nil": nil, "vacía": {}} {
+	for nombre, temps := range map[string][]int{"nil": nil, "empty": {}} {
 		t.Run(nombre, func(t *testing.T) {
 			d := &temDestino{}
 			st := &temAlmacen{x: store.Solicitud{ID: 1, Estado: "pendiente", Kind: "show", TMDBID: 5, Temporadas: temps}}
@@ -45,7 +45,7 @@ func TestAprobarSerieSinTemporadasUsaAgregar(t *testing.T) {
 				t.Fatal(err)
 			}
 			if d.agregar != 1 || d.temporadas != 0 || st.estado != "enviada" {
-				t.Fatalf("agregar=%d temporadas=%d estado=%q", d.agregar, d.temporadas, st.estado)
+				t.Fatalf("agregar=%d temporadas=%d status=%q", d.agregar, d.temporadas, st.estado)
 			}
 		})
 	}

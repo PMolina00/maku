@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// multi monta un TMDB falso que responde a /3/search/multi con h.
+// multi sets up a fake TMDB that answers /3/search/multi with h.
 func multi(t *testing.T, h http.HandlerFunc) *Cliente {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -43,11 +43,11 @@ func TestBuscarTodoMapea(t *testing.T) {
 		{Kind: "show", ID: 4, Titulo: "Otra", Anio: 2018},
 	}
 	if len(rs) != len(want) {
-		t.Fatalf("resultados = %+v", rs)
+		t.Fatalf("results = %+v", rs)
 	}
 	for i := range want {
 		if rs[i] != want[i] {
-			t.Errorf("rs[%d] = %+v, quiero %+v", i, rs[i], want[i])
+			t.Errorf("rs[%d] = %+v, want %+v", i, rs[i], want[i])
 		}
 	}
 }
@@ -73,7 +73,7 @@ func TestBuscarTodoErrores(t *testing.T) {
 		fmt.Fprint(w, `{"results":[]}`)
 	})
 	if _, err := c.BuscarTodo(context.Background(), "x"); err != nil || n.Load() != 2 {
-		t.Errorf("429 y 200: err = %v, peticiones = %d", err, n.Load())
+		t.Errorf("429 and 200: err = %v, requests = %d", err, n.Load())
 	}
 	c = multi(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusInternalServerError) })
 	_, err := c.BuscarTodo(context.Background(), "x")
@@ -82,7 +82,7 @@ func TestBuscarTodoErrores(t *testing.T) {
 	}
 }
 
-// externosFalso monta un TMDB falso con las rutas /external_ids de (movie, 603) y (show, 1399).
+// externosFalso sets up a fake TMDB with the /external_ids routes of (movie, 603) and (show, 1399).
 func externosFalso(t *testing.T, h http.HandlerFunc) (*Cliente, *[]string) {
 	t.Helper()
 	var rutas []string
@@ -112,7 +112,7 @@ func TestIDsExternosRutas(t *testing.T) {
 			t.Errorf("%s: (%q, %d, %v)", k.kind, imdb, tvdb, err)
 		}
 		if got := (*rutas)[len(*rutas)-1]; got != k.ruta {
-			t.Errorf("ruta = %q, quiero %q", got, k.ruta)
+			t.Errorf("path = %q, want %q", got, k.ruta)
 		}
 	}
 }
@@ -130,7 +130,7 @@ func TestIDsExternosVacios(t *testing.T) {
 func TestIDsExternosKindInvalido(t *testing.T) {
 	c, rutas := externosFalso(t, func(w http.ResponseWriter, r *http.Request) {})
 	if _, _, err := c.IDsExternos(context.Background(), "persona", 1); err == nil || len(*rutas) != 0 {
-		t.Errorf("err = %v, peticiones = %d", err, len(*rutas))
+		t.Errorf("err = %v, requests = %d", err, len(*rutas))
 	}
 }
 
@@ -145,7 +145,7 @@ func TestIDsExternosErrores(t *testing.T) {
 		fmt.Fprint(w, `{}`)
 	})
 	if _, _, err := c.IDsExternos(context.Background(), "movie", 603); err != nil || n.Load() != 2 {
-		t.Errorf("429 y 200: err = %v, peticiones = %d", err, n.Load())
+		t.Errorf("429 and 200: err = %v, requests = %d", err, n.Load())
 	}
 	c, _ = externosFalso(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusInternalServerError) })
 	_, _, err := c.IDsExternos(context.Background(), "movie", 603)

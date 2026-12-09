@@ -17,42 +17,42 @@ import (
 
 const maxImagen = 5 << 20
 
-// descargar baja BaseImg/tam/ruta a dest de forma atómica (tmp + rename), con tope de 5 MB.
+// descargar downloads BaseImg/tam/ruta to dest atomically (tmp + rename), capped at 5 MB.
 func (c *Cliente) descargar(ctx context.Context, tam, ruta, dest string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseImg+"/"+tam+ruta, nil)
 	if err != nil {
-		return fmt.Errorf("petición de imagen: %w", sinURL(err))
+		return fmt.Errorf("image request: %w", sinURL(err))
 	}
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
-		return fmt.Errorf("descargando imagen: %w", sinURL(err))
+		return fmt.Errorf("downloading image: %w", sinURL(err))
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("descargando imagen: respuesta %d", resp.StatusCode)
+		return fmt.Errorf("downloading image: response %d", resp.StatusCode)
 	}
 	datos, err := io.ReadAll(io.LimitReader(resp.Body, maxImagen+1))
 	if err != nil {
-		return fmt.Errorf("leyendo imagen: %w", sinURL(err))
+		return fmt.Errorf("reading image: %w", sinURL(err))
 	}
 	if len(datos) > maxImagen {
-		return errors.New("la imagen supera los 5 MB")
+		return errors.New("the image exceeds 5 MB")
 	}
 	if err := os.MkdirAll(filepath.Dir(dest), 0o750); err != nil {
-		return fmt.Errorf("creando el directorio de imágenes: %w", err)
+		return fmt.Errorf("creating the images directory: %w", err)
 	}
 	tmp := dest + ".tmp"
 	if err := os.WriteFile(tmp, datos, 0o640); err != nil {
-		return fmt.Errorf("escribiendo imagen: %w", err)
+		return fmt.Errorf("writing image: %w", err)
 	}
 	if err := os.Rename(tmp, dest); err != nil {
 		os.Remove(tmp)
-		return fmt.Errorf("renombrando imagen: %w", err)
+		return fmt.Errorf("renaming image: %w", err)
 	}
 	return nil
 }
 
-// imagenes descarga póster (w342) y fondo (w780) del título a dirImg/<id>/. Una ruta vacía se ignora.
+// imagenes downloads the poster (w342) and backdrop (w780) of the title to dirImg/<id>/. An empty path is ignored.
 func (c *Cliente) imagenes(ctx context.Context, dirImg string, m store.Meta) error {
 	dir := filepath.Join(dirImg, strconv.FormatInt(m.TitleID, 10))
 	var primero error
@@ -67,7 +67,7 @@ func (c *Cliente) imagenes(ctx context.Context, dirImg string, m store.Meta) err
 	return primero
 }
 
-// identificar busca y guarda los metadatos de un título; devuelve ErrNoEncontrado si TMDB no lo conoce.
+// identificar looks up and stores the metadata of a title; it returns ErrNoEncontrado if TMDB does not know it.
 func (c *Cliente) identificar(ctx context.Context, st *store.Store, t store.Title) (store.Meta, error) {
 	id, err := c.Buscar(ctx, t.Kind, t.Name, t.Year)
 	if err != nil {
@@ -81,12 +81,12 @@ func (c *Cliente) identificar(ctx context.Context, st *store.Store, t store.Titl
 	return m, st.GuardarMeta(m, time.Now())
 }
 
-// Identificar recorre los títulos pendientes (no los sin clasificar), los identifica en TMDB y
-// descarga sus imágenes. Se detiene al cancelarse ctx. Registra un resumen al terminar.
+// Identificar walks the pending titles (not the unclassified ones), identifies them on TMDB and
+// downloads their images. It stops when ctx is canceled. It logs a summary when done.
 func Identificar(ctx context.Context, st *store.Store, c *Cliente, dirImg string, log *slog.Logger) {
 	pend, err := st.TitulosPendientes(time.Now())
 	if err != nil {
-		log.Error("metadatos: títulos pendientes", "error", err)
+		log.Error("metadata: pending titles", "error", err)
 		return
 	}
 	var ident, noEnc, errs int
@@ -99,7 +99,7 @@ func Identificar(ctx context.Context, st *store.Store, c *Cliente, dirImg string
 			m, err = c.identificar(ctx, st, t)
 			if errors.Is(err, ErrNoEncontrado) {
 				if err := st.MarcarNoEncontrado(t.ID, time.Now()); err != nil {
-					log.Error("metadatos", "error", err)
+					log.Error("metadata", "error", err)
 				}
 				noEnc++
 				continue
@@ -116,11 +116,11 @@ func Identificar(ctx context.Context, st *store.Store, c *Cliente, dirImg string
 		if err != nil {
 			errs++
 			if ctx.Err() == nil {
-				log.Warn("metadatos: error", "titulo", t.Name, "error", err)
+				log.Warn("metadata: error", "titulo", t.Name, "error", err)
 			}
 		}
 	}
-	log.Info("metadatos: resumen", "identificados", ident, "no_encontrados", noEnc, "errores", errs)
+	log.Info("metadata: summary", "identificados", ident, "no_encontrados", noEnc, "errores", errs)
 	CalcularColores(ctx, st, dirImg, log)
 	Complementar(ctx, st, c, dirImg, log)
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"image"
-	_ "image/jpeg" // registra el decodificador de póster.jpg
+	_ "image/jpeg" // registers the decoder for poster.jpg
 	"log/slog"
 	"math"
 	"os"
@@ -14,9 +14,9 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// ColorDominante calcula un acento "#rrggbb" a partir de una imagen JPEG: muestrea píxeles, descarta
-// los casi negros, casi blancos y grises, toma el tono más poblado y normaliza saturación y luminosidad
-// para que se lea sobre fondo oscuro. Devuelve ok=false si la imagen no tiene un color utilizable.
+// ColorDominante computes a "#rrggbb" accent from a JPEG image: it samples pixels, discards
+// near-black, near-white and gray ones, takes the most populated hue and normalizes saturation and lightness
+// so it reads on a dark background. It returns ok=false if the image has no usable color.
 func ColorDominante(img image.Image) (string, bool) {
 	const cubos = 12
 	var n [cubos]int
@@ -32,7 +32,7 @@ func ColorDominante(img image.Image) (string, bool) {
 			if v < 0.2 || s < 0.25 || (v > 0.95 && s < 0.4) {
 				continue
 			}
-			// Los cubos se centran en 0°, 30°, ...; el desvío h-centro evita el salto del rojo en 360°.
+			// Buckets are centered at 0°, 30°, ...; the h-centro offset avoids the red wraparound at 360°.
 			c := int(math.Floor((h+15)/30)) % cubos
 			d := h - float64(c)*30
 			if d > 180 {
@@ -49,7 +49,7 @@ func ColorDominante(img image.Image) (string, bool) {
 			mejor = c
 		}
 	}
-	if muestras == 0 || n[mejor]*50 < muestras { // menos del 2 % de píxeles con color
+	if muestras == 0 || n[mejor]*50 < muestras { // fewer than 2% of pixels have color
 		return "", false
 	}
 	h := math.Mod(float64(mejor)*30+sumaH[mejor]/float64(n[mejor])+360, 360)
@@ -101,7 +101,7 @@ func deHSV(h, s, v float64) (uint8, uint8, uint8) {
 	return uint8(math.Round((r + m) * 255)), uint8(math.Round((g + m) * 255)), uint8(math.Round((b + m) * 255))
 }
 
-// colorDeArchivo calcula y guarda el color del póster local del título (ColorNinguno si no hay uno útil).
+// colorDeArchivo computes and stores the color of the title's local poster (ColorNinguno if none is usable).
 func colorDeArchivo(st *store.Store, dirImg string, titleID int64) error {
 	color := store.ColorNinguno
 	if f, err := os.Open(filepath.Join(dirImg, strconv.FormatInt(titleID, 10), "poster.jpg")); err == nil {
@@ -116,12 +116,12 @@ func colorDeArchivo(st *store.Store, dirImg string, titleID int64) error {
 	return st.GuardarColor(titleID, color)
 }
 
-// CalcularColores calcula el color de los títulos con póster en disco que aún no lo tienen. Lee solo
-// archivos locales; no consulta TMDB.
+// CalcularColores computes the color of titles with a poster on disk that do not have one yet. It reads only
+// local files; it does not query TMDB.
 func CalcularColores(ctx context.Context, st *store.Store, dirImg string, log *slog.Logger) {
 	ids, err := st.TitulosSinColor()
 	if err != nil {
-		log.Error("metadatos: títulos sin color", "error", err)
+		log.Error("metadata: titles without color", "error", err)
 		return
 	}
 	for _, id := range ids {
@@ -129,7 +129,7 @@ func CalcularColores(ctx context.Context, st *store.Store, dirImg string, log *s
 			return
 		}
 		if err := colorDeArchivo(st, dirImg, id); err != nil {
-			log.Warn("metadatos: color del póster", "titulo", id, "error", err)
+			log.Warn("metadata: poster color", "titulo", id, "error", err)
 		}
 	}
 }

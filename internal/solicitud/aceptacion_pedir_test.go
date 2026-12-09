@@ -11,7 +11,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// CA-1: las implementaciones reales cumplen las interfaces del paquete.
+// the real implementations satisfy the package interfaces.
 var (
 	_ solicitud.Almacen   = (*store.Store)(nil)
 	_ solicitud.Catalogo  = (*meta.Cliente)(nil)
@@ -64,7 +64,7 @@ func (a *acpAgregador) Comprobar(context.Context) error      { return nil }
 
 var acpDune = store.Meta{Titulo: "Dune", Anio: 2021, PosterPath: "/p.jpg"}
 
-// CA-2 y CA-3: rechazos, admin sin casilla y prioridad entre rechazos.
+// rejections, admin without checkbox and priority among rejections.
 func TestAceptacionPedirRechazos(t *testing.T) {
 	usuario := store.Cuenta{ID: 3, Rol: "usuario"}
 	conPermiso := store.Cuenta{ID: 3, Rol: "usuario", Solicitar: true}
@@ -75,17 +75,17 @@ func TestAceptacionPedirRechazos(t *testing.T) {
 		sinRadarr    bool
 		enBiblioteca bool
 		activa       bool
-		quiere       error // nil: no debe ser ErrSinPermiso
+		quiere       error // nil: must not be ErrSinPermiso
 		noEs         error
 	}{
-		{nombre: "CA-2 sin permiso", cuenta: usuario, quiere: solicitud.ErrSinPermiso},
-		{nombre: "CA-2 admin sin casilla", cuenta: admin, sinRadarr: true, noEs: solicitud.ErrSinPermiso, quiere: solicitud.ErrSinDestino},
-		{nombre: "CA-2 sin destino", cuenta: conPermiso, sinRadarr: true, quiere: solicitud.ErrSinDestino},
-		{nombre: "CA-2 ya disponible", cuenta: conPermiso, enBiblioteca: true, quiere: solicitud.ErrYaDisponible},
-		{nombre: "CA-2 ya solicitada", cuenta: conPermiso, activa: true, quiere: solicitud.ErrYaSolicitada},
-		{nombre: "CA-3 permiso antes que destino", cuenta: usuario, sinRadarr: true, quiere: solicitud.ErrSinPermiso},
-		{nombre: "CA-3 destino antes que disponible", cuenta: conPermiso, sinRadarr: true, enBiblioteca: true, activa: true, quiere: solicitud.ErrSinDestino},
-		{nombre: "CA-3 disponible antes que solicitada", cuenta: conPermiso, enBiblioteca: true, activa: true, quiere: solicitud.ErrYaDisponible},
+		{nombre: "no permission", cuenta: usuario, quiere: solicitud.ErrSinPermiso},
+		{nombre: "admin without checkbox", cuenta: admin, sinRadarr: true, noEs: solicitud.ErrSinPermiso, quiere: solicitud.ErrSinDestino},
+		{nombre: "no target", cuenta: conPermiso, sinRadarr: true, quiere: solicitud.ErrSinDestino},
+		{nombre: "already available", cuenta: conPermiso, enBiblioteca: true, quiere: solicitud.ErrYaDisponible},
+		{nombre: "already requested", cuenta: conPermiso, activa: true, quiere: solicitud.ErrYaSolicitada},
+		{nombre: "permission before target", cuenta: usuario, sinRadarr: true, quiere: solicitud.ErrSinPermiso},
+		{nombre: "target before available", cuenta: conPermiso, sinRadarr: true, enBiblioteca: true, activa: true, quiere: solicitud.ErrSinDestino},
+		{nombre: "available before requested", cuenta: conPermiso, enBiblioteca: true, activa: true, quiere: solicitud.ErrYaDisponible},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -97,58 +97,58 @@ func TestAceptacionPedirRechazos(t *testing.T) {
 			s := solicitud.Nuevo(st, acpCatalogo{meta: acpDune}, radarr, &acpAgregador{})
 			_, err := s.Pedir(context.Background(), c.cuenta, "movie", 438631)
 			if !errors.Is(err, c.quiere) {
-				t.Fatalf("error = %v, quería %v", err, c.quiere)
+				t.Fatalf("error = %v, want %v", err, c.quiere)
 			}
 			if c.noEs != nil && errors.Is(err, c.noEs) {
-				t.Fatalf("no debía ser %v", c.noEs)
+				t.Fatalf("must not be %v", c.noEs)
 			}
 			if len(st.creadas) != 0 {
-				t.Fatalf("no debía crear solicitud, creó %d", len(st.creadas))
+				t.Fatalf("must not create a request, created %d", len(st.creadas))
 			}
 		})
 	}
 }
 
-// CA-4: caso feliz y error de Detalle; nunca se llama a Agregar.
+// happy path and Detalle error; Agregar is never called.
 func TestAceptacionPedirCrea(t *testing.T) {
 	cuenta := store.Cuenta{ID: 3, Rol: "usuario", Solicitar: true}
 
-	t.Run("feliz", func(t *testing.T) {
+	t.Run("happy path", func(t *testing.T) {
 		st := &acpAlmacen{}
 		radarr := &acpAgregador{}
 		s := solicitud.Nuevo(st, acpCatalogo{meta: acpDune}, radarr, &acpAgregador{})
 		x, err := s.Pedir(context.Background(), cuenta, "movie", 438631)
 		if err != nil {
-			t.Fatalf("error inesperado: %v", err)
+			t.Fatalf("unexpected error: %v", err)
 		}
 		if len(st.creadas) != 1 {
-			t.Fatalf("CrearSolicitud llamadas = %d, quería 1", len(st.creadas))
+			t.Fatalf("CrearSolicitud calls = %d, want 1", len(st.creadas))
 		}
 		if x.Estado != "pendiente" || x.Kind != "movie" || x.TMDBID != 438631 || x.CuentaID != 3 ||
 			x.Titulo != "Dune" || x.Anio != 2021 || x.Poster != "/p.jpg" {
-			t.Fatalf("solicitud inesperada: %+v", x)
+			t.Fatalf("unexpected request: %+v", x)
 		}
 		if radarr.llamadas != 0 {
-			t.Fatalf("no debía llamar a Agregar")
+			t.Fatalf("must not call Agregar")
 		}
 	})
 
-	t.Run("error de Detalle", func(t *testing.T) {
+	t.Run("Detalle error", func(t *testing.T) {
 		st := &acpAlmacen{}
 		radarr := &acpAgregador{}
-		fallo := errors.New("tmdb caído")
+		fallo := errors.New("tmdb down")
 		s := solicitud.Nuevo(st, acpCatalogo{err: fallo}, radarr, &acpAgregador{})
 		_, err := s.Pedir(context.Background(), cuenta, "movie", 438631)
 		if !errors.Is(err, fallo) {
-			t.Fatalf("error = %v, quería %v", err, fallo)
+			t.Fatalf("error = %v, want %v", err, fallo)
 		}
 		if len(st.creadas) != 0 || radarr.llamadas != 0 {
-			t.Fatalf("no debía crear ni agregar")
+			t.Fatalf("must not create or add")
 		}
 	})
 }
 
-// pedAlmacen guarda las solicitudes creadas para poder releerlas.
+// pedAlmacen keeps the created requests so they can be read back.
 type pedAlmacen struct {
 	acpAlmacen
 	sols map[int64]store.Solicitud
@@ -172,7 +172,7 @@ func (a *pedAlmacen) CambiarEstadoSolicitud(id int64, estado, motivo string) err
 	return nil
 }
 
-// CA-3 y CA-5: auto-aprobación en Pedir.
+// auto-approval in Pedir.
 func TestAceptacionPedirAutoAprobacion(t *testing.T) {
 	casos := []struct {
 		nombre     string
@@ -181,7 +181,7 @@ func TestAceptacionPedirAutoAprobacion(t *testing.T) {
 		wantLlams  int
 	}{
 		{"AutoAprobar", store.Cuenta{ID: 3, Rol: "usuario", Solicitar: true, AutoAprobar: true}, "enviada", 1},
-		{"admin sin casilla", store.Cuenta{ID: 1, Rol: "admin"}, "enviada", 1},
+		{"admin without checkbox", store.Cuenta{ID: 1, Rol: "admin"}, "enviada", 1},
 		{"usuario normal", store.Cuenta{ID: 3, Rol: "usuario", Solicitar: true}, "pendiente", 0},
 	}
 	for _, c := range casos {
@@ -191,19 +191,19 @@ func TestAceptacionPedirAutoAprobacion(t *testing.T) {
 			s := solicitud.Nuevo(st, acpCatalogo{meta: acpDune}, radarr, sonarr)
 			x, err := s.Pedir(context.Background(), c.cuenta, "movie", 438631)
 			if err != nil {
-				t.Fatalf("error inesperado: %v", err)
+				t.Fatalf("unexpected error: %v", err)
 			}
 			if x.Estado != c.wantEstado {
-				t.Fatalf("estado = %q, quería %q", x.Estado, c.wantEstado)
+				t.Fatalf("status = %q, want %q", x.Estado, c.wantEstado)
 			}
 			if llams := radarr.llamadas + sonarr.llamadas; llams != c.wantLlams {
-				t.Fatalf("llamadas a destinos = %d, quería %d", llams, c.wantLlams)
+				t.Fatalf("target calls = %d, want %d", llams, c.wantLlams)
 			}
 		})
 	}
 }
 
-// CA-5: Disponibilidad según destino configurado.
+// Disponibilidad according to the configured target.
 func TestAceptacionDisponibilidad(t *testing.T) {
 	casos := []struct {
 		nombre         string
@@ -211,10 +211,10 @@ func TestAceptacionDisponibilidad(t *testing.T) {
 		radarr, sonarr bool
 		quiere         bool
 	}{
-		{"película con radarr", "movie", true, false, true},
-		{"película sin radarr", "movie", false, true, false},
-		{"serie con sonarr", "show", false, true, true},
-		{"serie sin sonarr", "show", true, false, false},
+		{"movie with radarr", "movie", true, false, true},
+		{"movie without radarr", "movie", false, true, false},
+		{"series with sonarr", "show", false, true, true},
+		{"series without sonarr", "show", true, false, false},
 		{"kind desconocido", "otro", true, true, false},
 	}
 	for _, c := range casos {
@@ -228,7 +228,7 @@ func TestAceptacionDisponibilidad(t *testing.T) {
 			}
 			s := solicitud.Nuevo(&acpAlmacen{}, acpCatalogo{}, radarr, sonarr)
 			if got := s.Disponibilidad(c.kind); got != c.quiere {
-				t.Fatalf("Disponibilidad(%q) = %v, quería %v", c.kind, got, c.quiere)
+				t.Fatalf("Disponibilidad(%q) = %v, want %v", c.kind, got, c.quiere)
 			}
 		})
 	}
