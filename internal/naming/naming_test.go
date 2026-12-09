@@ -667,7 +667,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Título",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  5,
 			},
 		},
@@ -677,7 +677,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Shingeki no Kyojin",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  1,
 			},
 		},
@@ -687,7 +687,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "One Piece",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  1000,
 			},
 		},
@@ -697,7 +697,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Bleach",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  366,
 			},
 		},
@@ -707,7 +707,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Título",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  5,
 			},
 		},
@@ -717,7 +717,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:        TipoEpisodio,
 				Titulo:      "Título",
-				Temporada:   0,
+				Temporada:   1,
 				Episodio:    1,
 				EpisodioFin: 2,
 			},
@@ -728,7 +728,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Título",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  5,
 			},
 		},
@@ -739,7 +739,7 @@ func TestParse(t *testing.T) {
 				Tipo:      TipoEpisodio,
 				Titulo:    "Título",
 				Año:       2020,
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  5,
 			},
 		},
@@ -749,7 +749,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Título",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  5,
 				Idioma:    "es",
 			},
@@ -770,7 +770,7 @@ func TestParse(t *testing.T) {
 			want: Resultado{
 				Tipo:      TipoEpisodio,
 				Titulo:    "Kaguya-sama - Love is War",
-				Temporada: 0,
+				Temporada: 1,
 				Episodio:  5,
 			},
 		},

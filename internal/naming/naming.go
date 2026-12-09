@@ -339,7 +339,9 @@ func intentarAnime(ruta, base string) (Resultado, bool) {
 	}
 
 	_, carpetaTemporada, tieneTemporada, añoCarpeta := extraerInfoCarpetas(ruta)
-	temporada := 0
+	// Absolute numbering ("Title - 03") has no season: it is stored as season 1 so the UI never
+	// shows "Season 0" (reserved for specials, S00).
+	temporada := 1
 	if tieneTemporada {
 		temporada = carpetaTemporada
 	}
