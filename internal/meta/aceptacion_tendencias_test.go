@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// aceptTendenciasCliente monta un TMDB falso que responde en /3/trending/all/week con h.
+// aceptTendenciasCliente sets up a fake TMDB that answers /3/trending/all/week with h.
 func aceptTendenciasCliente(t *testing.T, h http.HandlerFunc) *Cliente {
 	t.Helper()
 	mux := http.NewServeMux()
@@ -20,7 +20,7 @@ func aceptTendenciasCliente(t *testing.T, h http.HandlerFunc) *Cliente {
 	return &Cliente{Base: srv.URL, Clave: clave, Idioma: "es-MX", HTTP: srv.Client()}
 }
 
-// CA-1: ruta pedida, language del cliente, descarte de personas y mapeo de campos.
+// requested path, client language, dropping of people and field mapping.
 func TestAceptTendenciasRutaYMapeo(t *testing.T) {
 	var idioma string
 	c := aceptTendenciasCliente(t, func(w http.ResponseWriter, r *http.Request) {
@@ -44,16 +44,16 @@ func TestAceptTendenciasRutaYMapeo(t *testing.T) {
 		{Kind: "show", ID: 4, Titulo: "Otra", Anio: 2018},
 	}
 	if len(rs) != len(want) {
-		t.Fatalf("resultados = %+v", rs)
+		t.Fatalf("results = %+v", rs)
 	}
 	for i := range want {
 		if rs[i] != want[i] {
-			t.Errorf("rs[%d] = %+v, quiero %+v", i, rs[i], want[i])
+			t.Errorf("rs[%d] = %+v, want %+v", i, rs[i], want[i])
 		}
 	}
 }
 
-// CA-1: tope de 20 resultados.
+// cap of 20 results.
 func TestAceptTendenciasTope(t *testing.T) {
 	c := aceptTendenciasCliente(t, func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"results":[`+strings.TrimSuffix(strings.Repeat(`{"media_type":"movie","id":1},`, 25), ",")+`]}`)
@@ -64,7 +64,7 @@ func TestAceptTendenciasTope(t *testing.T) {
 	}
 }
 
-// CA-1: reintento ante 429 y error sin la clave de API.
+// retry on 429 and an error without the API key.
 func TestAceptTendenciasErrores(t *testing.T) {
 	var n atomic.Int32
 	c := aceptTendenciasCliente(t, func(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +76,7 @@ func TestAceptTendenciasErrores(t *testing.T) {
 		fmt.Fprint(w, `{"results":[]}`)
 	})
 	if _, err := c.Tendencias(context.Background()); err != nil || n.Load() != 2 {
-		t.Errorf("429 y 200: err = %v, peticiones = %d", err, n.Load())
+		t.Errorf("429 and 200: err = %v, requests = %d", err, n.Load())
 	}
 	c = aceptTendenciasCliente(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusInternalServerError) })
 	_, err := c.Tendencias(context.Background())

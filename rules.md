@@ -31,7 +31,7 @@ It offers accounts, profiles and permissions, subtitles (ASS, PGS, VobSub, exter
 
 **Out of scope:** live video transcoding, providing or locating content, DRM, telemetry sent to third parties, any feature that needs an external database or runtime in production, exposure to the public Internet as a supported deployment.
 
-The design source of truth is [`docs/arquitectura.md`](docs/arquitectura.md). If a change contradicts it, the same PR updates the document and explains why.
+The design source of truth is [`docs/architecture.md`](docs/architecture.md). If a change contradicts it, the same PR updates the document and explains why.
 
 ---
 
@@ -203,7 +203,7 @@ The maintainer MAY close without detailed review any PR or issue that looks like
 - [ ] New logic has tests; bug fixes have a regression test.
 - [ ] Authorization and input validation are enforced server-side for any new route.
 - [ ] New dependencies are justified, exist, are maintained, have compatible licenses and are added to `THIRD-PARTY-LICENSES`.
-- [ ] Docs (`README.md`, `README.es.md`, `docs/`) are updated when behavior or configuration changes.
+- [ ] Docs (`README.md`, `docs/`) are updated when behavior or configuration changes.
 - [ ] The PR template is complete, including the AI-usage declaration.
 - [ ] Commits are signed off (DCO).
 
@@ -211,9 +211,9 @@ The maintainer MAY close without detailed review any PR or issue that looks like
 
 ## 9. Language policy
 
-- **Code** follows the existing convention: identifiers, comments, error messages and UI text are in **Spanish** (the UI uses Rioplatense *voseo*). Keep it consistent within a file.
-- **Documentation:** the main README is in English (`README.md`) with a Spanish version (`README.es.md`); design docs in `docs/` are in Spanish.
-- **Issues, PRs and discussions** may be in English or Spanish.
+- **Code identifiers** keep their existing (mostly Spanish) names. Keep naming consistent within a file.
+- **Comments, error and log messages, UI text and documentation** are in **English**.
+- **Issues, PRs and discussions** are in English (Spanish is welcome).
 
 ---
 

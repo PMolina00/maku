@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-// CA-8: CrearSesion guarda cuenta y perfil, y se leen igual con SesionDe.
+// CrearSesion stores account and profile, and SesionDe reads them back.
 func TestAceptacionCrearSesionConCuentaYPerfil(t *testing.T) {
 	s := abrirTemp(t)
 	cuenta := ok(s.CrearCuenta(cuentaDe("ana", "usuario", false, true)))
@@ -23,11 +23,11 @@ func TestAceptacionCrearSesionConCuentaYPerfil(t *testing.T) {
 	}
 	c, p, existe, err := s.SesionDe("h1", ahora)
 	if err != nil || !existe || c != cuenta || p != perfil {
-		t.Errorf("SesionDe = %d, %d, %v, %v; quería %d, %d, true", c, p, existe, err, cuenta, perfil)
+		t.Errorf("SesionDe = %d, %d, %v, %v; want %d, %d, true", c, p, existe, err, cuenta, perfil)
 	}
 }
 
-// CA-8: solo internal/auth y los tests de internal/store llaman a CrearSesion.
+// Only internal/auth and the internal/store tests call CrearSesion.
 func TestAceptacionCrearSesionSoloDesdeAuth(t *testing.T) {
 	raiz := filepath.Join("..", "..")
 	err := filepath.WalkDir(raiz, func(ruta string, d fs.DirEntry, err error) error {
@@ -49,11 +49,11 @@ func TestAceptacionCrearSesionSoloDesdeAuth(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(raiz, ruta)
 		rel = filepath.ToSlash(rel)
-		// Los tests de cualquier paquete pueden montar sesiones a mano; la regla es para el código de producción.
+		// Tests in any package may build sessions by hand; the rule is for production code.
 		if strings.HasPrefix(rel, "internal/auth/") || strings.HasSuffix(rel, "_test.go") {
 			return nil
 		}
-		t.Errorf("%s llama a CrearSesion", rel)
+		t.Errorf("%s calls CrearSesion", rel)
 		return nil
 	})
 	if err != nil {

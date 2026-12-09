@@ -10,7 +10,7 @@ import (
 	"github.com/PMolina00/maku/internal/solicitud"
 )
 
-// Con q, un TMDB desactivado (503) o que falla (502) da la página con un aviso claro, no un 500 genérico.
+// With q, a disabled (503) or failing (502) TMDB gives the page with a clear notice, not a generic 500.
 func TestSolicitarGETErroresDeTMDB(t *testing.T) {
 	roto := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "x", http.StatusInternalServerError)
@@ -21,8 +21,8 @@ func TestSolicitarGETErroresDeTMDB(t *testing.T) {
 		codigo int
 		aviso  string
 	}{
-		"nil":   {nil, http.StatusServiceUnavailable, "falta configurar la clave de TMDB"},
-		"falla": {&meta.Cliente{Base: roto.URL, BaseImg: roto.URL, Clave: "K", Idioma: "es-MX", HTTP: roto.Client()}, http.StatusBadGateway, "TMDB no responde ahora mismo"},
+		"nil":   {nil, http.StatusServiceUnavailable, "the TMDB key (tmdb.api_key) is not configured"},
+		"falla": {&meta.Cliente{Base: roto.URL, BaseImg: roto.URL, Clave: "K", Idioma: "es-MX", HTTP: roto.Client()}, http.StatusBadGateway, "TMDB is not responding right now"},
 	}
 	for nombre, c := range casos {
 		t.Run(nombre, func(t *testing.T) {
@@ -31,7 +31,7 @@ func TestSolicitarGETErroresDeTMDB(t *testing.T) {
 				w := httptest.NewRecorder()
 				solicitarGET(d)(w, httptest.NewRequest("GET", u, nil))
 				if w.Code != c.codigo || !strings.Contains(w.Body.String(), c.aviso) {
-					t.Errorf("%s: estado %d, quería %d con %q", u, w.Code, c.codigo, c.aviso)
+					t.Errorf("%s: status %d, want %d with %q", u, w.Code, c.codigo, c.aviso)
 				}
 			}
 		})

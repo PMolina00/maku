@@ -4,7 +4,7 @@ package web
 
 import "syscall"
 
-// espacioLibre devuelve los bytes libres del disco que contiene dir.
+// espacioLibre returns the free bytes of the disk containing dir.
 func espacioLibre(dir string) (int64, bool) {
 	var s syscall.Statfs_t
 	if err := syscall.Statfs(dir, &s); err != nil {

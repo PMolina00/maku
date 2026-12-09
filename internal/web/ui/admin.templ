@@ -1,6 +1,6 @@
 package ui
 
-// marco es un recuadro del panel: cabecera con título, regla y cuerpo.
+// marco is a dashboard frame: header with title, ruler and body.
 templ marco(id, titulo string) {
 	<section class="dp-frame mk-marco" aria-labelledby={ id }>
 		<div class="mk-marco-cab"><h2 id={ id } class="dp-label dp-signal">{ titulo }</h2></div>
@@ -11,7 +11,7 @@ templ marco(id, titulo string) {
 	</section>
 }
 
-// sesionItem es una fila de "Reproduciendo ahora"; admin.js genera la misma estructura.
+// sesionItem is a "Now playing" row; admin.js builds the same markup.
 templ sesionItem(s SesionVista) {
 	<li class="mk-ses">
 		<span class="mk-ses-nombre">{ s.Archivo }</span>
@@ -20,22 +20,22 @@ templ sesionItem(s SesionVista) {
 	</li>
 }
 
-// Admin es el panel de instrumentos: medidores, reproducciones activas, secciones y apariencia.
+// Admin is the dashboard: meters, active playbacks, sections and appearance.
 templ Admin(css string, v AdminVista) {
-	@LayoutNuevoEn("Administración", css, "admin") {
+	@LayoutNuevoEn("Admin", css, "admin") {
 		<noscript><meta http-equiv="refresh" content="30"/></noscript>
 		<div class="mk-admin">
 			<div class="mk-admin-cab">
-				<h1 class="dp-display">Panel</h1>
+				<h1 class="dp-display">Dashboard</h1>
 				if v.Escaneo != nil {
 					<span data-lampara class={ "dp-lamp", v.Escaneo.Lampara } role="status">{ v.Escaneo.LamparaTexto }</span>
 					if v.Escaneo.PuedeEscanear {
-						<form method="post" action="/admin/escanear"><button class="dp-btn primary" type="submit">Escanear ahora</button></form>
+						<form method="post" action="/admin/escanear"><button class="dp-btn primary" type="submit">Scan now</button></form>
 					}
 				}
 			</div>
 			@AdminSecciones("/admin")
-			<ul class="mk-medidores" aria-label="Medidores">
+			<ul class="mk-medidores" aria-label="Meters">
 				for _, m := range v.Medidores {
 					<li class={ "dp-frame mk-med", templ.KV("caution", m.Precaucion) } data-med={ m.Clave }>
 						<span class="dp-label dp-dim">{ m.Etiqueta }</span>
@@ -50,29 +50,29 @@ templ Admin(css string, v AdminVista) {
 					</li>
 				}
 			</ul>
-			@marco("s-reproduciendo", "Reproduciendo ahora") {
-				<p class="dp-muted" data-sin-sesiones if len(v.Sesiones) > 0 { hidden }>Nadie está viendo nada por HLS en este momento.</p>
+			@marco("s-reproduciendo", "Now playing") {
+				<p class="dp-muted" data-sin-sesiones if len(v.Sesiones) > 0 { hidden }>Nobody is watching anything over HLS right now.</p>
 				<ul class="mk-lista" data-sesiones>
 					for _, s := range v.Sesiones {
 						@sesionItem(s)
 					}
 				</ul>
-				<p class="dp-label dp-dim">Solo cuenta sesiones HLS (remux y audio transcodificado); la reproducción directa por Range no pasa por el gestor.</p>
+				<p class="dp-label dp-dim">Only HLS sessions are counted (remux and transcoded audio); direct playback via Range requests bypasses the session manager.</p>
 			}
 			<div class="mk-admin-grilla">
-				@marco("s-escaneo", "Escaneo") {
+				@marco("s-escaneo", "Scan") {
 					if v.Escaneo == nil {
-						<p class="dp-muted">No disponible.</p>
+						<p class="dp-muted">Not available.</p>
 					} else {
 						<p>
 							<strong data-k="fase_texto" role="status">{ v.Escaneo.FaseTexto }</strong>
-							<progress class="mk-progreso" data-k="hechos" max={ itoa(int64(v.Escaneo.Total)) } if v.Escaneo.Total > 0 { value={ itoa(int64(v.Escaneo.Hechos)) } } aria-label="Progreso del escaneo"></progress>
+							<progress class="mk-progreso" data-k="hechos" max={ itoa(int64(v.Escaneo.Total)) } if v.Escaneo.Total > 0 { value={ itoa(int64(v.Escaneo.Hechos)) } } aria-label="Scan progress"></progress>
 						</p>
-						<p>Archivo actual: <span data-k="archivo">{ v.Escaneo.Archivo }</span></p>
+						<p>Current file: <span data-k="archivo">{ v.Escaneo.Archivo }</span></p>
 						@filas(v.Escaneo.Filas)
-						<h3 class="dp-label dp-dim">Últimos errores</h3>
+						<h3 class="dp-label dp-dim">Latest errors</h3>
 						if len(v.Escaneo.Errores) == 0 {
-							<p>Sin errores.</p>
+							<p>No errors.</p>
 						} else {
 							<ul class="errores">
 								for _, e := range v.Escaneo.Errores {
@@ -85,7 +85,7 @@ templ Admin(css string, v AdminVista) {
 				for _, s := range v.Secciones {
 					@marco(idSeccion(s.Titulo), s.Titulo) {
 						if s.Filas == nil {
-							<p class="dp-muted">No disponible.</p>
+							<p class="dp-muted">Not available.</p>
 						} else {
 							@filas(s.Filas)
 						}
@@ -99,8 +99,8 @@ templ Admin(css string, v AdminVista) {
 						}
 					}
 				}
-				@marco("s-apariencia", "Apariencia") {
-					<div class="mk-temas" role="group" aria-label="Tema de color">
+				@marco("s-apariencia", "Appearance") {
+					<div class="mk-temas" role="group" aria-label="Color theme">
 						for _, t := range temas {
 							<button type="button" class="dp-btn ghost mk-tema" data-tema={ t[0] } aria-pressed="false">
 								<span class="mk-muestra" data-theme={ t[0] } aria-hidden="true"></span>

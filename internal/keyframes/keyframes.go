@@ -1,4 +1,4 @@
-// Package keyframes indexa los keyframes de vídeo de un archivo y calcula los segmentos HLS.
+// Package keyframes indexes the video keyframes of a file and computes the HLS segments.
 package keyframes
 
 import (
@@ -14,17 +14,17 @@ import (
 	"strings"
 )
 
-// Indexar devuelve, ordenados y sin duplicados, los pts (s) de los keyframes del primer vídeo.
-// Lee la salida de ffprobe en streaming: un largometraje tiene cientos de miles de paquetes.
+// Indexar returns the pts (s) of the first video's keyframes, sorted and without duplicates.
+// It reads the ffprobe output as a stream: a feature film has hundreds of thousands of packets.
 func Indexar(ctx context.Context, ffprobe, archivo string) ([]float64, error) {
 	cmd := exec.CommandContext(ctx, ffprobe, "-v", "error", "-select_streams", "v:0",
 		"-show_entries", "packet=pts_time,flags", "-of", "csv=p=0", archivo)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, fmt.Errorf("indexar %s: %w", archivo, err)
+		return nil, fmt.Errorf("index %s: %w", archivo, err)
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("indexar %s: %w", archivo, err)
+		return nil, fmt.Errorf("index %s: %w", archivo, err)
 	}
 	var kf []float64
 	var errLec error
@@ -45,32 +45,32 @@ func Indexar(ctx context.Context, ffprobe, archivo string) ([]float64, error) {
 		errLec = sc.Err()
 	}
 	if errLec != nil {
-		cmd.Process.Kill() // desbloquea a ffprobe si seguía escribiendo
+		cmd.Process.Kill() // unblocks ffprobe if it was still writing
 	}
 	if err := cmd.Wait(); errLec == nil && err != nil {
 		errLec = fmt.Errorf("ffprobe: %w", err)
 	}
 	if errLec != nil {
-		return nil, fmt.Errorf("indexar %s: %w", archivo, errLec)
+		return nil, fmt.Errorf("index %s: %w", archivo, errLec)
 	}
 	if len(kf) == 0 {
-		return nil, fmt.Errorf("indexar %s: sin keyframes", archivo)
+		return nil, fmt.Errorf("index %s: no keyframes", archivo)
 	}
 	slices.Sort(kf)
 	return slices.Compact(kf), nil
 }
 
-// ErrIndiceRapido indica que el índice por saltos no es fiable y hay que usar Indexar (lectura completa).
-var ErrIndiceRapido = errors.New("índice rápido de keyframes no válido")
+// ErrIndiceRapido indicates that the jump-based index is not reliable and Indexar (full read) must be used.
+var ErrIndiceRapido = errors.New("invalid fast keyframe index")
 
 const (
-	pasoRapido      = 4.0  // s entre saltos: los segmentos HLS duran >= 4 s, no hacen falta todos los keyframes
-	maxIntervalos   = 1500 // intervalos por invocación de ffprobe, para no exceder el límite de argumentos
-	primerKFMaximo  = 1.5  // s: el primer keyframe debe estar cerca del inicio
-	huecoMaximoRapi = 30.0 // s: cobertura mínima exigida al final o media de un keyframe cada tanto
+	pasoRapido      = 4.0  // s between jumps: HLS segments last >= 4 s, so not every keyframe is needed
+	maxIntervalos   = 1500 // intervals per ffprobe invocation, to stay within the argument limit
+	primerKFMaximo  = 1.5  // s: the first keyframe must be near the start
+	huecoMaximoRapi = 30.0 // s: minimum coverage required at the end, or on average one keyframe per this interval
 )
 
-// tandas reparte los instantes 0, paso, 2·paso... (< duracion) en grupos de como mucho max.
+// tandas splits the instants 0, paso, 2·paso... (< duracion) into groups of at most max.
 func tandas(duracion, paso float64, max int) [][]float64 {
 	var out [][]float64
 	var cur []float64
@@ -83,29 +83,29 @@ func tandas(duracion, paso float64, max int) [][]float64 {
 	return append(out, cur)
 }
 
-// validarRapido comprueba que el índice por saltos parece completo; si no, devuelve ErrIndiceRapido.
+// validarRapido checks that the jump-based index looks complete; otherwise it returns ErrIndiceRapido.
 func validarRapido(kf []float64, duracion float64) error {
 	if len(kf) == 0 {
-		return fmt.Errorf("%w: sin keyframes", ErrIndiceRapido)
+		return fmt.Errorf("%w: no keyframes", ErrIndiceRapido)
 	}
 	if kf[0] > primerKFMaximo {
-		return fmt.Errorf("%w: el primero está en %.1f s", ErrIndiceRapido, kf[0])
+		return fmt.Errorf("%w: the first is at %.1f s", ErrIndiceRapido, kf[0])
 	}
 	for i := 1; i < len(kf); i++ {
 		if kf[i] <= kf[i-1] {
-			return fmt.Errorf("%w: no es estrictamente creciente", ErrIndiceRapido)
+			return fmt.Errorf("%w: not strictly increasing", ErrIndiceRapido)
 		}
 	}
 	if kf[len(kf)-1] < duracion-huecoMaximoRapi && float64(len(kf)) < duracion/huecoMaximoRapi {
-		return fmt.Errorf("%w: no cubre la duración (%d keyframes en %.0f s)", ErrIndiceRapido, len(kf), duracion)
+		return fmt.Errorf("%w: does not cover the duration (%d keyframes in %.0f s)", ErrIndiceRapido, len(kf), duracion)
 	}
 	return nil
 }
 
-// IndexarRapido devuelve keyframes reales del primer vídeo saltando cada 4 s con -read_intervals
-// ("T%+#1" busca T y lee un paquete: el demuxer aterriza en el keyframe anterior o igual, el mismo
-// índice que usa ffmpeg -ss). No lista todos los keyframes, pero sí los suficientes para segmentar.
-// Si el resultado no es fiable devuelve un error que cumple errors.Is(err, ErrIndiceRapido).
+// IndexarRapido returns real keyframes of the first video, jumping every 4 s with -read_intervals
+// ("T%+#1" seeks to T and reads one packet: the demuxer lands on the previous-or-equal keyframe, the same
+// index ffmpeg -ss uses). It does not list every keyframe, but enough to segment.
+// If the result is not reliable it returns an error satisfying errors.Is(err, ErrIndiceRapido).
 func IndexarRapido(ctx context.Context, ffprobe, ruta string, duracion float64) ([]float64, error) {
 	var kf []float64
 	for _, tanda := range tandas(duracion, pasoRapido, maxIntervalos) {
@@ -117,7 +117,7 @@ func IndexarRapido(ctx context.Context, ffprobe, ruta string, duracion float64) 
 			"-show_entries", "packet=pts_time,flags", "-of", "csv=p=0",
 			"-read_intervals", strings.Join(partes, ","), ruta).Output()
 		if err != nil {
-			return nil, fmt.Errorf("indexar rápido %s: %w", ruta, err)
+			return nil, fmt.Errorf("fast index %s: %w", ruta, err)
 		}
 		for _, l := range strings.Split(string(out), "\n") {
 			pts, flags, _ := strings.Cut(strings.TrimSpace(l), ",")
@@ -126,7 +126,7 @@ func IndexarRapido(ctx context.Context, ffprobe, ruta string, duracion float64) 
 			}
 			t, err := strconv.ParseFloat(pts, 64)
 			if err != nil {
-				return nil, fmt.Errorf("indexar rápido %s: pts_time %q: %w", ruta, pts, err)
+				return nil, fmt.Errorf("fast index %s: pts_time %q: %w", ruta, pts, err)
 			}
 			kf = append(kf, t)
 		}
@@ -134,15 +134,15 @@ func IndexarRapido(ctx context.Context, ffprobe, ruta string, duracion float64) 
 	slices.Sort(kf)
 	kf = slices.Compact(kf)
 	if err := validarRapido(kf, duracion); err != nil {
-		return nil, fmt.Errorf("indexar rápido %s: %w", ruta, err)
+		return nil, fmt.Errorf("fast index %s: %w", ruta, err)
 	}
 	return kf, nil
 }
 
-// Segmentar devuelve los inicios de los segmentos. Regla (la de SP-3): se acumulan GOPs desde el
-// último corte y se cierra el segmento cuando dura >= umbral; el primer inicio es kf[0]. El último
-// GOP siempre cierra segmento, así que el segmento final puede durar menos que el umbral (no se
-// fusiona con el anterior). La duración de cada segmento es inicio siguiente - inicio, y total - inicio el último (total no se usa aquí).
+// Segmentar returns the segment starts. Rule: GOPs are accumulated since the last cut and the
+// segment is closed once it lasts >= umbral; the first start is kf[0]. The last GOP always closes
+// a segment, so the final segment may last less than the threshold (it is not merged with the
+// previous one). Each segment's duration is next start - start, and total - start for the last one (total is not used here).
 func Segmentar(kf []float64, total, umbral float64) []float64 {
 	var inicios []float64
 	for _, k := range kf {
@@ -153,7 +153,7 @@ func Segmentar(kf []float64, total, umbral float64) []float64 {
 	return inicios
 }
 
-// Codificar serializa los keyframes como float64 little-endian consecutivos.
+// Codificar serializes the keyframes as consecutive little-endian float64 values.
 func Codificar(kf []float64) []byte {
 	b := make([]byte, 0, 8*len(kf))
 	for _, k := range kf {
@@ -162,10 +162,10 @@ func Codificar(kf []float64) []byte {
 	return b
 }
 
-// Decodificar invierte Codificar; falla si la longitud no es múltiplo de 8.
+// Decodificar reverses Codificar; it fails if the length is not a multiple of 8.
 func Decodificar(b []byte) ([]float64, error) {
 	if len(b)%8 != 0 {
-		return nil, fmt.Errorf("blob de keyframes con longitud inválida (%d bytes)", len(b))
+		return nil, fmt.Errorf("keyframes blob with invalid length (%d bytes)", len(b))
 	}
 	kf := make([]float64, 0, len(b)/8)
 	for ; len(b) > 0; b = b[8:] {

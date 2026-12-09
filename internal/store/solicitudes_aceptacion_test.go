@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// Helpers de los tests de aceptación de solicitudes.
+// Helpers for the request acceptance tests.
 
 func aceptacionCuenta(s *Store, usuario string) int64 {
 	return ok(s.CrearCuenta(Cuenta{Usuario: usuario, Hash: "h", Rol: "usuario", Activa: true}))
@@ -37,7 +37,7 @@ func aceptacionIgual(a, b []int64) bool {
 	return true
 }
 
-// CA-1: la tabla y el índice único parcial existen.
+// The table and the partial unique index exist.
 func TestAceptacionMigracion011(t *testing.T) {
 	s := abrirTemp(t)
 	for _, q := range []string{
@@ -46,13 +46,13 @@ func TestAceptacionMigracion011(t *testing.T) {
 	} {
 		var n int
 		if err := s.db.QueryRow(q).Scan(&n); err != nil || n != 1 {
-			t.Errorf("%s = %d, %v; quería 1", q, n, err)
+			t.Errorf("%s = %d, %v; want 1", q, n, err)
 		}
 	}
 
 }
 
-// CA-2: crear, leer, id inexistente y duplicado activo.
+// Create, read, missing id and active duplicate.
 func TestAceptacionCrearYLeerSolicitud(t *testing.T) {
 	s := abrirTemp(t)
 	c := aceptacionCuenta(s, "ana")
@@ -67,25 +67,25 @@ func TestAceptacionCrearYLeerSolicitud(t *testing.T) {
 	}
 	if got.CuentaID != in.CuentaID || got.Kind != in.Kind || got.TMDBID != in.TMDBID || got.Titulo != in.Titulo ||
 		got.Anio != in.Anio || got.Poster != in.Poster || got.Estado != in.Estado || got.Motivo != in.Motivo {
-		t.Errorf("solicitud = %+v, quería %+v", got, in)
+		t.Errorf("request = %+v, want %+v", got, in)
 	}
 	if _, hay, err := s.SolicitudPorID(id + 1000); hay || err != nil {
-		t.Errorf("id inexistente: %v, %v", hay, err)
+		t.Errorf("missing id: %v, %v", hay, err)
 	}
 
 	otra := aceptacionCuenta(s, "beto")
 	_, err = s.CrearSolicitud(aceptacionSol(otra, "movie", 603, "Matrix"))
 	if !errors.Is(err, ErrSolicitudRepetida) {
-		t.Fatalf("err = %v, quería ErrSolicitudRepetida", err)
+		t.Fatalf("err = %v, want ErrSolicitudRepetida", err)
 	}
 	var n int
 	s.db.QueryRow(`SELECT COUNT(*) FROM solicitud`).Scan(&n)
 	if n != 1 {
-		t.Errorf("filas = %d, quería 1", n)
+		t.Errorf("rows = %d, want 1", n)
 	}
 }
 
-// CA-3: tras rechazar se puede volver a pedir el mismo título.
+// After rejecting, the same title can be requested again.
 func TestAceptacionVolverAPedirTrasRechazo(t *testing.T) {
 	s := abrirTemp(t)
 	c := aceptacionCuenta(s, "ana")
@@ -98,11 +98,11 @@ func TestAceptacionVolverAPedirTrasRechazo(t *testing.T) {
 		t.Fatalf("segunda solicitud: %v", err)
 	}
 	if id2 == id1 || id2 <= 0 {
-		t.Errorf("id2 = %d, id1 = %d; quería uno distinto", id2, id1)
+		t.Errorf("id2 = %d, id1 = %d; want a different one", id2, id1)
 	}
 }
 
-// CA-4: SolicitudActiva, SolicitudesDeCuenta, SolicitudesPorEstado y CambiarEstadoSolicitud.
+// SolicitudActiva, SolicitudesDeCuenta, SolicitudesPorEstado and CambiarEstadoSolicitud.
 func TestAceptacionConsultasSolicitudes(t *testing.T) {
 	s := abrirTemp(t)
 	a := aceptacionCuenta(s, "ana")
@@ -110,24 +110,24 @@ func TestAceptacionConsultasSolicitudes(t *testing.T) {
 
 	// SolicitudActiva
 	if _, hay, err := s.SolicitudActiva("movie", 1); hay || err != nil {
-		t.Errorf("sin solicitudes: %v, %v", hay, err)
+		t.Errorf("no requests: %v, %v", hay, err)
 	}
 	s1 := ok(s.CrearSolicitud(aceptacionSol(a, "movie", 1, "Uno")))
 	s2 := ok(s.CrearSolicitud(aceptacionSol(a, "movie", 2, "Dos")))
 	s3 := ok(s.CrearSolicitud(aceptacionSol(a, "show", 3, "Tres")))
 	s4 := ok(s.CrearSolicitud(aceptacionSol(b, "show", 4, "Cuatro")))
 	if x, hay, err := s.SolicitudActiva("movie", 1); !hay || err != nil || x.ID != s1 {
-		t.Errorf("SolicitudActiva = %+v, %v, %v; quería id %d", x, hay, err, s1)
+		t.Errorf("SolicitudActiva = %+v, %v, %v; want id %d", x, hay, err, s1)
 	}
 
-	// SolicitudesDeCuenta: solo la cuenta, creada descendente.
+	// SolicitudesDeCuenta: only that account's requests, newest first.
 	for id, creada := range map[int64]int64{s1: 100, s2: 300, s3: 200, s4: 400} {
 		if _, err := s.db.Exec(`UPDATE solicitud SET creada=? WHERE id=?`, creada, id); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if got := aceptacionIDs(ok(s.SolicitudesDeCuenta(a))); !aceptacionIgual(got, []int64{s2, s3, s1}) {
-		t.Errorf("SolicitudesDeCuenta(a) = %v, quería %v", got, []int64{s2, s3, s1})
+		t.Errorf("SolicitudesDeCuenta(a) = %v, want %v", got, []int64{s2, s3, s1})
 	}
 
 	// CambiarEstadoSolicitud y SolicitudesPorEstado.
@@ -146,16 +146,16 @@ func TestAceptacionConsultasSolicitudes(t *testing.T) {
 		t.Fatalf("SolicitudPorID: %v, %v", hay, err)
 	}
 	if despues.Estado != "enviada" || despues.Motivo != "ok" || despues.Actualizada < antes.Actualizada {
-		t.Errorf("tras cambiar = %+v (antes %+v)", despues, antes)
+		t.Errorf("after change = %+v (before %+v)", despues, antes)
 	}
 	got := aceptacionIDs(ok(s.SolicitudesPorEstado("enviada", "fallida")))
 	sort.Slice(got, func(i, j int) bool { return got[i] < got[j] })
 	if want := []int64{s2, s3}; !aceptacionIgual(got, want) {
-		t.Errorf("SolicitudesPorEstado(enviada, fallida) = %v, quería %v", got, want)
+		t.Errorf("SolicitudesPorEstado(enviada, fallida) = %v, want %v", got, want)
 	}
 }
 
-// CA-5: TituloPorTMDB solo devuelve títulos identificados.
+// TituloPorTMDB only returns identified titles.
 func TestAceptacionTituloPorTMDB(t *testing.T) {
 	s := abrirTemp(t)
 	lib := ok(s.InsertarLibrary(Library{Kind: "movies", Root: "/m"}))
@@ -185,7 +185,7 @@ func TestAceptacionTituloPorTMDB(t *testing.T) {
 				t.Fatalf("TituloPorTMDB = %d, %v, %v; ok esperado %v", id, hay, err, c.quiere)
 			}
 			if c.quiere && id != tit {
-				t.Errorf("id = %d, quería %d", id, tit)
+				t.Errorf("id = %d, want %d", id, tit)
 			}
 		})
 	}

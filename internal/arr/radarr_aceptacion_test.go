@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-// servidorRadarr simula Radarr. Registra los POST recibidos.
+// servidorRadarr simulates Radarr. It records the POSTs received.
 type servidorRadarr struct {
 	mu       sync.Mutex
 	posts    []map[string]any
@@ -73,7 +73,7 @@ func (s *servidorRadarr) nuevo(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func TestAceptacionCA1AgregarFlujoCompleto(t *testing.T) {
+func TestAceptacionAgregarFlujoCompleto(t *testing.T) {
 	s := &servidorRadarr{}
 	srv := s.nuevo(t)
 	r := NuevoRadarr(srv.URL, "k", "", "")
@@ -81,7 +81,7 @@ func TestAceptacionCA1AgregarFlujoCompleto(t *testing.T) {
 		t.Fatalf("Agregar: %v", err)
 	}
 	if len(s.posts) != 1 {
-		t.Fatalf("POST esperados 1, hubo %d", len(s.posts))
+		t.Fatalf("expected 1 POST, got %d", len(s.posts))
 	}
 	for _, k := range s.claves {
 		if k != "k" {
@@ -90,10 +90,10 @@ func TestAceptacionCA1AgregarFlujoCompleto(t *testing.T) {
 	}
 	p := s.posts[0]
 	if p["title"] != "The Matrix" || p["tmdbId"] != float64(603) {
-		t.Errorf("no conserva campos del lookup: %v", p)
+		t.Errorf("lookup fields not preserved: %v", p)
 	}
 	if p["qualityProfileId"] != float64(4) || p["rootFolderPath"] != "/movies" || p["monitored"] != true {
-		t.Errorf("campos añadidos incorrectos: %v", p)
+		t.Errorf("wrong added fields: %v", p)
 	}
 	opts, _ := p["addOptions"].(map[string]any)
 	if opts["searchForMovie"] != true {
@@ -104,17 +104,17 @@ func TestAceptacionCA1AgregarFlujoCompleto(t *testing.T) {
 	}
 }
 
-func TestAceptacionCA2PerfilYRaiz(t *testing.T) {
+func TestAceptacionPerfilYRaiz(t *testing.T) {
 	casos := []struct {
 		nombre, perfil, raiz string
 		wantPerfil           float64
 		wantRaiz             string
 		wantErr              string
 	}{
-		{"perfil vacío", "", "", 4, "/movies", ""},
-		{"perfil sin mayúsculas", "hd-1080p", "", 6, "/movies", ""},
+		{"empty profile", "", "", 4, "/movies", ""},
+		{"case-insensitive profile", "hd-1080p", "", 6, "/movies", ""},
 		{"perfil inexistente", "4K", "", 0, "", "4K"},
-		{"raiz explícita", "", "/otras", 4, "/otras", ""},
+		{"explicit root", "", "/otras", 4, "/otras", ""},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -123,10 +123,10 @@ func TestAceptacionCA2PerfilYRaiz(t *testing.T) {
 			err := NuevoRadarr(srv.URL, "k", c.perfil, c.raiz).Agregar(context.Background(), 603)
 			if c.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), c.wantErr) {
-					t.Fatalf("error = %v, quería que contuviera %q", err, c.wantErr)
+					t.Fatalf("error = %v, want it to contain %q", err, c.wantErr)
 				}
 				if len(s.posts) != 0 {
-					t.Fatal("no debía enviarse POST")
+					t.Fatal("no POST must be sent")
 				}
 				return
 			}
@@ -140,11 +140,11 @@ func TestAceptacionCA2PerfilYRaiz(t *testing.T) {
 	}
 }
 
-func TestAceptacionCA2AyudantesEnTipoBase(t *testing.T) {
+func TestAceptacionAyudantesEnTipoBase(t *testing.T) {
 	s := &servidorRadarr{}
 	srv := s.nuevo(t)
 	r := NuevoRadarr(srv.URL, "k", "", "")
-	// Promovidos desde el tipo base embebido.
+	// Promoted from the embedded base type.
 	id, err := r.resolverPerfil(context.Background(), "any")
 	if err != nil || id != 4 {
 		t.Fatalf("resolverPerfil = %d, %v", id, err)
@@ -155,7 +155,7 @@ func TestAceptacionCA2AyudantesEnTipoBase(t *testing.T) {
 	}
 }
 
-func TestAceptacionCA3YaExisteYNoEncontrado(t *testing.T) {
+func TestAceptacionYaExisteYNoEncontrado(t *testing.T) {
 	casos := []struct {
 		nombre   string
 		lookup   func(w http.ResponseWriter)
@@ -163,13 +163,13 @@ func TestAceptacionCA3YaExisteYNoEncontrado(t *testing.T) {
 		want     error
 		wantPost int
 	}{
-		{"lookup con id", func(w http.ResponseWriter) { io.WriteString(w, `{"id":12,"title":"X","tmdbId":603}`) }, nil, ErrYaExiste, 0},
+		{"lookup with id", func(w http.ResponseWriter) { io.WriteString(w, `{"id":12,"title":"X","tmdbId":603}`) }, nil, ErrYaExiste, 0},
 		{"POST 400 MovieExistsValidator", nil, func(w http.ResponseWriter) {
 			w.WriteHeader(400)
 			io.WriteString(w, `[{"errorCode":"MovieExistsValidator","errorMessage":"ya existe"}]`)
 		}, ErrYaExiste, 1},
 		{"lookup 404", func(w http.ResponseWriter) { w.WriteHeader(404) }, nil, ErrNoEncontrado, 0},
-		{"lookup sin tmdbId", func(w http.ResponseWriter) { io.WriteString(w, `{"title":"X"}`) }, nil, ErrNoEncontrado, 0},
+		{"lookup without tmdbId", func(w http.ResponseWriter) { io.WriteString(w, `{"title":"X"}`) }, nil, ErrNoEncontrado, 0},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -177,16 +177,16 @@ func TestAceptacionCA3YaExisteYNoEncontrado(t *testing.T) {
 			srv := s.nuevo(t)
 			err := NuevoRadarr(srv.URL, "k", "", "").Agregar(context.Background(), 603)
 			if !errors.Is(err, c.want) {
-				t.Fatalf("error = %v, quería %v", err, c.want)
+				t.Fatalf("error = %v, want %v", err, c.want)
 			}
 			if len(s.posts) != c.wantPost {
-				t.Fatalf("POST = %d, quería %d", len(s.posts), c.wantPost)
+				t.Fatalf("POST = %d, want %d", len(s.posts), c.wantPost)
 			}
 		})
 	}
 }
 
-func TestAceptacionCA4ErrorHTTPSinSecretos(t *testing.T) {
+func TestAceptacionErrorHTTPSinSecretos(t *testing.T) {
 	const clave = "clave-secreta-xyz"
 	fallo := func(w http.ResponseWriter) {
 		w.WriteHeader(500)
@@ -208,20 +208,20 @@ func TestAceptacionCA4ErrorHTTPSinSecretos(t *testing.T) {
 				err = r.Agregar(context.Background(), 603)
 			}
 			if err == nil {
-				t.Fatal("se esperaba error")
+				t.Fatal("expected an error")
 			}
 			m := err.Error()
 			if !strings.Contains(m, "500") || !strings.Contains(m, "boom") {
-				t.Errorf("falta código o mensaje: %q", m)
+				t.Errorf("missing code or message: %q", m)
 			}
 			if strings.Contains(m, clave) || strings.Contains(m, srv.URL) {
-				t.Errorf("el error expone clave o URL: %q", m)
+				t.Errorf("the error exposes key or URL: %q", m)
 			}
 		})
 	}
 }
 
-func TestAceptacionCA5Comprobar(t *testing.T) {
+func TestAceptacionComprobar(t *testing.T) {
 	s := &servidorRadarr{}
 	srv := s.nuevo(t)
 	if err := NuevoRadarr(srv.URL, "k", "", "").Comprobar(context.Background()); err != nil {

@@ -2,22 +2,22 @@ package ui
 
 import "strconv"
 
-// UsuarioEditar es el formulario para cambiar rol, casillas y estado de una cuenta.
+// UsuarioEditar is the form to change an account's role, permissions and status.
 templ UsuarioEditar(css string, v UsuarioEditarVista) {
-	@LayoutNuevoEn("Editar cuenta", css, "admin") {
+	@LayoutNuevoEn("Edit account", css, "admin") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">Editar cuenta</h1></div>
-			@marco("u-editar", "Cuenta") {
+			<div class="mk-admin-cab"><h1 class="dp-display">Edit account</h1></div>
+			@marco("u-editar", "Account") {
 				if v.Error != "" {
 					<p role="alert" class="mk-aviso">{ v.Error }</p>
 				}
 				<form class="mk-form" method="post" action={ templ.SafeURL("/admin/usuarios/" + strconv.FormatInt(v.ID, 10)) }>
 					<label for="ue-usuario">
-						<span class="dp-label dp-dim">Usuario</span>
+						<span class="dp-label dp-dim">Username</span>
 						<span class="dp-field"><input id="ue-usuario" type="text" value={ v.Usuario } readonly/></span>
 					</label>
 					<label for="ue-rol">
-						<span class="dp-label dp-dim">Rol</span>
+						<span class="dp-label dp-dim">Role</span>
 						<span class="dp-field">
 							<select id="ue-rol" name="rol">
 								<option value="usuario" selected?={ v.Rol == "usuario" }>usuario</option>
@@ -25,26 +25,26 @@ templ UsuarioEditar(css string, v UsuarioEditarVista) {
 							</select>
 						</span>
 					</label>
-					<label><input type="checkbox" name="administrar" value="1" checked?={ v.Administrar }/> <span class="dp-label">Administrar</span></label>
-					<label><input type="checkbox" name="solicitar" value="1" checked?={ v.Solicitar }/> <span class="dp-label">Solicitar</span></label>
-					<label><input type="checkbox" name="auto_aprobar" value="1" checked?={ v.AutoAprobar }/> <span class="dp-label">Aprobación automática</span></label>
-					<label><input type="checkbox" name="activa" value="1" checked?={ v.Activa }/> <span class="dp-label">Cuenta activa</span></label>
-					<button class="dp-btn primary" type="submit">Guardar cambios</button>
+					<label><input type="checkbox" name="administrar" value="1" checked?={ v.Administrar }/> <span class="dp-label">Administer</span></label>
+					<label><input type="checkbox" name="solicitar" value="1" checked?={ v.Solicitar }/> <span class="dp-label">Request</span></label>
+					<label><input type="checkbox" name="auto_aprobar" value="1" checked?={ v.AutoAprobar }/> <span class="dp-label">Auto-approve</span></label>
+					<label><input type="checkbox" name="activa" value="1" checked?={ v.Activa }/> <span class="dp-label">Account active</span></label>
+					<button class="dp-btn primary" type="submit">Save changes</button>
 				</form>
 				<form class="mk-form" method="post" action={ templ.SafeURL("/admin/usuarios/" + strconv.FormatInt(v.ID, 10) + "/clave") }>
 					<label for="ue-clave">
-						<span class="dp-label dp-dim">Contraseña nueva (mínimo 8 caracteres)</span>
+						<span class="dp-label dp-dim">New password (at least 8 characters)</span>
 						<span class="dp-field"><input id="ue-clave" type="password" name="clave" minlength="8" autocomplete="new-password" required/></span>
 					</label>
-					<button class="dp-btn" type="submit">Cambiar contraseña</button>
+					<button class="dp-btn" type="submit">Change password</button>
 				</form>
 				<form class="mk-form" method="post" action={ templ.SafeURL("/admin/usuarios/" + strconv.FormatInt(v.ID, 10) + "/borrar") }>
-					<p class="mk-aviso">Borrar la cuenta elimina sus perfiles, progreso, lista, sesiones y solicitudes. No se puede deshacer.</p>
+					<p class="mk-aviso">Deleting the account removes its profiles, progress, list, sessions and requests. This cannot be undone.</p>
 					<label for="ue-confirmar">
-						<span class="dp-label dp-dim">Escribí el nombre del usuario para confirmar</span>
+						<span class="dp-label dp-dim">Type the username to confirm</span>
 						<span class="dp-field"><input id="ue-confirmar" type="text" name="confirmar" autocomplete="off" required/></span>
 					</label>
-					<button class="dp-btn" type="submit">Borrar cuenta</button>
+					<button class="dp-btn" type="submit">Delete account</button>
 				</form>
 			}
 		</div>

@@ -11,8 +11,8 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// CA-1 y CA-2: borra la cuenta con todo lo suyo con confirmación correcta; rechaza confirmación errónea y la cuenta propia.
-// La rama de la última cuenta admin activa no es alcanzable por HTTP (quien borra es siempre otro admin activo).
+// Deletes the account with everything it owns on correct confirmation; rejects a wrong confirmation and the own account.
+// The last active admin account branch is not reachable over HTTP (whoever deletes is always another active admin).
 func TestUsuariosBorrar(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	id, err := st.CrearCuenta(store.Cuenta{Usuario: "sofi", Hash: "x", Rol: "usuario", Activa: true, Creada: 1})
@@ -34,32 +34,32 @@ func TestUsuariosBorrar(t *testing.T) {
 		return r.StatusCode
 	}
 	if e := borrar(id, "otro"); e != 400 {
-		t.Errorf("confirmación errónea: estado %d, quería 400", e)
+		t.Errorf("wrong confirmation: status %d, want 400", e)
 	}
 	if e := borrar(yo.ID, "admin"); e != 400 {
-		t.Errorf("cuenta propia: estado %d, quería 400", e)
+		t.Errorf("own account: status %d, want 400", e)
 	}
 	if _, hay, _ := st.CuentaPorID(id); !hay {
-		t.Fatal("la cuenta no debería haberse borrado")
+		t.Fatal("the account should not have been deleted")
 	}
 	if _, hay, _ := st.CuentaPorID(yo.ID); !hay {
-		t.Fatal("la cuenta propia no debería haberse borrado")
+		t.Fatal("the own account should not have been deleted")
 	}
-	// Con dos admins activos, borrar la otra funciona y se llevan sus perfiles.
+	// With two active admins, deleting the other works and takes its profiles with it.
 	id2, err := st.CrearCuenta(store.Cuenta{Usuario: "admin2", Hash: "x", Rol: "admin", Activa: true, Creada: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if e := borrar(id2, "admin2"); e != 303 {
-		t.Errorf("borrar segundo admin: estado %d, quería 303", e)
+		t.Errorf("delete second admin: status %d, want 303", e)
 	}
 	if _, hay, _ := st.CuentaPorID(id2); hay {
-		t.Error("admin2 sigue existiendo")
+		t.Error("admin2 still exists")
 	}
 	if ps, _ := st.PerfilesDe(id2); len(ps) != 0 {
-		t.Errorf("perfiles de admin2 tras borrar = %d", len(ps))
+		t.Errorf("admin2's profiles after deleting = %d", len(ps))
 	}
-	// Datos de sofi que deben desaparecer con ella.
+	// sofi's data that must disappear with her.
 	perfil, err := st.CrearPerfil(id, "extra", "")
 	if err != nil {
 		t.Fatal(err)
@@ -75,24 +75,24 @@ func TestUsuariosBorrar(t *testing.T) {
 	au := auth.Nuevo("", st)
 	token, err := au.NuevaSesionDe(id)
 	if err != nil || !au.Valida(token) {
-		t.Fatalf("sesión de sofi: %v", err)
+		t.Fatalf("sofi's session: %v", err)
 	}
 	if e := borrar(id, "sofi"); e != 303 {
-		t.Errorf("borrado: estado %d, quería 303", e)
+		t.Errorf("deleted: status %d, want 303", e)
 	}
 	if _, hay, _ := st.CuentaPorID(id); hay {
-		t.Error("la cuenta sigue existiendo")
+		t.Error("the account still exists")
 	}
 	if ps, _ := st.PerfilesDe(id); len(ps) != 0 {
-		t.Errorf("perfiles de sofi tras borrar = %d", len(ps))
+		t.Errorf("sofi's profiles after deleting = %d", len(ps))
 	}
 	if au.Valida(token) {
-		t.Error("la sesión de sofi sigue válida")
+		t.Error("sofi's session is still valid")
 	}
 	if l, _ := st.IDsLista(perfil); len(l) != 0 {
-		t.Errorf("Mi lista de sofi tras borrar = %v", l)
+		t.Errorf("sofi's My list after deleting = %v", l)
 	}
 	if ss, _ := st.SolicitudesDeCuenta(id); len(ss) != 0 {
-		t.Errorf("solicitudes de sofi tras borrar = %d", len(ss))
+		t.Errorf("sofi's requests after deleting = %d", len(ss))
 	}
 }

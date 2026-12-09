@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-// Errores y orden de Mi lista que la aceptación no cubre.
+// My list errors and ordering not covered by the acceptance tests.
 func TestListaPerfilInexistenteYOrden(t *testing.T) {
 	s, tit, _ := entornoProgresoPerfil(t)
 	a := perfilDeNuevaCuenta(t, s, "ana")
 	if err := s.FijarLista(99999, tit, true); err == nil {
-		t.Error("agregar con un perfil inexistente debía fallar")
+		t.Error("adding with a missing profile should fail")
 	}
 	otro := ok(s.InsertarTitle(Title{LibraryID: ok(s.InsertarLibrary(Library{Kind: "movies", Root: "/x"})), Kind: "movie", Name: "Otro"}))
 	for _, id := range []int64{tit, otro} {
@@ -19,6 +19,6 @@ func TestListaPerfilInexistenteYOrden(t *testing.T) {
 		}
 	}
 	if ids, err := s.IDsLista(a); err != nil || !reflect.DeepEqual(ids, []int64{otro, tit}) {
-		t.Errorf("IDsLista = %v, %v; quería el más reciente primero", ids, err)
+		t.Errorf("IDsLista = %v, %v; want most recent first", ids, err)
 	}
 }

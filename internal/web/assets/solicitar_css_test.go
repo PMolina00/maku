@@ -18,7 +18,7 @@ var (
 	anchoP67      = regexp.MustCompile(`(?:^|[;{\s])(?:min-)?width:\s*(\d+(?:\.\d+)?)px`)
 )
 
-// infraccionesP67 devuelve las infracciones de estilo de css; makuCSS aporta las variables definidas.
+// infraccionesP67 returns the style violations of css; makuCSS provides the defined variables.
 func infraccionesP67(css, makuCSS string) []string {
 	css = comentarioP67.ReplaceAllString(css, "")
 	var inf []string
@@ -58,7 +58,7 @@ func infraccionesP67(css, makuCSS string) []string {
 	return inf
 }
 
-func TestInfraccionesSolicitarCSSP67(t *testing.T) {
+func TestInfraccionesSolicitarCSS(t *testing.T) {
 	maku := ":root { --ink:#fff; }"
 	casos := []struct{ nombre, css, quiere string }{
 		{"selector", ".otra { color:var(--ink); }", "selector"},
@@ -73,16 +73,16 @@ func TestInfraccionesSolicitarCSSP67(t *testing.T) {
 		t.Run(c.nombre, func(t *testing.T) {
 			inf := infraccionesP67(c.css, maku)
 			if len(inf) != 1 || !strings.HasPrefix(inf[0], c.quiere) {
-				t.Errorf("infracciones = %v, quería una de %q", inf, c.quiere)
+				t.Errorf("violations = %v, want one of %q", inf, c.quiere)
 			}
 		})
 	}
 	if inf := infraccionesP67("span.mk-a, .mk-b { color:var(--ink); width:358px; }", maku); len(inf) != 0 {
-		t.Errorf("css válido con infracciones: %v", inf)
+		t.Errorf("valid css with violations: %v", inf)
 	}
 }
 
-func TestSolicitarCSSReglasP67(t *testing.T) {
+func TestSolicitarCSSReglas(t *testing.T) {
 	b, err := FS.ReadFile("static/solicitar.css")
 	if err != nil {
 		t.Fatal(err)
@@ -91,11 +91,11 @@ func TestSolicitarCSSReglasP67(t *testing.T) {
 	compacto := strings.Join(strings.Fields(css), "")
 	for _, s := range []string{"repeat(auto-fill,minmax(", "@media(max-width:480px)"} {
 		if !strings.Contains(compacto, s) {
-			t.Errorf("solicitar.css no contiene %q", s)
+			t.Errorf("solicitar.css does not contain %q", s)
 		}
 	}
 	if _, ok := cuerpoRegla(css, ".mk-sol-enlace:focus-visible"); !ok {
-		t.Error("falta .mk-sol-enlace:focus-visible")
+		t.Error("missing .mk-sol-enlace:focus-visible")
 	}
 	if inf := infraccionesP67(css, leerCSS(t)); len(inf) > 0 {
 		t.Error(fmt.Sprint("solicitar.css incumple: ", inf))

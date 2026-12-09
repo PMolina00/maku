@@ -11,12 +11,12 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// registrarProgreso añade POST /api/progreso/{fileID} (la sesión la exige el router).
+// registrarProgreso adds POST /api/progreso/{fileID} (the router enforces the session).
 func registrarProgreso(mux *http.ServeMux, st *store.Store) {
 	mux.HandleFunc("POST /api/progreso/{fileID}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
 		if err != nil {
-			http.Error(w, "archivo no válido", http.StatusBadRequest)
+			http.Error(w, "invalid file", http.StatusBadRequest)
 			return
 		}
 		var cuerpo struct {
@@ -24,17 +24,17 @@ func registrarProgreso(mux *http.ServeMux, st *store.Store) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1024)
 		if json.NewDecoder(r.Body).Decode(&cuerpo) != nil || !numeroValido(cuerpo.Posicion) || !numeroValido(cuerpo.Duracion) {
-			http.Error(w, "cuerpo no válido", http.StatusBadRequest)
+			http.Error(w, "invalid body", http.StatusBadRequest)
 			return
 		}
 		if _, err := st.ObtenerFile(id); errors.Is(err, sql.ErrNoRows) {
-			http.Error(w, "no existe ese archivo", http.StatusNotFound)
+			http.Error(w, "no such file", http.StatusNotFound)
 			return
 		} else if err != nil {
 			errorPagina(w, r, err)
 			return
 		}
-		// Sin perfil activo no se guarda nada.
+		// Without an active profile nothing is saved.
 		if perfil, ok := perfilDe(r); ok {
 			if err := st.GuardarProgreso(perfil, id, cuerpo.Posicion, cuerpo.Duracion); err != nil {
 				errorPagina(w, r, err)

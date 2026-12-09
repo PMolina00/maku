@@ -19,7 +19,7 @@ func TestAdminUsuariosEnlaces(t *testing.T) {
 	}
 	for _, href := range []string{`href="/admin/usuarios/7"`, `href="/admin/usuarios/12"`} {
 		if !strings.Contains(sb.String(), href) {
-			t.Errorf("falta %s", href)
+			t.Errorf("missing %s", href)
 		}
 	}
 }
@@ -39,32 +39,32 @@ func TestAdminUsuariosRender(t *testing.T) {
 	cuerpo := out[strings.Index(out, "<tbody>"):]
 	partes := strings.Split(cuerpo, "<tr>")[1:]
 	if len(partes) != 2 {
-		t.Fatalf("filas: %d, quería 2", len(partes))
+		t.Fatalf("rows: %d, want 2", len(partes))
 	}
 	casos := []struct {
 		fila     string
 		quiero   []string
 		marcadas int
 	}{
-		{partes[0], []string{">admin<", ">activa<", ">1<"}, 3},
-		{partes[1], []string{">sofi<", ">usuario<", ">desactivada<", ">2<"}, 1},
+		{partes[0], []string{">admin<", ">active<", ">1<"}, 3},
+		{partes[1], []string{">sofi<", ">usuario<", ">disabled<", ">2<"}, 1},
 	}
 	for _, c := range casos {
 		for _, s := range c.quiero {
 			if !strings.Contains(c.fila, s) {
-				t.Errorf("falta %q en la fila %q", s, c.fila)
+				t.Errorf("missing %q in row %q", s, c.fila)
 			}
 		}
 		if n := strings.Count(c.fila, "checked"); n != c.marcadas {
-			t.Errorf("casillas marcadas: %d, quería %d", n, c.marcadas)
+			t.Errorf("checked boxes: %d, want %d", n, c.marcadas)
 		}
 	}
 
 	if regexp.MustCompile(`[\p{Hiragana}\p{Katakana}\p{Han}]`).MatchString(out) {
-		t.Errorf("el HTML contiene caracteres japoneses")
+		t.Errorf("the HTML contains Japanese characters")
 	}
 	if regexp.MustCompile(`\bPIN\b`).MatchString(out) || strings.Contains(out, "Infantil") {
-		t.Errorf("el HTML contiene \"PIN\" o \"Infantil\"")
+		t.Errorf("the HTML contains \"PIN\" or \"Infantil\"")
 	}
 	var base strings.Builder
 	if err := AdminSolicitudes("", SolicitudesVista{}).Render(ctx, &base); err != nil {
@@ -72,7 +72,7 @@ func TestAdminUsuariosRender(t *testing.T) {
 	}
 	for _, e := range []string{"<style", "<link"} {
 		if strings.Count(out, e) > strings.Count(base.String(), e) {
-			t.Errorf("etiquetas %s nuevas", e)
+			t.Errorf("new labels %s", e)
 		}
 	}
 }

@@ -22,16 +22,16 @@ func sondear(t *testing.T, ruta string) *MediaInfo {
 func comprobar(t *testing.T, mi *MediaInfo, contenedor string, dur float64, quiero []Stream) {
 	t.Helper()
 	if !strings.Contains(mi.Contenedor, contenedor) || math.Abs(mi.Duracion-dur) > 0.5 {
-		t.Errorf("contenedor %q duración %.2f, quiero %q ~%.1f", mi.Contenedor, mi.Duracion, contenedor, dur)
+		t.Errorf("container %q duration %.2f, want %q ~%.1f", mi.Contenedor, mi.Duracion, contenedor, dur)
 	}
 	if len(mi.Streams) != len(quiero) {
-		t.Fatalf("streams = %d, quiero %d: %+v", len(mi.Streams), len(quiero), mi.Streams)
+		t.Fatalf("streams = %d, want %d: %+v", len(mi.Streams), len(quiero), mi.Streams)
 	}
 	for i, q := range quiero {
 		g := mi.Streams[i]
 		if g.Tipo != q.Tipo || g.Codec != q.Codec || g.Canales != q.Canales || g.Idioma != q.Idioma ||
 			g.Archivo != q.Archivo || g.Mimetype != q.Mimetype {
-			t.Errorf("stream %d = %+v, quiero %+v", i, g, q)
+			t.Errorf("stream %d = %+v, want %+v", i, g, q)
 		}
 	}
 }
@@ -49,7 +49,7 @@ func TestMuestraMKV(t *testing.T) {
 	for i, quiero := range map[int]string{0: "avc1.64", 1: "mp4a.40.2"} {
 		got, err := Codecs(mi.Streams[i])
 		if err != nil || !strings.HasPrefix(got, quiero) {
-			t.Errorf("Codecs(stream %d) = %q, %v; quiero prefijo %q", i, got, err, quiero)
+			t.Errorf("Codecs(stream %d) = %q, %v; want prefix %q", i, got, err, quiero)
 		}
 	}
 }

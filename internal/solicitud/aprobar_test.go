@@ -18,7 +18,7 @@ var (
 	_ solicitud.Almacen   = (*store.Store)(nil)
 )
 
-// almacenSol guarda una solicitud y registra el último cambio de estado.
+// almacenSol keeps a request and records the last status change.
 type almacenSol struct {
 	solicitud.Almacen
 	x           store.Solicitud
@@ -46,36 +46,36 @@ func (c catalogoIDs) IDsExternos(context.Context, string, int64) (string, int64,
 	return "", 0, c.err
 }
 
-// Errores internos de Rechazar: sin solicitud, fallo del almacén y estado no pendiente.
+// Internal errors of Rechazar: no request, store failure and non-pending status.
 func TestRechazarErrores(t *testing.T) {
-	fallo := errors.New("caído")
+	fallo := errors.New("down")
 	casos := []struct {
 		nombre string
 		st     *almacenSol
 		quiere error
 	}{
-		{"no existe", &almacenSol{}, solicitud.ErrNoExiste},
-		{"error del almacén", &almacenSol{errPorID: fallo}, fallo},
-		{"estado inválido", &almacenSol{existe: true, x: store.Solicitud{Estado: "fallida"}}, solicitud.ErrEstadoInvalido},
+		{"does not exist", &almacenSol{}, solicitud.ErrNoExiste},
+		{"store error", &almacenSol{errPorID: fallo}, fallo},
+		{"invalid status", &almacenSol{existe: true, x: store.Solicitud{Estado: "fallida"}}, solicitud.ErrEstadoInvalido},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
 			s := solicitud.Nuevo(c.st, nil, nil, nil)
 			err := s.Rechazar(context.Background(), 1, "motivo")
 			if !errors.Is(err, c.quiere) {
-				t.Fatalf("error = %v, quería %v", err, c.quiere)
+				t.Fatalf("error = %v, want %v", err, c.quiere)
 			}
 			if c.st.cambios != 0 {
-				t.Fatalf("no debía cambiar el estado")
+				t.Fatalf("must not change the status")
 			}
 		})
 	}
 }
 
-// Errores internos de Aprobar: sin solicitud, estado inválido, fallo del almacén,
-// del catálogo y destino sin configurar.
+// Internal errors of Aprobar: no request, invalid status, store failure,
+// catalog failure and unconfigured target.
 func TestAprobarErrores(t *testing.T) {
-	fallo := errors.New("caído")
+	fallo := errors.New("down")
 	casos := []struct {
 		nombre     string
 		st         *almacenSol
@@ -83,24 +83,24 @@ func TestAprobarErrores(t *testing.T) {
 		quiere     error
 		wantEstado string
 	}{
-		{"no existe", &almacenSol{}, "movie", solicitud.ErrNoExiste, ""},
-		{"estado inválido", &almacenSol{existe: true, x: store.Solicitud{Estado: "enviada"}}, "movie", solicitud.ErrEstadoInvalido, ""},
-		{"error del almacén", &almacenSol{errPorID: fallo}, "movie", fallo, ""},
-		{"error de IDsExternos", &almacenSol{existe: true, x: store.Solicitud{Estado: "pendiente", Kind: "show"}}, "show", fallo, "fallida"},
-		{"sin destino", &almacenSol{existe: true, x: store.Solicitud{Estado: "pendiente", Kind: "movie"}}, "movie", solicitud.ErrSinDestino, "fallida"},
+		{"does not exist", &almacenSol{}, "movie", solicitud.ErrNoExiste, ""},
+		{"invalid status", &almacenSol{existe: true, x: store.Solicitud{Estado: "enviada"}}, "movie", solicitud.ErrEstadoInvalido, ""},
+		{"store error", &almacenSol{errPorID: fallo}, "movie", fallo, ""},
+		{"IDsExternos error", &almacenSol{existe: true, x: store.Solicitud{Estado: "pendiente", Kind: "show"}}, "show", fallo, "fallida"},
+		{"no target", &almacenSol{existe: true, x: store.Solicitud{Estado: "pendiente", Kind: "movie"}}, "movie", solicitud.ErrSinDestino, "fallida"},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
 			s := solicitud.Nuevo(c.st, catalogoIDs{err: fallo}, nil, &acpAgregador{})
 			err := s.Aprobar(context.Background(), 1)
 			if !errors.Is(err, c.quiere) {
-				t.Fatalf("error = %v, quería %v", err, c.quiere)
+				t.Fatalf("error = %v, want %v", err, c.quiere)
 			}
 			if c.st.estado != c.wantEstado {
-				t.Fatalf("estado = %q, quería %q", c.st.estado, c.wantEstado)
+				t.Fatalf("status = %q, want %q", c.st.estado, c.wantEstado)
 			}
 			if c.wantEstado == "" && c.st.cambios != 0 {
-				t.Fatalf("no debía cambiar el estado")
+				t.Fatalf("must not change the status")
 			}
 		})
 	}

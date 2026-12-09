@@ -6,24 +6,24 @@ import (
 	"time"
 )
 
-// Actor es un intérprete del reparto de un título.
+// Actor is a member of a title's cast.
 type Actor struct {
 	Nombre    string `json:"n"`
 	Personaje string `json:"p"`
 }
 
-// EpisodioMeta son los datos de TMDB de un episodio. Miniatura indica que ep/<T>x<E>.jpg está en disco.
+// EpisodioMeta is the TMDB data of an episode. Miniatura indicates that ep/<T>x<E>.jpg is on disk.
 type EpisodioMeta struct {
 	Titulo, Descripcion, Fecha string
 	Minutos                    int
 	Miniatura                  bool
 }
 
-// ClaveEp identifica un episodio por temporada y número.
+// ClaveEp identifies an episode by season and number.
 type ClaveEp struct{ Temporada, Numero int64 }
 
-// TitulosConExtras devuelve los títulos identificados a los que faltan reparto (reintento cada 7 días)
-// o datos de episodios (series con episodios nunca pedidos, o sin datos y pedidos hace más de 7 días).
+// TitulosConExtras returns identified titles missing cast (retried every 7 days) or episode
+// data (shows whose episodes were never requested, or have no data and were requested over 7 days ago).
 func (s *Store) TitulosConExtras(ahora time.Time) ([]Title, error) {
 	lim := ahora.Add(-reintentoNoEncontr).Unix()
 	filas, err := s.db.Query(`SELECT id, kind, name FROM title
@@ -33,41 +33,41 @@ func (s *Store) TitulosConExtras(ahora time.Time) ([]Title, error) {
 		     WHERE s.title_id=title.id AND (e.ep_intento=0 OR (e.ep_meta=0 AND e.ep_intento<?)))))
 		ORDER BY id`, lim, lim)
 	if err != nil {
-		return nil, fmt.Errorf("consultar títulos con datos pendientes: %w", err)
+		return nil, fmt.Errorf("query titles with pending data: %w", err)
 	}
 	defer filas.Close()
 	var res []Title
 	for filas.Next() {
 		var t Title
 		if err := filas.Scan(&t.ID, &t.Kind, &t.Name); err != nil {
-			return nil, fmt.Errorf("leer título con datos pendientes: %w", err)
+			return nil, fmt.Errorf("read title with pending data: %w", err)
 		}
 		res = append(res, t)
 	}
 	return res, filas.Err()
 }
 
-// TemporadasPendientes lista los números de temporada con episodios por pedir a TMDB.
+// TemporadasPendientes lists the season numbers with episodes still to request from TMDB.
 func (s *Store) TemporadasPendientes(titleID int64, ahora time.Time) ([]int64, error) {
 	filas, err := s.db.Query(`SELECT DISTINCT s.number FROM episode e JOIN season s ON s.id=e.season_id
 		WHERE s.title_id=? AND (e.ep_intento=0 OR (e.ep_meta=0 AND e.ep_intento<?)) ORDER BY s.number`,
 		titleID, ahora.Add(-reintentoNoEncontr).Unix())
 	if err != nil {
-		return nil, fmt.Errorf("temporadas pendientes de %d: %w", titleID, err)
+		return nil, fmt.Errorf("pending seasons of %d: %w", titleID, err)
 	}
 	defer filas.Close()
 	var res []int64
 	for filas.Next() {
 		var n int64
 		if err := filas.Scan(&n); err != nil {
-			return nil, fmt.Errorf("leer temporada pendiente: %w", err)
+			return nil, fmt.Errorf("read pending season: %w", err)
 		}
 		res = append(res, n)
 	}
 	return res, filas.Err()
 }
 
-// GuardarEpisodio guarda los datos de TMDB del episodio (si existe en la biblioteca).
+// GuardarEpisodio stores the TMDB data of the episode (if it exists in the library).
 func (s *Store) GuardarEpisodio(titleID, temporada, numero int64, m EpisodioMeta, ahora time.Time) error {
 	still := 0
 	if m.Miniatura {
@@ -77,43 +77,43 @@ func (s *Store) GuardarEpisodio(titleID, temporada, numero int64, m EpisodioMeta
 		WHERE number=? AND season_id=(SELECT id FROM season WHERE title_id=? AND number=?)`,
 		ahora.Unix(), m.Titulo, m.Descripcion, m.Fecha, m.Minutos, still, numero, titleID, temporada)
 	if err != nil {
-		return fmt.Errorf("guardar episodio T%dE%d de %d: %w", temporada, numero, titleID, err)
+		return fmt.Errorf("save episode S%dE%d of %d: %w", temporada, numero, titleID, err)
 	}
 	return nil
 }
 
-// MarcarTemporadaIntentada registra la petición de la temporada en los episodios que siguen sin datos.
+// MarcarTemporadaIntentada records the season request on the episodes that still have no data.
 func (s *Store) MarcarTemporadaIntentada(titleID, temporada int64, ahora time.Time) error {
 	_, err := s.db.Exec(`UPDATE episode SET ep_intento=? WHERE ep_meta=0 AND season_id=(SELECT id FROM season WHERE title_id=? AND number=?)`,
 		ahora.Unix(), titleID, temporada)
 	if err != nil {
-		return fmt.Errorf("marcar temporada %d de %d: %w", temporada, titleID, err)
+		return fmt.Errorf("mark season %d of %d: %w", temporada, titleID, err)
 	}
 	return nil
 }
 
-// GuardarReparto guarda el reparto y marca los extras del título como pedidos.
+// GuardarReparto stores the cast and marks the title's extras as requested.
 func (s *Store) GuardarReparto(titleID int64, reparto []Actor, ahora time.Time) error {
 	b, err := json.Marshal(reparto)
 	if err != nil {
-		return fmt.Errorf("codificar reparto: %w", err)
+		return fmt.Errorf("encode cast: %w", err)
 	}
 	_, err = s.db.Exec(`UPDATE title SET meta_reparto=?, meta_extra_ok=1, meta_extra_intento=? WHERE id=?`, string(b), ahora.Unix(), titleID)
 	if err != nil {
-		return fmt.Errorf("guardar reparto de %d: %w", titleID, err)
+		return fmt.Errorf("save cast of %d: %w", titleID, err)
 	}
 	return nil
 }
 
-// MarcarExtraIntentado registra un intento fallido de pedir los extras (se repite pasados 7 días).
+// MarcarExtraIntentado records a failed attempt to request the extras (repeated after 7 days).
 func (s *Store) MarcarExtraIntentado(titleID int64, ahora time.Time) error {
 	if _, err := s.db.Exec(`UPDATE title SET meta_extra_intento=? WHERE id=?`, ahora.Unix(), titleID); err != nil {
-		return fmt.Errorf("marcar intento de extras de %d: %w", titleID, err)
+		return fmt.Errorf("mark extras attempt of %d: %w", titleID, err)
 	}
 	return nil
 }
 
-// leerReparto decodifica el JSON guardado; un valor vacío o dañado da reparto vacío.
+// leerReparto decodes the stored JSON; an empty or corrupt value yields an empty cast.
 func leerReparto(js string) []Actor {
 	var r []Actor
 	if js != "" {
@@ -122,12 +122,12 @@ func leerReparto(js string) []Actor {
 	return r
 }
 
-// EpisodiosMeta devuelve los datos de TMDB de los episodios de una serie que los tienen.
+// EpisodiosMeta returns the TMDB data of the episodes of a show that have it.
 func (s *Store) EpisodiosMeta(titleID int64) (map[ClaveEp]EpisodioMeta, error) {
 	filas, err := s.db.Query(`SELECT s.number, e.number, e.ep_titulo, e.ep_desc, e.ep_fecha, e.ep_minutos, e.ep_still
 		FROM episode e JOIN season s ON s.id=e.season_id WHERE s.title_id=? AND e.ep_meta=1`, titleID)
 	if err != nil {
-		return nil, fmt.Errorf("leer datos de episodios de %d: %w", titleID, err)
+		return nil, fmt.Errorf("read episode data of %d: %w", titleID, err)
 	}
 	defer filas.Close()
 	res := map[ClaveEp]EpisodioMeta{}
@@ -136,7 +136,7 @@ func (s *Store) EpisodiosMeta(titleID int64) (map[ClaveEp]EpisodioMeta, error) {
 		var m EpisodioMeta
 		var still int
 		if err := filas.Scan(&k.Temporada, &k.Numero, &m.Titulo, &m.Descripcion, &m.Fecha, &m.Minutos, &still); err != nil {
-			return nil, fmt.Errorf("leer datos de episodio: %w", err)
+			return nil, fmt.Errorf("read episode data: %w", err)
 		}
 		m.Miniatura = still == 1
 		res[k] = m

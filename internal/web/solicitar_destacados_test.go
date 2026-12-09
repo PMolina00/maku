@@ -17,14 +17,14 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// destacadosFalso monta destacados con un TMDB falso de nPelis películas (id 1..) y nSeries series (id 101..).
+// destacadosFalso builds destacados with a fake TMDB of nPelis movies (id 1..) and nSeries series (id 101..).
 func destacadosFalso(t *testing.T, nPelis, nSeries int) (*destacados, *store.Store, *atomic.Int32, *atomic.Int32, *time.Time) {
 	t.Helper()
 	var peticiones, estado atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		peticiones.Add(1)
 		if c := int(estado.Load()); c != 0 {
-			http.Error(w, "fallo", c)
+			http.Error(w, "failure", c)
 			return
 		}
 		var res []map[string]any
@@ -59,39 +59,39 @@ func TestDestacadosCache(t *testing.T) {
 	c.filas(ctx)
 	c.filas(ctx)
 	if n := peticiones.Load(); n != 1 {
-		t.Fatalf("%d peticiones, quería 1", n)
+		t.Fatalf("%d requests, want 1", n)
 	}
 	*ahora = ahora.Add(ttlDestacados + time.Minute)
 	c.filas(ctx)
 	if n := peticiones.Load(); n != 2 {
-		t.Fatalf("pasado el TTL: %d peticiones, quería 2", n)
+		t.Fatalf("past the TTL: %d requests, want 2", n)
 	}
 
 	c, _, peticiones, estado, ahora = destacadosFalso(t, 1, 1)
 	estado.Store(500)
 	if f := c.filas(ctx); len(f) != 0 {
-		t.Fatalf("con error: %d filas", len(f))
+		t.Fatalf("with error: %d rows", len(f))
 	}
 	estado.Store(0)
-	// El fallo se recuerda: no se reintenta hasta que pasa esperaFallo.
+	// The failure is remembered: no retry until esperaFallo passes.
 	*ahora = ahora.Add(esperaFalloDestacados - time.Second)
 	if f := c.filas(ctx); len(f) != 0 || peticiones.Load() != 1 {
-		t.Fatalf("dentro de la espera tras el error: %d filas, %d peticiones", len(f), peticiones.Load())
+		t.Fatalf("within the wait after the error: %d rows, %d requests", len(f), peticiones.Load())
 	}
 	*ahora = ahora.Add(2 * time.Second)
 	if f := c.filas(ctx); len(f) != 2 || peticiones.Load() != 2 {
-		t.Fatalf("tras el error: %d filas, %d peticiones", len(f), peticiones.Load())
+		t.Fatalf("after the error: %d rows, %d requests", len(f), peticiones.Load())
 	}
-	// Con datos ya conocidos, un fallo al renovarlos sigue mostrando los anteriores.
+	// With data already known, a failure while refreshing it keeps showing the previous data.
 	*ahora = ahora.Add(ttlDestacados + time.Minute)
 	estado.Store(500)
 	if f := c.filas(ctx); len(f) != 2 || peticiones.Load() != 3 {
-		t.Fatalf("fallo al renovar: %d filas, %d peticiones", len(f), peticiones.Load())
+		t.Fatalf("failure on refresh: %d rows, %d requests", len(f), peticiones.Load())
 	}
 }
 
-// D2: con TMDB colgado cada visita espera como mucho el tope, hay una sola llamada en vuelo
-// y las demás visitas reciben lo último conocido sin esperar.
+// With a hung TMDB each visit waits at most the limit, there is a single call in flight
+// and the other visits receive the last known data without waiting.
 func TestDestacadosTMDBColgado(t *testing.T) {
 	var peticiones, colgar atomic.Int32
 	llego, soltar := make(chan struct{}, 8), make(chan struct{})
@@ -126,33 +126,33 @@ func TestDestacadosTMDBColgado(t *testing.T) {
 	c.tope = 50 * time.Millisecond
 	ctx := t.Context()
 
-	// Sin datos y TMDB colgado: la visita vuelve al vencer el tope; las siguientes no vuelven a llamar.
+	// Without data and a hung TMDB: the visit returns when the limit expires; later ones do not call again.
 	colgar.Store(1)
 	inicio := time.Now()
 	for i := 0; i < 3; i++ {
 		if f := c.filas(ctx); len(f) != 0 {
-			t.Fatalf("visita %d con TMDB colgado: %d filas", i, len(f))
+			t.Fatalf("visit %d with a hung TMDB: %d rows", i, len(f))
 		}
 	}
 	if d := time.Since(inicio); d > 2*time.Second {
-		t.Fatalf("tres visitas con TMDB colgado tardaron %v", d)
+		t.Fatalf("three visits with a hung TMDB took %v", d)
 	}
 	if n := peticiones.Load(); n != 1 {
-		t.Fatalf("%d peticiones a TMDB, quería 1 (el fallo se recuerda)", n)
+		t.Fatalf("%d TMDB requests, want 1 (the failure is remembered)", n)
 	}
 
-	// Pasada la espera, se reintenta y se guardan los datos.
+	// After the wait, it retries and the data is stored.
 	colgar.Store(0)
 	ahora = ahora.Add(esperaFalloDestacados + time.Second)
 	if f := c.filas(ctx); len(f) != 2 {
-		t.Fatalf("tras la espera: %d filas", len(f))
+		t.Fatalf("after the wait: %d rows", len(f))
 	}
 
-	// Vencido el TTL, una llamada en vuelo no hace esperar a las demás visitas: reciben lo último conocido.
+	// Once the TTL expires, a call in flight does not make other visits wait: they receive the last known data.
 	ahora = ahora.Add(ttlDestacados + time.Minute)
 	colgar.Store(1)
 	c.tope = time.Minute
-	for len(llego) > 0 { // avisos de la primera parte
+	for len(llego) > 0 { // notices from the first part
 		<-llego
 	}
 	hecha := make(chan int, 1)
@@ -160,17 +160,17 @@ func TestDestacadosTMDBColgado(t *testing.T) {
 	select {
 	case <-llego:
 	case <-time.After(3 * time.Second):
-		t.Fatal("la renovación no llegó a TMDB")
+		t.Fatal("the refresh did not reach TMDB")
 	}
 	if f := c.filas(ctx); len(f) != 2 {
-		t.Fatalf("durante la renovación: %d filas, quería las 2 conocidas", len(f))
+		t.Fatalf("during the refresh: %d rows, want the 2 known", len(f))
 	}
 	if n := peticiones.Load(); n != 3 {
-		t.Fatalf("%d peticiones, quería 3 (una sola en vuelo)", n)
+		t.Fatalf("%d requests, want 3 (a single one in flight)", n)
 	}
 	una.Do(func() { close(soltar) })
 	if n := <-hecha; n != 2 {
-		t.Fatalf("la visita que renovó obtuvo %d filas", n)
+		t.Fatalf("the visit that refreshed got %d rows", n)
 	}
 }
 
@@ -195,20 +195,20 @@ func TestDestacadosExclusiones(t *testing.T) {
 	}
 	pedir("movie", 2)
 	filas := c.filas(t.Context())
-	if len(filas) != 2 || filas[0].Titulo != "Películas en tendencia" || filas[1].Titulo != "Series en tendencia" {
-		t.Fatalf("filas inesperadas: %+v", filas)
+	if len(filas) != 2 || filas[0].Titulo != "Trending movies" || filas[1].Titulo != "Trending series" {
+		t.Fatalf("unexpected rows: %+v", filas)
 	}
 	if n := len(filas[0].Resultados); n != 10 {
-		t.Errorf("películas: %d, quería 10", n)
+		t.Errorf("movies: %d, want 10", n)
 	}
 	for _, r := range filas[0].Resultados {
 		if r.TMDBID == 1 || r.TMDBID == 2 {
-			t.Errorf("película %d debería estar excluida", r.TMDBID)
+			t.Errorf("movie %d should be excluded", r.TMDBID)
 		}
 	}
 	pedir("show", 101)
 	pedir("show", 102)
 	if filas = c.filas(t.Context()); len(filas) != 1 {
-		t.Errorf("con las series excluidas: %d filas, quería 1", len(filas))
+		t.Errorf("with series excluded: %d rows, want 1", len(filas))
 	}
 }

@@ -18,22 +18,22 @@ func lisa(c color.Color) image.Image {
 }
 
 func TestColorDominanteRojoNormalizado(t *testing.T) {
-	c, ok := ColorDominante(lisa(color.RGBA{R: 140, G: 10, B: 10, A: 255})) // rojo oscuro
+	c, ok := ColorDominante(lisa(color.RGBA{R: 140, G: 10, B: 10, A: 255})) // dark red
 	if !ok {
-		t.Fatal("el rojo debía dar color")
+		t.Fatal("red must yield a color")
 	}
 	r, _ := strconv.ParseUint(c[1:3], 16, 8)
 	g, _ := strconv.ParseUint(c[3:5], 16, 8)
 	b, _ := strconv.ParseUint(c[5:7], 16, 8)
 	if r < 200 || g > 120 || b > 120 {
-		t.Errorf("no es un rojo claro y legible: %s", c)
+		t.Errorf("not a light, readable red: %s", c)
 	}
 }
 
 func TestColorDominanteGrisSinColor(t *testing.T) {
 	for _, c := range []color.Color{color.Gray{Y: 128}, color.Black, color.White} {
 		if got, ok := ColorDominante(lisa(c)); ok {
-			t.Errorf("%v dio color %s", c, got)
+			t.Errorf("%v gave color %s", c, got)
 		}
 	}
 }

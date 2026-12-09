@@ -12,7 +12,7 @@ import (
 	"testing"
 )
 
-// runRLE codifica una racha del RLE de 2 bits de DVD (long 0 = hasta el final de la línea).
+// runRLE encodes a run of the DVD 2-bit RLE (long 0 = until the end of the line).
 func runRLE(nib *[]int, long, c int) {
 	switch {
 	case long == 0:
@@ -30,7 +30,7 @@ func runRLE(nib *[]int, long, c int) {
 	}
 }
 
-// campoRLE codifica las líneas dadas (cada una, una lista de {long, color}) y alinea cada línea a byte.
+// campoRLE encodes the given lines (each one a list of {long, color}) and byte-aligns each line.
 func campoRLE(lineas [][][2]int) []byte {
 	var out []byte
 	for _, l := range lineas {
@@ -48,22 +48,22 @@ func campoRLE(lineas [][][2]int) []byte {
 	return out
 }
 
-// spuSintetico arma un SPU 6x4 en (10,20): líneas 0 y 2 (campo par) y 1 y 3 (campo impar).
+// spuSintetico builds a 6x4 SPU at (10,20): lines 0 and 2 (even field) and 1 and 3 (odd field).
 func spuSintetico() []byte {
-	par := campoRLE([][][2]int{{{2, 1}, {4, 2}}, {{1, 3}, {5, 0}}}) // y=0 y y=2
-	impar := campoRLE([][][2]int{{{6, 1}}, {{0, 2}}})               // y=1 (6 px) y y=3 (hasta el final)
+	par := campoRLE([][][2]int{{{2, 1}, {4, 2}}, {{1, 3}, {5, 0}}}) // y=0 and y=2
+	impar := campoRLE([][][2]int{{{6, 1}}, {{0, 2}}})               // y=1 (6 px) and y=3 (to the end)
 	cab := 4
 	offPar, offImpar := cab, cab+len(par)
 	ctl := cab + len(par) + len(impar)
 	b := []byte{0, 0, byte(ctl >> 8), byte(ctl)}
 	b = append(b, par...)
 	b = append(b, impar...)
-	// Secuencia 1: fecha 90 (=1,024 s), start, paleta, alfa, coordenadas, offsets, fin.
+	// Sequence 1: date 90 (=1.024 s), start, palette, alpha, coordinates, offsets, end.
 	sig2 := ctl + 4 + 1 + 3 + 3 + 7 + 5 + 1
 	b = append(b, 0, 90, byte(sig2>>8), byte(sig2), 0x01, 0x03, 0x01, 0x23, 0x04, 0x0F, 0xF8,
 		0x05, 0x00, 0xA0, 0x0F, 0x01, 0x40, 0x17, // x 10..15, y 20..23
 		0x06, byte(offPar>>8), byte(offPar), byte(offImpar>>8), byte(offImpar), 0xFF)
-	// Secuencia 2: fecha 180 (=2,048 s), stop; apunta a sí misma.
+	// Sequence 2: date 180 (=2.048 s), stop; points to itself.
 	b = append(b, 0, 180, byte(sig2>>8), byte(sig2), 0x02, 0xFF)
 	b[0], b[1] = byte(len(b)>>8), byte(len(b))
 	return b
@@ -85,32 +85,32 @@ func TestDecodificarSPU(t *testing.T) {
 		t.Fatalf("rect = %d,%d %dx%d", c.x, c.y, c.w, c.h)
 	}
 	if c.ini < 1.023 || c.ini > 1.025 || c.fin < 2.047 || c.fin > 2.049 {
-		t.Errorf("tiempos = %v %v", c.ini, c.fin)
+		t.Errorf("times = %v %v", c.ini, c.fin)
 	}
-	// Valores de píxel 0..3 -> paleta 8,2,1,0... (b0=0x01 b1=0x23: c3=0, c2=1, c1=2, c0=3); alfa 0x0F,0xF8: a3=0,a2=15,a1=15,a0=8.
+	// Pixel values 0..3 -> palette 8,2,1,0... (b0=0x01 b1=0x23: c3=0, c2=1, c1=2, c0=3); alpha 0x0F,0xF8: a3=0,a2=15,a1=15,a0=8.
 	px := func(x, y int) color.NRGBA { return c.img.NRGBAAt(x, y) }
 	if px(0, 0) != (color.NRGBA{32, 0, 0, 255}) || px(2, 0) != (color.NRGBA{16, 0, 0, 255}) || px(5, 0) != (color.NRGBA{16, 0, 0, 255}) {
-		t.Errorf("fila 0: %v %v %v", px(0, 0), px(2, 0), px(5, 0))
+		t.Errorf("row 0: %v %v %v", px(0, 0), px(2, 0), px(5, 0))
 	}
 	if px(0, 1) != (color.NRGBA{32, 0, 0, 255}) || px(5, 1) != (color.NRGBA{32, 0, 0, 255}) {
-		t.Errorf("fila 1 (campo impar): %v %v", px(0, 1), px(5, 1))
+		t.Errorf("row 1 (odd field): %v %v", px(0, 1), px(5, 1))
 	}
 	if px(0, 2).A != 0 || px(1, 2) != (color.NRGBA{48, 0, 0, 136}) {
-		t.Errorf("fila 2: %v %v", px(0, 2), px(1, 2))
+		t.Errorf("row 2: %v %v", px(0, 2), px(1, 2))
 	}
 	if px(0, 3) != (color.NRGBA{16, 0, 0, 255}) || px(5, 3) != (color.NRGBA{16, 0, 0, 255}) {
-		t.Errorf("fila 3 (relleno hasta el final): %v %v", px(0, 3), px(5, 3))
+		t.Errorf("row 3 (fill to the end): %v %v", px(0, 3), px(5, 3))
 	}
 }
 
 func TestEnsamblarPartidoYCorrupto(t *testing.T) {
 	spu := spuSintetico()
 	e := &ensamblador{pal: paletaPrueba()}
-	e.paquete(10, 0, []byte{0xFF}) // basura: tamaño enorme que nunca se completa
-	e.paquete(10.5, 0, spu[:7])    // otro pts: descarta lo anterior; llega partido en dos
+	e.paquete(10, 0, []byte{0xFF}) // garbage: huge size that never completes
+	e.paquete(10.5, 0, spu[:7])    // another pts: discards the previous one; arrives split in two
 	e.paquete(10.5, 0, spu[7:])
-	e.paquete(20, 0, spu[:len(spu)-9])                            // truncado: no se completa
-	e.paquete(30, 0, []byte{0, 12, 0, 4, 1, 2, 3, 4, 5, 6, 7, 8}) // tamaño correcto pero control corrupto
+	e.paquete(20, 0, spu[:len(spu)-9])                            // truncated: never completes
+	e.paquete(30, 0, []byte{0, 12, 0, 4, 1, 2, 3, 4, 5, 6, 7, 8}) // correct size but corrupt control
 	e.paquete(40, 1.5, spu)
 	if len(e.cues) != 2 || e.cues[0].ini < 11.52 || e.cues[0].ini > 11.53 || e.cues[1].ini < 41.02 || e.cues[1].ini > 41.03 {
 		t.Fatalf("cues = %d %+v", len(e.cues), e.cues)
@@ -120,17 +120,17 @@ func TestEnsamblarPartidoYCorrupto(t *testing.T) {
 func TestDecodificarSPUTruncado(t *testing.T) {
 	spu := spuSintetico()
 	for n := 0; n < len(spu); n++ {
-		_, _ = decodificarSPU(spu[:n], paletaPrueba()) // no debe entrar en pánico
+		_, _ = decodificarSPU(spu[:n], paletaPrueba()) // must not panic
 	}
-	// Datos RLE recortados pero con cabecera coherente.
+	// Truncated RLE data but with a consistent header.
 	corto := append([]byte{}, spu...)
 	corto[2], corto[3] = byte(len(spu)>>8), byte(len(spu))
 	if _, err := decodificarSPU(corto[:len(corto)-3], paletaPrueba()); err == nil {
-		t.Error("esperaba error con paquete truncado")
+		t.Error("expected an error with a truncated packet")
 	}
 }
 
-// volcado imita la salida "-show_data" de ffprobe.
+// volcado imitates the "-show_data" output of ffprobe.
 func volcado(b []byte) string {
 	var sb strings.Builder
 	sb.WriteString("\n")
@@ -162,9 +162,9 @@ func TestParsearVolcadoYExtradata(t *testing.T) {
 		t.Fatal(err)
 	}
 	if g := string(hexDeVolcado(m.Packets[0].Data)); g != "Hola mundo largo para pasar de 16 bytes ok" {
-		t.Errorf("volcado = %q", g)
+		t.Errorf("dump = %q", g)
 	}
-	// Lectura en streaming del mismo documento.
+	// Streaming read of the same document.
 	e := &ensamblador{}
 	if err := leerPaquetes(json.NewDecoder(bytes.NewReader(raw)), e); err != nil {
 		t.Fatal(err)
@@ -196,17 +196,17 @@ func TestConstruirJSONVob(t *testing.T) {
 
 func TestListoExtraccionAntigua(t *testing.T) {
 	dir := t.TempDir()
-	// Marcador anterior a la versión: sin campo Version.
+	// Marker predating the version: no Version field.
 	if err := os.WriteFile(dir+"/"+marcador, []byte(`{"Size":5,"Mtime":7,"Externos":[]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if Listo(dir, 5, 7, nil) {
-		t.Error("una extracción sin versión no debería estar lista")
+		t.Error("an extraction without a version should not be ready")
 	}
 }
 
-// Generar un MKV con dvd_subtitle no es posible con ffmpeg (el codificador dvdsub solo acepta
-// subtítulos de imagen y no hay origen sencillo): el extremo a extremo queda pendiente de una muestra real.
+// Generating an MKV with dvd_subtitle is not possible with ffmpeg (the dvdsub encoder only accepts
+// image subtitles and there is no simple source): the end-to-end test is pending a real sample.
 func TestExtraerVobSubExtremoAExtremo(t *testing.T) {
-	t.Skip("sin muestra MKV con dvd_subtitle; probar a mano con un archivo real")
+	t.Skip("no MKV sample with dvd_subtitle; test by hand with a real file")
 }

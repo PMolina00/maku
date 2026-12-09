@@ -25,7 +25,7 @@ func TestResumenAdmin(t *testing.T) {
 	r, err := s.ResumenBiblioteca()
 	want := ResumenBiblioteca{Peliculas: 3, Series: 1, SinClasificar: 1, Temporadas: 1, Episodios: 1, Archivos: 3, Preparados: 1, ConSubs: 1, Duracion: 100, Bytes: 160}
 	if err != nil || r != want {
-		t.Fatalf("biblioteca = %+v, %v; quiero %+v", r, err, want)
+		t.Fatalf("library = %+v, %v; want %+v", r, err, want)
 	}
 
 	if err := s.GuardarMeta(Meta{TitleID: a, TmdbID: 1}, time.Now()); err != nil {

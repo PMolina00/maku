@@ -13,7 +13,7 @@ import (
 
 func init() { registrarRutas(registrarPerfilesAdmin) }
 
-// registrarPerfilesAdmin añade GET /perfiles/administrar con los perfiles de la cuenta de la sesión.
+// registrarPerfilesAdmin adds GET /perfiles/administrar with the profiles of the session's account.
 func registrarPerfilesAdmin(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /perfiles/administrar", func(w http.ResponseWriter, r *http.Request) {
 		cuenta, ok := cuentaDe(r)
@@ -35,12 +35,12 @@ func registrarPerfilesAdmin(mux *http.ServeMux, d Deps) {
 	}))
 }
 
-// perfilPOST valida origen y cuerpo y, si conPerfil, que el perfil de la ruta sea de la cuenta.
-// Aplica la acción y vuelve a la página de administración.
+// perfilPOST validates origin and body and, if conPerfil, that the route's profile belongs to the account.
+// It applies the action and returns to the management page.
 func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, color string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		cuenta, ok := cuentaDe(r)
@@ -50,7 +50,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		var id int64
@@ -58,7 +58,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 			var err error
 			id, err = strconv.ParseInt(r.PathValue("id"), 10, 64)
 			if err != nil {
-				http.Error(w, "perfil no permitido", http.StatusForbidden)
+				http.Error(w, "profile not allowed", http.StatusForbidden)
 				return
 			}
 			p, existe, err := d.Store.PerfilDe(id)
@@ -67,7 +67,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 				return
 			}
 			if !existe || p.CuentaID != cuenta.ID {
-				http.Error(w, "perfil no permitido", http.StatusForbidden)
+				http.Error(w, "profile not allowed", http.StatusForbidden)
 				return
 			}
 		}
@@ -77,13 +77,13 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 			var msg string
 			switch {
 			case errors.Is(err, store.ErrDemasiadosPerfiles):
-				msg = "Ya tenés el máximo de 6 perfiles. Borrá uno antes de agregar otro."
+				msg = "You already have the maximum of 6 profiles. Delete one before adding another."
 			case errors.Is(err, store.ErrUltimoPerfil):
-				msg = "No podés borrar tu único perfil."
+				msg = "You cannot delete your only profile."
 			case !borrar && strings.TrimSpace(nombre) == "":
-				msg = "Escribí un nombre para el perfil."
-			case !borrar && strings.Contains(err.Error(), "ya existe"):
-				msg = "Ya tenés un perfil con ese nombre. Elegí otro."
+				msg = "Enter a name for the profile."
+			case !borrar && strings.Contains(err.Error(), "already exists"):
+				msg = "You already have a profile with that name. Choose another."
 			default:
 				errorPagina(w, r, err)
 				return
@@ -95,7 +95,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 	}
 }
 
-// pintarPerfilesAdmin pinta la página de administración con los perfiles actuales y, si hay, un mensaje.
+// pintarPerfilesAdmin renders the management page with the current profiles and, if any, a message.
 func pintarPerfilesAdmin(w http.ResponseWriter, r *http.Request, d Deps, cuentaID int64, estado int, mensaje string) {
 	perfiles, err := d.Store.PerfilesDe(cuentaID)
 	if err != nil {

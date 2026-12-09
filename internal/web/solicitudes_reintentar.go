@@ -16,26 +16,26 @@ func init() {
 	})
 }
 
-// reintentarSolicitudPOST reenvía una solicitud fallida con Aprobar. La puede usar su dueña
-// o una cuenta con "administrar". Redirige a /solicitudes quede enviada o fallida.
+// reintentarSolicitudPOST resends a failed request with Aprobar. Its owner or an account with "administrar"
+// may use it. It redirects to /solicitudes whether the request ends up sent or failed.
 func reintentarSolicitudPOST(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		if d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Las solicitudes no están disponibles ahora mismo"))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available right now"))
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 			return
 		}
 		x, ok, err := d.Store.SolicitudPorID(id)
@@ -44,30 +44,30 @@ func reintentarSolicitudPOST(d Deps) http.HandlerFunc {
 			return
 		}
 		if !ok {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 			return
 		}
 		c, _ := cuentaDe(r)
 		if c.ID != x.CuentaID && !visitanteDeCuenta(c).Administrar {
-			pintar(w, r, http.StatusForbidden, ui.Error(assets.URLCSS, http.StatusForbidden, "No tenés permiso para reintentar esta solicitud."))
+			pintar(w, r, http.StatusForbidden, ui.Error(assets.URLCSS, http.StatusForbidden, "You do not have permission to retry this request."))
 			return
 		}
 		if x.Estado != "fallida" {
-			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "Solo se pueden reintentar las solicitudes fallidas"))
+			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "Only failed requests can be retried"))
 			return
 		}
 		err = d.Solicitudes.Aprobar(r.Context(), id)
 		switch {
 		case err == nil:
 		case errors.Is(err, solicitud.ErrNoExiste):
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 			return
 		case errors.Is(err, solicitud.ErrEstadoInvalido):
-			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "La solicitud ya no está fallida"))
+			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "The request is no longer failed"))
 			return
 		default:
-			// El envío volvió a fallar: queda fallida y se vuelve a la lista.
-			d.Logger.Warn("reintento de solicitud fallido", "id", id, "err", err)
+			// Sending failed again: it stays failed and we return to the list.
+			d.Logger.Warn("request retry failed", "id", id, "err", err)
 			y, ok, errBD := d.Store.SolicitudPorID(id)
 			if errBD != nil || !ok || y.Estado != "fallida" {
 				errorPagina(w, r, err)

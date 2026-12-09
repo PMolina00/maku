@@ -15,7 +15,7 @@ import (
 	"github.com/PMolina00/maku/internal/testmedia"
 )
 
-// sondear devuelve los streams de un archivo con la forma que guarda el store.
+// sondear returns the streams of a file in the shape the store keeps.
 func sondear(t *testing.T, ffprobe, ruta string) []store.Stream {
 	t.Helper()
 	mi, err := probe.Ejecutar(context.Background(), ffprobe, ruta)
@@ -50,7 +50,7 @@ func TestExtraerMKV(t *testing.T) {
 		for _, ext := range []string{".ass", ".vtt"} {
 			f := filepath.Join(dir, strconv.FormatInt(p.Idx, 10)+ext)
 			if fi, err := os.Stat(f); err != nil || fi.Size() == 0 {
-				t.Errorf("%s: falta o vacío (%v)", f, err)
+				t.Errorf("%s: missing or empty (%v)", f, err)
 			}
 		}
 	}
@@ -62,15 +62,15 @@ func TestExtraerMKV(t *testing.T) {
 		t.Error(err)
 	}
 	if _, err := os.Stat(dir + ".tmp"); !os.IsNotExist(err) {
-		t.Error("queda el directorio temporal")
+		t.Error("the temporary directory remains")
 	}
 
 	fi, _ := os.Stat(mkv)
 	if !Listo(dir, fi.Size(), fi.ModTime().UnixNano(), nil) {
-		t.Error("Listo debería ser true")
+		t.Error("Listo should be true")
 	}
 	if Listo(dir, fi.Size()+1, fi.ModTime().UnixNano(), nil) || Listo(dir, fi.Size(), fi.ModTime().UnixNano()+1, nil) {
-		t.Error("Listo debería ser false si cambia size o mtime")
+		t.Error("Listo should be false if size or mtime changes")
 	}
 }
 
@@ -83,11 +83,11 @@ func TestExtraerSinSubtitulos(t *testing.T) {
 	}
 	fi, _ := os.Stat(mp4)
 	if !Listo(dir, fi.Size(), fi.ModTime().UnixNano(), nil) {
-		t.Error("debería quedar marcado como listo")
+		t.Error("should be marked as ready")
 	}
 }
 
-// No hay una muestra PGS sencilla de generar con ffmpeg: se prueba la construcción de argumentos.
+// There is no simple PGS sample to generate with ffmpeg: the argument construction is tested instead.
 func TestArgsPGSyVobSub(t *testing.T) {
 	ss := []store.Stream{
 		{Idx: 2, Type: "s", Codec: "hdmv_pgs_subtitle"},

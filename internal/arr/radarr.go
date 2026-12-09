@@ -9,18 +9,18 @@ import (
 	"strconv"
 )
 
-// Radarr es un cliente de la API v3 de Radarr.
+// Radarr is a client of the Radarr v3 API.
 type Radarr struct {
 	Cliente
 }
 
-// NuevoRadarr crea un cliente de Radarr; perfil y raiz vacíos usan los primeros disponibles.
+// NuevoRadarr creates a Radarr client; an empty perfil or raiz uses the first available.
 func NuevoRadarr(base, clave, perfil, raiz string) *Radarr {
 	return &Radarr{nuevoCliente(base, clave, perfil, raiz)}
 }
 
-// Agregar añade a Radarr la película con ese id de TMDB y lanza su búsqueda.
-// Devuelve ErrNoEncontrado si el lookup no la halla y ErrYaExiste si ya está en Radarr.
+// Agregar adds the movie with that TMDB id to Radarr and triggers its search.
+// It returns ErrNoEncontrado if the lookup does not find it and ErrYaExiste if it is already in Radarr.
 func (r *Radarr) Agregar(ctx context.Context, tmdbID int64) error {
 	var peli map[string]any
 	err := r.pedir(ctx, http.MethodGet, "/api/v3/movie/lookup/tmdb?tmdbId="+strconv.FormatInt(tmdbID, 10), nil, &peli)

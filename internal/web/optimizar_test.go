@@ -37,7 +37,7 @@ func TestAPIOptimizar(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Cerrar() })
-	// Archivos dentro de la raíz: uno con vídeo MPEG-4 y otro solo con audio.
+	// Files inside the root: one with MPEG-4 video and one with audio only.
 	lib, err := st.InsertarLibrary(store.Library{Kind: "movie", Root: raiz})
 	if err != nil {
 		t.Fatal(err)
@@ -96,7 +96,7 @@ func TestAPIOptimizar(t *testing.T) {
 	}
 	u := fmt.Sprintf("/api/optimizar/%d", conVideo)
 	if c, b := llamar("GET", u, true); c != 200 || !strings.Contains(b, `"fase":"ninguno"`) {
-		t.Fatalf("GET inicial: %d %s", c, b)
+		t.Fatalf("initial GET: %d %s", c, b)
 	}
 	c, b := llamar("POST", u, true)
 	var o optimJSON
@@ -104,16 +104,16 @@ func TestAPIOptimizar(t *testing.T) {
 		t.Fatalf("POST: %d %s", c, b)
 	}
 	if c, b := llamar("GET", u, true); c != 200 || !strings.Contains(b, `"fase":"pendiente"`) {
-		t.Fatalf("GET tras encolar: %d %s", c, b)
+		t.Fatalf("GET after enqueuing: %d %s", c, b)
 	}
 	if c, _ := llamar("POST", fmt.Sprintf("/api/optimizar/%d", sinVideo), true); c != 409 {
-		t.Errorf("sin vídeo: %d", c)
+		t.Errorf("without video: %d", c)
 	}
 	if c, _ := llamar("POST", "/api/optimizar/9999", true); c != 404 {
-		t.Errorf("inexistente: %d", c)
+		t.Errorf("nonexistent: %d", c)
 	}
 	if c, _ := llamar("POST", u, false); c != http.StatusSeeOther && c != http.StatusUnauthorized {
-		t.Errorf("sin sesión: %d", c)
+		t.Errorf("without a session: %d", c)
 	}
 	otro, _ := http.NewRequest("POST", srv.URL+u, nil)
 	otro.AddCookie(ck)
@@ -124,9 +124,9 @@ func TestAPIOptimizar(t *testing.T) {
 	}
 	ro.Body.Close()
 	if ro.StatusCode != http.StatusForbidden {
-		t.Errorf("POST desde otro origen: %d, quería 403", ro.StatusCode)
+		t.Errorf("POST from another origin: %d, want 403", ro.StatusCode)
 	}
-	// Vídeo MPEG-4: la vía es Externo por el vídeo y /api/play ofrece el estado de la optimización.
+	// MPEG-4 video: the route is Externo for the video and /api/play offers the optimization status.
 	req, _ := http.NewRequest("POST", srv.URL+fmt.Sprintf("/api/play/%d", conVideo), strings.NewReader(`{"video":["h264"],"audio":["aac"]}`))
 	req.AddCookie(ck)
 	r, err := http.DefaultClient.Do(req)
@@ -142,7 +142,7 @@ func TestAPIOptimizar(t *testing.T) {
 	if err != nil || play.Via != "externo" || play.Optim == nil || play.Optim.Fase != optim.FasePendiente {
 		t.Errorf("/api/play: %v %+v %+v", err, play, play.Optim)
 	}
-	// Una cuenta sin "administrar" no ve ni encola la preparación, y /api/play no se la ofrece.
+	// An account without "administrar" neither sees nor queues the preparation, and /api/play does not offer it.
 	hu, _ := bcrypt.GenerateFromPassword([]byte("y"), bcrypt.MinCost)
 	cid, err := st.CrearCuenta(store.Cuenta{Usuario: "luis", Hash: string(hu), Rol: "usuario", Activa: true, Creada: 1})
 	if err != nil {
@@ -155,10 +155,10 @@ func TestAPIOptimizar(t *testing.T) {
 	ckAdmin := ck
 	ck = &http.Cookie{Name: cookieSesion, Value: tokU}
 	if c, _ := llamar("GET", u, true); c != http.StatusForbidden {
-		t.Errorf("GET sin permiso: %d, quería 403", c)
+		t.Errorf("GET without permission: %d, want 403", c)
 	}
 	if c, _ := llamar("POST", fmt.Sprintf("/api/optimizar/%d", sinVideo), true); c != http.StatusForbidden {
-		t.Errorf("POST sin permiso: %d, quería 403", c)
+		t.Errorf("POST without permission: %d, want 403", c)
 	}
 	req, _ = http.NewRequest("POST", srv.URL+fmt.Sprintf("/api/play/%d", conVideo), strings.NewReader(`{"video":["h264"],"audio":["aac"]}`))
 	req.AddCookie(ck)
@@ -169,11 +169,11 @@ func TestAPIOptimizar(t *testing.T) {
 	err = json.NewDecoder(r.Body).Decode(&play)
 	r.Body.Close()
 	if err != nil || play.Via != "externo" || play.Optim != nil {
-		t.Errorf("/api/play sin permiso no debería ofrecer optim: %v %+v", err, play)
+		t.Errorf("/api/play without permission should not offer optim: %v %+v", err, play)
 	}
 	ck = ckAdmin
 	srv = montar(nil)
 	if c, _ := llamar("GET", u, true); c != 503 {
-		t.Errorf("sin cola: %d", c)
+		t.Errorf("without a queue: %d", c)
 	}
 }

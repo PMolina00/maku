@@ -7,7 +7,7 @@ import (
 
 func TestMetaGuardarLeerYPendientes(t *testing.T) {
 	s := abrirTemp(t)
-	if err := s.Migrar(); err != nil { // migrar dos veces no falla
+	if err := s.Migrar(); err != nil { // migrating twice does not fail
 		t.Fatal(err)
 	}
 	lib := ok(s.InsertarLibrary(Library{Kind: "movie", Root: "/r"}))
@@ -35,7 +35,7 @@ func TestMetaGuardarLeerYPendientes(t *testing.T) {
 	}
 	if got.Estado != MetaIdentificado || got.TmdbID != 7 || got.Titulo != "Be" || got.Descripcion != "desc" ||
 		got.Nota != 7.5 || got.Minutos != 99 || got.FondoPath != "/f.jpg" || !got.ImagenesListas {
-		t.Fatalf("metadatos leídos incorrectos: %+v", got)
+		t.Fatalf("wrong metadata read: %+v", got)
 	}
 	pend, err := s.TitulosPendientes(ahora)
 	if err != nil {
@@ -46,6 +46,6 @@ func TestMetaGuardarLeerYPendientes(t *testing.T) {
 		ids[p.ID] = true
 	}
 	if len(ids) != 2 || !ids[nuevo] || !ids[viejo] || ids[sinclas] {
-		t.Fatalf("pendientes = %v, quería {nuevo, viejo}", ids)
+		t.Fatalf("pending = %v, want {nuevo, viejo}", ids)
 	}
 }

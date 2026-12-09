@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// conexDoble implementa Agregador con Version y URLBase.
+// conexDoble implements Agregador with Version and URLBase.
 type conexDoble struct {
 	version string
 	err     error
@@ -21,7 +21,7 @@ func (d conexDoble) Comprobar(context.Context) error {
 func (d conexDoble) Version(context.Context) (string, error) { return d.version, d.err }
 func (conexDoble) URLBase() string                           { return "http://host:1" }
 
-// Con Version y URLBase se usan ambos, y Comprobar no se llama; si Version falla, queda en error.
+// Version and URLBase are both used and Comprobar is not called; if Version fails, the result is an error.
 func TestConexionesUsaVersion(t *testing.T) {
 	casos := []struct {
 		nombre string
@@ -31,7 +31,7 @@ func TestConexionesUsaVersion(t *testing.T) {
 		errMsj string
 	}{
 		{"ok", conexDoble{version: "1.2"}, "conectado", "1.2", ""},
-		{"fallo", conexDoble{err: errors.New("roto")}, "error", "", motivoEnvio("Radarr", errors.New("roto"))},
+		{"fallo", conexDoble{err: errors.New("broken")}, "error", "", motivoEnvio("Radarr", errors.New("broken"))},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -40,10 +40,10 @@ func TestConexionesUsaVersion(t *testing.T) {
 			got := Nuevo(nil, nil, c.d, nil).Conexiones(context.Background())[0]
 			want := Conexion{"Radarr", "http://host:1", c.estado, c.ver, c.errMsj}
 			if got != want {
-				t.Errorf("got %+v, quería %+v", got, want)
+				t.Errorf("got %+v, want %+v", got, want)
 			}
 			if llamado {
-				t.Error("no debía llamarse a Comprobar")
+				t.Error("Comprobar must not be called")
 			}
 		})
 	}

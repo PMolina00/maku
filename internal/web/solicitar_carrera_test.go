@@ -17,7 +17,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// almacenCiego no ve nunca la solicitud activa: reproduce la petición que pierde la carrera.
+// almacenCiego never sees the active request: it reproduces the request that loses the race.
 type almacenCiego struct{ *store.Store }
 
 func (almacenCiego) SolicitudActiva(string, int64) (store.Solicitud, bool, error) {
@@ -34,7 +34,7 @@ func (catalogoCarrera) IDsExternos(context.Context, string, int64) (string, int6
 	return "", 0, nil
 }
 
-// Perder la carrera entre la comprobación y el alta responde 409, no 500, y deja una sola solicitud.
+// Losing the race between the check and the insert answers 409, not 500, and leaves a single request.
 func TestSolicitarPerderCarrera409(t *testing.T) {
 	st, err := store.Abrir(t.TempDir() + "/carrera.db")
 	if err != nil {
@@ -57,7 +57,7 @@ func TestSolicitarPerderCarrera409(t *testing.T) {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	ck := r.Cookies()[0]
 
@@ -76,13 +76,13 @@ func TestSolicitarPerderCarrera409(t *testing.T) {
 	}
 
 	if estado, loc, _ := pedir(); estado != http.StatusSeeOther || loc != "/solicitudes" {
-		t.Fatalf("primera: %d a %q, quería 303 a /solicitudes", estado, loc)
+		t.Fatalf("first: %d to %q, want 303 to /solicitudes", estado, loc)
 	}
 	estado, _, cuerpo := pedir()
-	if estado != http.StatusConflict || !strings.Contains(cuerpo, "Ese título ya tiene una solicitud activa.") {
-		t.Fatalf("segunda: %d %q, quería 409 con el aviso", estado, cuerpo)
+	if estado != http.StatusConflict || !strings.Contains(cuerpo, "That title already has an active request.") {
+		t.Fatalf("second: %d %q, want 409 with the notice", estado, cuerpo)
 	}
 	if sols, err := st.SolicitudesPorEstado("pendiente"); err != nil || len(sols) != 1 {
-		t.Fatalf("solicitudes = %d (%v), quería 1", len(sols), err)
+		t.Fatalf("requests = %d (%v), want 1", len(sols), err)
 	}
 }

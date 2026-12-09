@@ -1,6 +1,5 @@
-// Package naming extrae metadatos estructurados (tipo película/episodio,
-// título, año, temporada, episodio, subtítulos) a partir de nombres de archivo
-// y rutas relativas multimedia.
+// Package naming extracts structured metadata (movie/episode type, title,
+// year, season, episode, subtitles) from media file names and relative paths.
 package naming
 
 import (
@@ -13,14 +12,14 @@ import (
 	"unicode"
 )
 
-// Errores base para rutas no válidas o no reconocidas.
+// Base errors for invalid or unrecognised paths.
 var (
-	ErrRutaVacia    = errors.New("ruta vacía")
-	ErrSinNombre    = errors.New("ruta sin nombre de archivo")
-	ErrNoReconocido = errors.New("patrón de nombre no reconocido")
+	ErrRutaVacia    = errors.New("empty path")
+	ErrSinNombre    = errors.New("path without a file name")
+	ErrNoReconocido = errors.New("unrecognised name pattern")
 )
 
-// Tipo indica si el medio es una película o un episodio.
+// Tipo says whether the media is a movie or an episode.
 type Tipo string
 
 const (
@@ -29,57 +28,52 @@ const (
 	TipoEpisodio    Tipo = "episodio"
 )
 
-// Resultado contiene los metadatos reconocidos de la ruta.
+// Resultado holds the metadata recognised from the path.
 type Resultado struct {
-	Tipo        Tipo   // "pelicula" o "episodio"
-	Titulo      string // Título normalizado de la obra o serie
-	Año         int    // Año de estreno o producción (0 si no aplica o no se detecta)
-	Temporada   int    // Número de temporada (0 para especiales S00)
-	Episodio    int    // Número de episodio inicial
-	EpisodioFin int    // Número de episodio final en episodios dobles/múltiples (0 si simple)
-	Idioma      string // Código de idioma de subtítulo externo (ej. "es", "spa")
-	Forced      bool   // Indica si el subtítulo externo es forzado
+	Tipo        Tipo   // "pelicula" or "episodio"
+	Titulo      string // Normalised title of the work or series
+	Año         int    // Release or production year (0 if not applicable or not detected)
+	Temporada   int    // Season number (0 for S00 specials)
+	Episodio    int    // First episode number
+	EpisodioFin int    // Last episode number for double/multi episodes (0 if single)
+	Idioma      string // Language code of an external subtitle (e.g. "es", "spa")
+	Forced      bool   // Whether the external subtitle is forced
 }
 
-// Anio devuelve el año para compatibilidad con código que use identificadores ASCII.
-func (r Resultado) Anio() int {
-	return r.Año
-}
-
-// Expresiones regulares para marcadores de episodio.
-// reSxxEyy detecta SxxEyy, sxxeyy, S00Exx, SxxEyyEzz, SxxEyy-Ezz, SxxEyy-zz, SxxEyy-SxxEzz.
+// Regular expressions for episode markers.
+// reSxxEyy matches SxxEyy, sxxeyy, S00Exx, SxxEyyEzz, SxxEyy-Ezz, SxxEyy-zz, SxxEyy-SxxEzz.
 var reSxxEyy = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])S(\d{1,2})E(\d{1,3})(?:(?:E|-S\d{1,2}[Ee]|-[Ee]|-)(\d{1,3}))?(?:$|[\s._\-\]\)])`)
 
-// reNxMM detecta 1x02, 01x02, 1x01-02, 1x01x02, 1x01-1x02.
+// reNxMM matches 1x02, 01x02, 1x01-02, 1x01x02, 1x01-1x02.
 var reNxMM = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(\d{1,2})[xX](\d{2,3})(?:(?:-\d{1,2}[xX]|-[xX]|[xX]|-)(\d{2,3}))?(?:$|[\s._\-\]\)])`)
 
-// reAnime detecta el formato anime '[Grupo] Título - NN (res) [hash]'.
-// Descarta grupo, resolución y hash, y deja la temporada en cero si no viene.
+// reAnime matches the anime format '[Group] Title - NN (res) [hash]'.
+// Group, resolution and hash are discarded; the season stays zero if absent.
 var reAnime = regexp.MustCompile(`^\[([^\]]+)\]\s*(.+?)\s*-\s*(\d{1,4})(?:[vV]\d+)?(?:(?:-(\d{1,4}))|(?:[eE](\d{1,4})))?(?:\s*[\(\[].*|\s+.*)?$`)
 
-// reAnimeSinGrupo detecta anime sin grupo con resolución o hash al final: 'Título - NN (1080p) [hash]'.
+// reAnimeSinGrupo matches anime without a group and with a trailing resolution or hash: 'Title - NN (1080p) [hash]'.
 var reAnimeSinGrupo = regexp.MustCompile(`^(.+?)\s*-\s*(\d{1,4})(?:[vV]\d+)?(?:(?:-(\d{1,4}))|(?:[eE](\d{1,4})))?\s*(?:\((?:1080p|720p|480p|2160p|[^\)]+)\))(?:\s*\[[0-9a-fA-F]{8}\])?$`)
 
-// reGrupoInicial detecta un prefijo de grupo entre corchetes al inicio: '[Grupo] '.
+// reGrupoInicial matches a leading bracketed group prefix: '[Group] '.
 var reGrupoInicial = regexp.MustCompile(`^\[[^\]]+\]\s*`)
 
-// reEpisodioPrefijo detecta prefijos tipo E01, Ep02, Episode 03, Episodio 04 en carpetas de temporada.
+// reEpisodioPrefijo matches prefixes such as E01, Ep02, Episode 03, Episodio 04 in season folders.
 var reEpisodioPrefijo = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(?:e|ep|episode|episodio|cap|capitulo)\s*(\d{1,3})(?:(?:e|-)(\d{1,3}))?(?:$|[\s._\-\]\)])`)
 
-// reTituloGuionNumero detecta episodios tipo 'Título - 01', '01 - Nombre', '01-02' o '01' en carpetas de temporada.
+// reTituloGuionNumero matches episodes like 'Title - 01', '01 - Name', '01-02' or '01' in season folders.
 var reTituloGuionNumero = regexp.MustCompile(`^(?:(.+?)\s*-\s*)?(\d{1,3})(?:-(\d{1,3}))?(?:\s*-\s*.*|\s+.*)?$`)
 
-// reAñoParentesis busca un año de 4 dígitos entre paréntesis: (1999) o (2024).
+// reAñoParentesis finds a 4-digit year in parentheses: (1999) or (2024).
 var reAñoParentesis = regexp.MustCompile(`\((\d{4})\)`)
 
-// reAñoSeparado busca un año de 4 dígitos delimitado por puntos, guiones bajos o espacios.
-// El delimitador final se comprueba a mano para no consumirlo y poder hallar años consecutivos.
+// reAñoSeparado finds a 4-digit year delimited by dots, underscores or spaces.
+// The trailing delimiter is checked by hand so it is not consumed and consecutive years can be found.
 var reAñoSeparado = regexp.MustCompile(`(?:^|[\s._\-\[(])(19\d\d|20\d\d)`)
 
-// reEtiquetaTecnica detecta etiquetas técnicas de nombres de release (resolución, fuente, códec).
+// reEtiquetaTecnica matches technical release-name tags (resolution, source, codec).
 var reEtiquetaTecnica = regexp.MustCompile(`(?i)(?:^|[\s._\-\[(])(?:2160p|1080p|720p|480p|bluray|brrip|bdrip|web-?dl|webrip|hdtv|dvdrip|x264|x265|h264|h265|hevc|xvid)(?:$|[\s._\-\]\)])`)
 
-// idiomasISO639_1 normaliza códigos de idioma de 3 letras habituales a ISO 639-1.
+// idiomasISO639_1 maps common 3-letter language codes to ISO 639-1.
 var idiomasISO639_1 = map[string]string{
 	"spa": "es",
 	"eng": "en",
@@ -97,20 +91,19 @@ var idiomasISO639_1 = map[string]string{
 	"cat": "ca",
 }
 
-// añoValido indica si un año está entre 1900 y el año actual + 1.
+// añoValido reports whether a year is between 1900 and the current year + 1.
 func añoValido(año int) bool {
 	return año >= 1900 && año <= time.Now().Year()+1
 }
 
-// Expresiones para detectar carpetas de temporada.
+// Expressions that detect season folders.
 var (
 	reCarpetaTemporadaNum = regexp.MustCompile(`(?i)^(?:season|temporada)\s*(\d+)$`)
 	reCarpetaTemporadaS   = regexp.MustCompile(`(?i)^s(\d+)$`)
 	reCarpetaEspeciales   = regexp.MustCompile(`(?i)^(?:specials|especiales)$`)
-	reCarpetaTemporada    = regexp.MustCompile(`(?i)^(?:season|temporada|s)\s*\d+$|^specials$|^especiales$`)
 )
 
-// extensionesSubtitulos extensiones típicas de subtítulos externos.
+// extensionesSubtitulos lists typical external subtitle extensions.
 var extensionesSubtitulos = map[string]bool{
 	".srt": true,
 	".ass": true,
@@ -118,7 +111,7 @@ var extensionesSubtitulos = map[string]bool{
 	".sub": true,
 }
 
-// extensionesVideo extensiones típicas de contenedores multimedia.
+// extensionesVideo lists typical media container extensions.
 var extensionesVideo = map[string]bool{
 	".mkv":  true,
 	".mp4":  true,
@@ -131,15 +124,15 @@ var extensionesVideo = map[string]bool{
 	".ts":   true,
 }
 
-// Parse analiza una ruta de archivo multimedia y devuelve sus metadatos estructurados.
-// Es una función pura: no accede al disco, a la red ni al entorno.
+// Parse analyses a media file path and returns its structured metadata.
+// It is a pure function: it does not touch the disk, network or environment.
 func Parse(ruta string) (Resultado, error) {
 	limpia := strings.TrimSpace(ruta)
 	if limpia == "" {
 		return Resultado{}, ErrRutaVacia
 	}
 
-	// Normalizar ruta: convertir barras y quitar barras iniciales (CA-20).
+	// Normalise the path: convert slashes and strip leading ones.
 	rutaSlash := filepath.ToSlash(limpia)
 	if strings.HasSuffix(rutaSlash, "/") {
 		return Resultado{}, ErrSinNombre
@@ -155,7 +148,7 @@ func Parse(ruta string) (Resultado, error) {
 		return Resultado{}, ErrSinNombre
 	}
 
-	// Extraer extensión.
+	// Extract the extension.
 	ext := strings.ToLower(filepath.Ext(nombreArchivo))
 	base := nombreArchivo
 	if ext != "" {
@@ -165,19 +158,19 @@ func Parse(ruta string) (Resultado, error) {
 	var idioma string
 	var forced bool
 
-	// Detectar subtítulos externos si la extensión es de subtítulo.
+	// Detect external subtitles when the extension is a subtitle one.
 	if extensionesSubtitulos[ext] {
 		base, idioma, forced = extraerMetadatosSubtitulo(base)
 	}
 
-	// 1. Formato anime: [Grupo] Título - NN (res) [hash].
+	// 1. Anime format: [Group] Title - NN (res) [hash].
 	if res, ok := intentarAnime(rutaSinBarra, base); ok {
 		res.Idioma = idioma
 		res.Forced = forced
 		return res, nil
 	}
 
-	// 2. Intentar detectar marcador SxxEyy.
+	// 2. Try the SxxEyy marker.
 	if loc := reSxxEyy.FindStringSubmatchIndex(base); loc != nil {
 		res, err := construirEpisodio(rutaSinBarra, base, loc)
 		if err == nil {
@@ -187,7 +180,7 @@ func Parse(ruta string) (Resultado, error) {
 		}
 	}
 
-	// 3. Intentar detectar marcador NxMM.
+	// 3. Try the NxMM marker.
 	if loc := reNxMM.FindStringSubmatchIndex(base); loc != nil {
 		res, err := construirEpisodio(rutaSinBarra, base, loc)
 		if err == nil {
@@ -197,14 +190,14 @@ func Parse(ruta string) (Resultado, error) {
 		}
 	}
 
-	// 4. Episodios en carpetas de temporada 'Serie/Season N/' o 'Serie/Temporada N/'.
+	// 4. Episodes in season folders 'Series/Season N/' or 'Series/Temporada N/'.
 	if res, ok := intentarEpisodioCarpetaTemporada(rutaSinBarra, base); ok {
 		res.Idioma = idioma
 		res.Forced = forced
 		return res, nil
 	}
 
-	// 5. Si no es episodio, intentar reconocer como película.
+	// 5. If not an episode, try to recognise it as a movie.
 	if res, ok := intentarPelicula(rutaSinBarra, base, ext); ok {
 		res.Idioma = idioma
 		res.Forced = forced
@@ -214,7 +207,7 @@ func Parse(ruta string) (Resultado, error) {
 	return Resultado{}, ErrNoReconocido
 }
 
-// extraerMetadatosSubtitulo separa sufijos como ".es", ".spa", ".forced" del nombre base.
+// extraerMetadatosSubtitulo splits suffixes such as ".es", ".spa", ".forced" off the base name.
 func extraerMetadatosSubtitulo(base string) (string, string, bool) {
 	var forced bool
 	var idioma string
@@ -244,7 +237,7 @@ func extraerMetadatosSubtitulo(base string) (string, string, bool) {
 	return base, idioma, forced
 }
 
-// esCodigoIdioma comprueba si una cadena parece un código de idioma (2 o 3 letras).
+// esCodigoIdioma reports whether a string looks like a language code (2 or 3 letters).
 func esCodigoIdioma(s string) bool {
 	if len(s) < 2 || len(s) > 3 {
 		return false
@@ -257,9 +250,9 @@ func esCodigoIdioma(s string) bool {
 	return true
 }
 
-// extraerInfoCarpetas extrae información de la jerarquía de carpetas de la ruta:
-// título de la serie, temporada (si está en carpeta Season N / Temporada N),
-// si se detectó carpeta de temporada, y el año si viene en el nombre de la carpeta de la serie.
+// extraerInfoCarpetas extracts information from the path's folder hierarchy:
+// series title, season (from a Season N / Temporada N folder), whether a
+// season folder was found, and the year if present in the series folder name.
 func extraerInfoCarpetas(ruta string) (carpetaTitulo string, carpetaTemporada int, tieneTemporada bool, año int) {
 	dir := filepath.Dir(ruta)
 	if dir == "." || dir == "/" || dir == "" {
@@ -295,13 +288,13 @@ func extraerInfoCarpetas(ruta string) (carpetaTitulo string, carpetaTemporada in
 	return carpetaTitulo, carpetaTemporada, tieneTemporada, año
 }
 
-// buscarTituloEnCarpetas busca el título en la estructura de directorios si el archivo no lo tiene.
+// buscarTituloEnCarpetas looks for the title in the directory structure when the file name has none.
 func buscarTituloEnCarpetas(ruta string) (string, int) {
 	titulo, _, _, año := extraerInfoCarpetas(ruta)
 	return titulo, año
 }
 
-// intentarAnime analiza nombres de archivo con formato anime tipo '[Grupo] Título - NN (res) [hash]'.
+// intentarAnime parses anime-style file names like '[Group] Title - NN (res) [hash]'.
 func intentarAnime(ruta, base string) (Resultado, bool) {
 	var tituloRaw string
 	var strEp string
@@ -364,14 +357,14 @@ func intentarAnime(ruta, base string) (Resultado, bool) {
 	}, true
 }
 
-// intentarEpisodioCarpetaTemporada analiza episodios en carpetas 'Season N' o 'Temporada N'.
+// intentarEpisodioCarpetaTemporada parses episodes inside 'Season N' or 'Temporada N' folders.
 func intentarEpisodioCarpetaTemporada(ruta, base string) (Resultado, bool) {
 	carpetaTitulo, carpetaTemporada, tieneTemporada, añoCarpeta := extraerInfoCarpetas(ruta)
 	if !tieneTemporada {
 		return Resultado{}, false
 	}
 
-	// Caso A: marcador con prefijo E, Ep, Episode, Episodio
+	// Case A: marker with an E, Ep, Episode or Episodio prefix
 	if loc := reEpisodioPrefijo.FindStringSubmatchIndex(base); loc != nil {
 		strEp := base[loc[2]:loc[3]]
 		episodio, err := strconv.Atoi(strEp)
@@ -413,7 +406,7 @@ func intentarEpisodioCarpetaTemporada(ruta, base string) (Resultado, bool) {
 		}, true
 	}
 
-	// Caso B: formato 'Título - 01', '01 - Nombre', '01-02' o '01'
+	// Case B: 'Title - 01', '01 - Name', '01-02' or '01'
 	if m := reTituloGuionNumero.FindStringSubmatch(base); m != nil {
 		strEp := m[2]
 		episodio, err := strconv.Atoi(strEp)
@@ -458,7 +451,7 @@ func intentarEpisodioCarpetaTemporada(ruta, base string) (Resultado, bool) {
 	return Resultado{}, false
 }
 
-// construirEpisodio construye el Resultado a partir de los índices de coincidencia de la regex.
+// construirEpisodio builds the Resultado from the regex match indices.
 func construirEpisodio(rutaCompleta, base string, loc []int) (Resultado, error) {
 	strTemporada := base[loc[2]:loc[3]]
 	temporada, err := strconv.Atoi(strTemporada)
@@ -507,11 +500,11 @@ func construirEpisodio(rutaCompleta, base string, loc []int) (Resultado, error) 
 	}, nil
 }
 
-// extraerTituloYAño separa el título del año si este está presente.
+// extraerTituloYAño splits the title from the year when one is present.
 func extraerTituloYAño(s string) (string, int) {
 	s = strings.Trim(s, " -_.")
 
-	// 1. Año en paréntesis: (1999) o (2024).
+	// 1. Year in parentheses: (1999) or (2024).
 	if loc := reAñoParentesis.FindStringSubmatchIndex(s); loc != nil {
 		añoStr := s[loc[2]:loc[3]]
 		if año, err := strconv.Atoi(añoStr); err == nil && añoValido(año) {
@@ -525,8 +518,8 @@ func extraerTituloYAño(s string) (string, int) {
 		}
 	}
 
-	// 2. Año delimitado en el texto (ej. "The.Matrix.1999.1080p").
-	// Solo si hay texto significativo antes del año para no confundir títulos como "1917" o "24".
+	// 2. Delimited year in the text (e.g. "The.Matrix.1999.1080p").
+	// Only when meaningful text precedes the year, so titles like "1917" or "24" are not misread.
 	for _, loc := range reAñoSeparado.FindAllStringSubmatchIndex(s, -1) {
 		fin := loc[3]
 		if fin < len(s) && !strings.ContainsRune(" ._-])", rune(s[fin])) {
@@ -544,11 +537,11 @@ func extraerTituloYAño(s string) (string, int) {
 	return normalizarTitulo(s), 0
 }
 
-// intentarPelicula detecta si la ruta corresponde a una película.
+// intentarPelicula detects whether the path is a movie.
 func intentarPelicula(rutaCompleta, base, ext string) (Resultado, bool) {
 	esMedio := extensionesVideo[ext] || extensionesSubtitulos[ext]
 
-	// Descartar etiquetas técnicas de release (resolución, fuente, códec, grupo).
+	// Drop technical release tags (resolution, source, codec, group).
 	if loc := reEtiquetaTecnica.FindStringIndex(base); loc != nil && strings.Trim(base[:loc[0]], " -_.") != "" {
 		base = base[:loc[0]]
 	}
@@ -587,8 +580,8 @@ func intentarPelicula(rutaCompleta, base, ext string) (Resultado, bool) {
 	return Resultado{}, false
 }
 
-// normalizarTitulo reemplaza puntos y guiones bajos por espacios,
-// colapsa espacios múltiples y recorta extremos.
+// normalizarTitulo replaces dots and underscores with spaces,
+// collapses repeated spaces and trims the ends.
 func normalizarTitulo(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))

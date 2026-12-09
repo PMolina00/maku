@@ -1,4 +1,4 @@
-// Comando maku: servidor de biblioteca multimedia.
+// Command maku is a self-hosted media library server.
 package main
 
 import (
@@ -29,7 +29,7 @@ import (
 	"github.com/PMolina00/maku/internal/web"
 )
 
-// topeApagado es el tiempo máximo que se espera a las peticiones en curso.
+// topeApagado is the longest shutdown waits for in-flight requests.
 const topeApagado = 10 * time.Second
 
 func main() {
@@ -39,7 +39,7 @@ func main() {
 	}
 }
 
-// run arranca el servidor y bloquea hasta SIGINT/SIGTERM o hasta que ctx termine.
+// run starts the server and blocks until SIGINT/SIGTERM or until ctx ends.
 func run(ctx context.Context, args []string) error {
 	if len(args) > 0 && args[0] == "passwd" {
 		return passwd(args[1:], os.Stdin, os.Stderr)
@@ -50,19 +50,19 @@ func run(ctx context.Context, args []string) error {
 	return ejecutar(ctx, args, nil)
 }
 
-// cargarConfig interpreta los flags y carga la configuración. --escuchar
-// prevalece sobre el archivo y sobre MAKU_ESCUCHAR.
+// cargarConfig parses the flags and loads the configuration. --escuchar
+// takes precedence over the file and over MAKU_ESCUCHAR.
 func cargarConfig(args []string) (*config.Config, error) {
 	fs := flag.NewFlagSet("maku", flag.ContinueOnError)
-	ruta := fs.String("config", "", "ruta del archivo de configuración YAML")
-	escuchar := fs.String("escuchar", "", "direcciones de escucha separadas por comas")
+	ruta := fs.String("config", "", "path to the YAML configuration file")
+	escuchar := fs.String("escuchar", "", "comma-separated listen addresses")
 	if err := fs.Parse(args); err != nil {
-		return nil, fmt.Errorf("interpretando los argumentos: %w", err)
+		return nil, fmt.Errorf("parsing arguments: %w", err)
 	}
 
 	cfg, err := config.Cargar(*ruta)
 	if err != nil {
-		return nil, fmt.Errorf("cargando la configuración: %w", err)
+		return nil, fmt.Errorf("loading configuration: %w", err)
 	}
 
 	if *escuchar != "" {
@@ -79,8 +79,8 @@ func cargarConfig(args []string) (*config.Config, error) {
 	return cfg, nil
 }
 
-// ejecutar es run con un gancho opcional que recibe las direcciones reales
-// una vez abiertos los listeners y registradas las señales.
+// ejecutar is run with an optional hook that receives the actual addresses
+// once the listeners are open and the signals registered.
 func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error {
 	cfg, err := cargarConfig(args)
 	if err != nil {
@@ -94,15 +94,15 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 	defer stop()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	// Los paquetes sin logger propio (p. ej. errorPagina en web) usan el predeterminado.
+	// Packages without their own logger (e.g. errorPagina in web) use the default one.
 	slog.SetDefault(logger)
 
 	if err := os.MkdirAll(cfg.DirDatos, 0o750); err != nil {
-		return fmt.Errorf("creando el directorio de datos %q: %w", cfg.DirDatos, err)
+		return fmt.Errorf("creating data directory %q: %w", cfg.DirDatos, err)
 	}
 	st, err := store.Abrir(filepath.Join(cfg.DirDatos, "maku.db"))
 	if err != nil {
-		return fmt.Errorf("abriendo la base de datos: %w", err)
+		return fmt.Errorf("opening database: %w", err)
 	}
 	defer st.Cerrar()
 
@@ -117,10 +117,10 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 		l, err := lc.Listen(ctx, "tcp", dir)
 		if err != nil {
 			cerrar()
-			return fmt.Errorf("escuchando en %q: %w", dir, err)
+			return fmt.Errorf("listening on %q: %w", dir, err)
 		}
 		listeners = append(listeners, l)
-		logger.Info("escuchando", "direccion", l.Addr().String())
+		logger.Info("listening", "direccion", l.Addr().String())
 	}
 
 	if listo != nil {
@@ -134,35 +134,35 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 	clave, err := auth.CargarOCrearClave(cfg.DirDatos)
 	if err != nil {
 		cerrar()
-		return fmt.Errorf("cargando la clave HMAC: %w", err)
+		return fmt.Errorf("loading HMAC key: %w", err)
 	}
-	// La cuenta admin se siembra antes de arrancar el escaneo o cualquier otra goroutine que
-	// escriba en la base: así el primer arranque tras actualizar no compite por el bloqueo.
+	// The admin account is seeded before the scan or any other goroutine that writes to
+	// the database starts, so the first start after an upgrade does not contend for the lock.
 	autenticacion := auth.Nuevo(cfg.PasswordHash, st)
 	if err := autenticacion.Sembrar(); err != nil {
-		logger.Error("sembrando la cuenta admin", "error", err)
+		logger.Error("seeding admin account", "error", err)
 		cerrar()
-		return fmt.Errorf("sembrando la cuenta admin: %w", err)
+		return fmt.Errorf("seeding admin account: %w", err)
 	}
 	if aviso, err := avisoSinAcceso(st); err != nil {
-		logger.Error("comprobando las cuentas", "error", err)
+		logger.Error("checking accounts", "error", err)
 	} else if aviso != "" {
 		logger.Warn(aviso)
 	}
 	esc := scan.NuevoServicio(st, cfg.Raices, cfg.FFprobe, logger)
 	cola := optim.Nueva(optim.Opciones{Ejecutor: ffrun.New(ffrun.DefaultConfig()), FFmpeg: cfg.FFmpeg, FFprobe: cfg.FFprobe, Dir: filepath.Join(cfg.DirCache, "optim"), Tope: cfg.OptimizarMax, Logger: logger})
 	if cfg.OptimizarAuto {
-		// Necesita los streams: se encola al terminar la fase rápida de preparación.
+		// Needs the streams: queued when the quick preparation phase finishes.
 		esc.TrasPreparar(func(ctx context.Context) {
 			if err := scan.EncolarOptimizables(ctx, st, cola); err != nil {
-				logger.Error("encolar vídeos optimizables", "error", err)
+				logger.Error("queueing optimizable videos", "error", err)
 			}
 		})
 	}
 	dirImg := filepath.Join(cfg.DirDatos, "img")
 	var tmdb *meta.Cliente
 	if cfg.TMDBClave != "" {
-		// Solo necesita los títulos: corre justo tras recorrer el árbol, en paralelo con la preparación.
+		// Only needs the titles: runs right after the tree walk, in parallel with preparation.
 		tmdb = meta.Nuevo(cfg.TMDBClave, cfg.TMDBIdioma)
 	}
 	solicitudes := construirSolicitudes(cfg, st, tmdb, logger)
@@ -174,22 +174,22 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 	esc.ConSubs(opsSubs)
 	ctxEsc, cancelarEsc := context.WithCancel(ctx)
 	esc.Iniciar(ctxEsc)
-	// Primero se cancela y espera al escaneo; el store se cierra después (defer anterior).
+	// The scan is cancelled and awaited first; the store closes afterwards (earlier defer).
 	defer func() { cancelarEsc(); esc.Esperar() }()
 	esc.Pedir()
 	if cfg.ScanIntervalo > 0 {
 		go repetirEscaneo(ctxEsc, cfg.ScanIntervalo, esc.Pedir)
 	}
-	// La cola de optimización se detiene con ctxEsc.
+	// The optimization queue stops with ctxEsc.
 	cola.Iniciar(ctxEsc)
 
 	gestor, err := session.NuevoGestor(st, ffrun.New(ffrun.DefaultConfig()), cfg.FFmpeg, cfg.FFprobe, filepath.Join(cfg.DirCache, "seg"), session.Opciones{TopeCache: cfg.CacheSegmentosMax, Optim: cola})
 	if err != nil {
-		// Sin gestor la reproducción HLS responde 503, pero el resto del servidor sigue.
-		logger.Error("sin gestor de sesiones: la reproducción HLS no estará disponible", "error", err)
+		// Without a manager HLS playback answers 503, but the rest of the server keeps running.
+		logger.Error("no session manager: HLS playback will be unavailable", "error", err)
 		gestor = nil
 	} else {
-		// Se cierra (mata ffmpeg) antes que el store, que se cierra en el defer anterior.
+		// Closed (kills ffmpeg) before the store, which closes in the earlier defer.
 		defer gestor.Cerrar()
 		go repetirEscaneo(ctxEsc, 15*time.Second, gestor.Limpiar)
 	}
@@ -199,27 +199,27 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 	return servir(ctx, h, listeners, logger)
 }
 
-// avisoSinAcceso devuelve el aviso de arranque si nadie puede entrar porque no hay ninguna cuenta activa.
-// auth.password_hash solo sirve para sembrar la cuenta admin cuando la base no tiene cuentas (se llama
-// después de Sembrar), así que estar vacío no es motivo de aviso si ya hay cuentas.
+// avisoSinAcceso returns the startup warning if nobody can log in because there is no active account.
+// auth.password_hash only seeds the admin account when the database has no accounts (this runs
+// after Sembrar), so an empty value is no reason to warn when accounts already exist.
 func avisoSinAcceso(st *store.Store) (string, error) {
 	cuentas, err := st.ListarCuentas()
 	if err != nil {
-		return "", fmt.Errorf("listando las cuentas: %w", err)
+		return "", fmt.Errorf("listing accounts: %w", err)
 	}
 	for _, c := range cuentas {
 		if c.Activa {
 			return "", nil
 		}
 	}
-	return "no hay ninguna cuenta activa: se rechazarán todos los inicios de sesión (creá una con «maku cuenta crear <usuario> --admin»)", nil
+	return "there is no active account: all logins will be rejected (create one with \"maku cuenta crear <username> --admin\")", nil
 }
 
-// construirSolicitudes crea el servicio de solicitudes. Sin cliente de TMDB devuelve nil
-// y avisa; Radarr y Sonarr solo se construyen con url y api_key, y no se contactan.
+// construirSolicitudes creates the requests service. Without a TMDB client it returns nil
+// and warns; Radarr and Sonarr are only built with url and api_key, and are not contacted.
 func construirSolicitudes(cfg *config.Config, st *store.Store, tmdb *meta.Cliente, logger *slog.Logger) *solicitud.Servicio {
 	if tmdb == nil {
-		logger.Warn("las solicitudes están desactivadas: falta configurar TMDB")
+		logger.Warn("requests are disabled: TMDB is not configured")
 		return nil
 	}
 	var radarr, sonarr solicitud.Agregador
@@ -232,8 +232,8 @@ func construirSolicitudes(cfg *config.Config, st *store.Store, tmdb *meta.Client
 	return solicitud.Nuevo(st, tmdb, radarr, sonarr).ConLogger(logger)
 }
 
-// encadenarDisponibles ejecuta previa y después, si hay servicio de solicitudes,
-// marca como disponibles las ya llegadas; un fallo se registra y no se propaga.
+// encadenarDisponibles runs previa and then, if there is a requests service,
+// marks the ones that have already arrived as available; a failure is logged, not propagated.
 func encadenarDisponibles(previa func(context.Context), sol *solicitud.Servicio, logger *slog.Logger) func(context.Context) {
 	return func(ctx context.Context) {
 		previa(ctx)
@@ -241,13 +241,13 @@ func encadenarDisponibles(previa func(context.Context), sol *solicitud.Servicio,
 			return
 		}
 		if _, err := sol.MarcarDisponibles(ctx); err != nil {
-			logger.Error("marcar solicitudes disponibles", "error", err)
+			logger.Error("marking requests as available", "error", err)
 		}
 	}
 }
 
-// servir sirve h en todos los listeners a la vez, un http.Server por listener,
-// y al cancelarse ctx apaga ordenadamente con un tope de topeApagado.
+// servir serves h on all listeners at once, one http.Server per listener,
+// and when ctx is cancelled shuts down gracefully with a topeApagado timeout.
 func servir(ctx context.Context, h http.Handler, listeners []net.Listener, logger *slog.Logger) error {
 	servidores := make([]*http.Server, len(listeners))
 	errc := make(chan error, len(listeners))
@@ -261,11 +261,11 @@ func servir(ctx context.Context, h http.Handler, listeners []net.Listener, logge
 	recibidos := 0
 	select {
 	case <-ctx.Done():
-		logger.Info("apagando el servidor")
+		logger.Info("shutting down server")
 	case err := <-errc:
 		recibidos++
 		if !errors.Is(err, http.ErrServerClosed) {
-			resultado = fmt.Errorf("sirviendo HTTP: %w", err)
+			resultado = fmt.Errorf("serving HTTP: %w", err)
 		}
 	}
 
@@ -273,7 +273,7 @@ func servir(ctx context.Context, h http.Handler, listeners []net.Listener, logge
 	defer cancelar()
 	for _, srv := range servidores {
 		if err := srv.Shutdown(ctxApagado); err != nil && resultado == nil {
-			resultado = fmt.Errorf("apagando el servidor: %w", err)
+			resultado = fmt.Errorf("shutting down server: %w", err)
 		}
 	}
 	for ; recibidos < len(listeners); recibidos++ {
@@ -282,7 +282,7 @@ func servir(ctx context.Context, h http.Handler, listeners []net.Listener, logge
 	return resultado
 }
 
-// repetirEscaneo llama a pedir cada intervalo hasta que ctx termine.
+// repetirEscaneo calls pedir every intervalo until ctx ends.
 func repetirEscaneo(ctx context.Context, intervalo time.Duration, pedir func()) {
 	t := time.NewTicker(intervalo)
 	defer t.Stop()

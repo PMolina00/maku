@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	consultaMax   = 100 // caracteres máximos de q
+	consultaMax   = 100 // maximum characters of q
 	sugerenciaMax = 8   // filas del panel flotante de la barra
 )
 
@@ -23,10 +23,10 @@ var sinAcentos = strings.NewReplacer("á", "a", "à", "a", "â", "a", "ä", "a",
 	"í", "i", "ì", "i", "î", "i", "ï", "i", "ó", "o", "ò", "o", "ô", "o", "ö", "o", "ú", "u", "ù", "u", "û", "u", "ü", "u",
 	"ñ", "n", "ç", "c")
 
-// normaliza pasa a minúsculas y quita los acentos del español, para buscar sin distinguirlos.
+// normaliza lowercases and strips Spanish accents so searches ignore them.
 func normaliza(s string) string { return sinAcentos.Replace(strings.ToLower(s)) }
 
-// recortar quita espacios y limita a n caracteres.
+// recortar trims spaces and limits to n characters.
 func recortar(s string, n int) string {
 	s = strings.TrimSpace(s)
 	if r := []rune(s); len(r) > n {
@@ -39,8 +39,8 @@ func palabras(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
 }
 
-// rangoBusqueda puntúa un título contra la consulta ya normalizada: 0 si algún nombre empieza por ella,
-// 1 si cada palabra de la consulta empieza una palabra de algún nombre, 2 si solo la contiene; -1 si no coincide.
+// rangoBusqueda scores a title against the normalized query: 0 if any name starts with it,
+// 1 if each query word starts a word of some name, 2 if it only contains it; -1 if it does not match.
 func rangoBusqueda(t store.TituloLista, nq string, qs []string) int {
 	campos := []string{normaliza(t.Nombre), normaliza(t.Base), normaliza(t.Original)}
 	todo := strings.Join(campos, "\n")
@@ -64,9 +64,9 @@ func rangoBusqueda(t store.TituloLista, nq string, qs []string) int {
 	return 1
 }
 
-// buscarTitulos filtra por texto (cada palabra debe aparecer, sin distinguir mayúsculas ni acentos, en el nombre,
-// el nombre base o el título original) y por género. Con texto ordena por relevancia y luego alfabéticamente;
-// sin texto conserva el orden recibido.
+// buscarTitulos filters by text (each word must appear, ignoring case and accents, in the name,
+// the base name or the original title) and by genre. With text it sorts by relevance, then alphabetically;
+// without text it keeps the order received.
 func buscarTitulos(todos []store.TituloLista, q, genero string) []store.TituloLista {
 	nq, ng := normaliza(strings.Join(strings.Fields(q), " ")), normaliza(genero)
 	qs := strings.Fields(nq)
@@ -104,7 +104,7 @@ func buscarTitulos(todos []store.TituloLista, q, genero string) []store.TituloLi
 	return out
 }
 
-// redirigirBusqueda manda /?q=… y /?genero=… (enlaces viejos) a /buscar con los mismos parámetros.
+// redirigirBusqueda sends /?q=… and /?genero=… (old links) to /buscar with the same parameters.
 func redirigirBusqueda(w http.ResponseWriter, r *http.Request) bool {
 	v := url.Values{}
 	for _, k := range []string{"q", "genero"} {
@@ -119,7 +119,7 @@ func redirigirBusqueda(w http.ResponseWriter, r *http.Request) bool {
 	return true
 }
 
-// registrarBuscar añade /buscar: página completa, o solo un fragmento con parcial=1 (resultados) o sugerir=1 (panel de la barra).
+// registrarBuscar adds /buscar: the full page, or just a fragment with parcial=1 (results) or sugerir=1 (bar panel).
 func registrarBuscar(mux *http.ServeMux, st *store.Store) {
 	mux.HandleFunc("GET /buscar", func(w http.ResponseWriter, r *http.Request) {
 		qs := r.URL.Query()
@@ -145,7 +145,7 @@ func registrarBuscar(mux *http.ServeMux, st *store.Store) {
 		}
 		v.Generos = slices.Sorted(maps.Keys(generos))
 		v.Titulos = buscarTitulos(todos, q, genero)
-		if v.Explorando() { // sin filtro: lo más reciente primero (a igual fecha, el orden alfabético)
+		if v.Explorando() { // no filter: newest first (alphabetical on equal date)
 			sort.SliceStable(v.Titulos, func(i, j int) bool { return v.Titulos[i].Alta > v.Titulos[j].Alta })
 		}
 		if qs.Get("parcial") == "1" {

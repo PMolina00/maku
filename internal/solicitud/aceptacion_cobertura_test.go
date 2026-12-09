@@ -15,12 +15,12 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// CA-1: el store real cumple el contrato nuevo.
+// the real store satisfies the contract.
 var _ solicitud.AlmacenTemporadas = (*store.Store)(nil)
 
 const cobSerie = int64(4242)
 
-// cobCatalogo es el doble de TMDB.
+// cobCatalogo is the TMDB double.
 type cobCatalogo struct{}
 
 func (cobCatalogo) Detalle(context.Context, string, int64) (store.Meta, error) {
@@ -30,7 +30,7 @@ func (cobCatalogo) IDsExternos(context.Context, string, int64) (string, int64, e
 	return "", 777, nil
 }
 
-// cobSonarr es el doble de Sonarr con AgregarTemporadas.
+// cobSonarr is the Sonarr double with AgregarTemporadas.
 type cobSonarr struct {
 	llamadas   int
 	temporadas []int
@@ -44,17 +44,17 @@ func (d *cobSonarr) AgregarTemporadas(_ context.Context, _ int64, t []int) error
 	return nil
 }
 
-// cobSoloAlmacen solo implementa Almacen (el interfaz nil embebido nunca se llama).
+// cobSoloAlmacen implements only Almacen (the embedded nil interface is never called).
 type cobSoloAlmacen struct{ solicitud.Almacen }
 
-// cobRepetida hace que CrearSolicitud falle con ErrSolicitudRepetida envuelto.
+// cobRepetida makes CrearSolicitud fail with a wrapped ErrSolicitudRepetida.
 type cobRepetida struct{ *store.Store }
 
 func (cobRepetida) CrearSolicitud(store.Solicitud) (int64, error) {
-	return 0, fmt.Errorf("crear: %w", store.ErrSolicitudRepetida)
+	return 0, fmt.Errorf("create: %w", store.ErrSolicitudRepetida)
 }
 
-// cobEntorno monta una base real con la serie y una cuenta por tipo.
+// cobEntorno sets up a real database with the series and one account per kind.
 type cobEntorno struct {
 	st                       *store.Store
 	sonarr                   *cobSonarr
@@ -129,9 +129,9 @@ func (e *cobEntorno) total(t *testing.T) int {
 	return len(l)
 }
 
-// CA-1: Cobertura.
+// Cobertura.
 func TestAceptacionCobertura(t *testing.T) {
-	t.Run("biblioteca gana a solicitud", func(t *testing.T) {
+	t.Run("library wins over request", func(t *testing.T) {
 		e := cobNuevo(t, 2)
 		e.solicitar(t, e.normal, "pendiente", []int{1, 2})
 		c, err := e.svc.Cobertura(cobSerie)
@@ -139,10 +139,10 @@ func TestAceptacionCobertura(t *testing.T) {
 			t.Fatal(err)
 		}
 		if c.SerieEntera || !reflect.DeepEqual(c.Temporadas, map[int]string{1: "pendiente", 2: "biblioteca"}) {
-			t.Fatalf("cobertura = %+v", c)
+			t.Fatalf("coverage = %+v", c)
 		}
 	})
-	t.Run("serie entera", func(t *testing.T) {
+	t.Run("whole series", func(t *testing.T) {
 		e := cobNuevo(t)
 		e.solicitar(t, e.normal, "enviada", nil)
 		c, err := e.svc.Cobertura(cobSerie)
@@ -150,10 +150,10 @@ func TestAceptacionCobertura(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !c.SerieEntera || c.EstadoSerie != "enviada" {
-			t.Fatalf("cobertura = %+v", c)
+			t.Fatalf("coverage = %+v", c)
 		}
 	})
-	t.Run("almacén sin AlmacenTemporadas", func(t *testing.T) {
+	t.Run("store without AlmacenTemporadas", func(t *testing.T) {
 		s := solicitud.Nuevo(cobSoloAlmacen{}, cobCatalogo{}, nil, &cobSonarr{})
 		_, err := s.Cobertura(cobSerie)
 		if err == nil || !strings.Contains(err.Error(), "AlmacenTemporadas") {
@@ -162,7 +162,7 @@ func TestAceptacionCobertura(t *testing.T) {
 	})
 }
 
-// CA-2: orden de errores y ninguna solicitud creada.
+// error order and no request created.
 func TestAceptacionPedirTemporadasOrden(t *testing.T) {
 	casos := []struct {
 		nombre     string
@@ -171,13 +171,13 @@ func TestAceptacionPedirTemporadasOrden(t *testing.T) {
 		temporadas []int
 		quiere     error
 	}{
-		{"sin permiso aunque falte Sonarr y lista vacía", true, func(e *cobEntorno) store.Cuenta { return e.sinPermiso }, []int{}, solicitud.ErrSinPermiso},
-		{"sin Sonarr aunque lista inválida", true, func(e *cobEntorno) store.Cuenta { return e.normal }, []int{-1}, solicitud.ErrSinDestino},
-		{"lista vacía", false, func(e *cobEntorno) store.Cuenta { return e.normal }, []int{}, solicitud.ErrSinTemporadas},
-		{"con negativo", false, func(e *cobEntorno) store.Cuenta { return e.normal }, []int{1, -1}, solicitud.ErrSinTemporadas},
+		{"no permission even if Sonarr is missing and list is empty", true, func(e *cobEntorno) store.Cuenta { return e.sinPermiso }, []int{}, solicitud.ErrSinPermiso},
+		{"no Sonarr even if list is invalid", true, func(e *cobEntorno) store.Cuenta { return e.normal }, []int{-1}, solicitud.ErrSinDestino},
+		{"empty list", false, func(e *cobEntorno) store.Cuenta { return e.normal }, []int{}, solicitud.ErrSinTemporadas},
+		{"with negative", false, func(e *cobEntorno) store.Cuenta { return e.normal }, []int{1, -1}, solicitud.ErrSinTemporadas},
 	}
 	for _, c := range casos {
-		t.Run("CA-2 "+c.nombre, func(t *testing.T) {
+		t.Run(c.nombre, func(t *testing.T) {
 			e := cobNuevo(t)
 			svc := e.svc
 			if c.sinSonarr {
@@ -185,16 +185,16 @@ func TestAceptacionPedirTemporadasOrden(t *testing.T) {
 			}
 			_, err := svc.PedirTemporadas(context.Background(), c.cuenta(e), cobSerie, c.temporadas)
 			if !errors.Is(err, c.quiere) {
-				t.Fatalf("error = %v, quería %v", err, c.quiere)
+				t.Fatalf("error = %v, want %v", err, c.quiere)
 			}
 			if n := e.total(t); n != 0 {
-				t.Fatalf("no debía crear solicitud, hay %d", n)
+				t.Fatalf("must not create a request, found %d", n)
 			}
 		})
 	}
 }
 
-// CA-3: temporadas ya cubiertas.
+// already covered seasons.
 func TestAceptacionPedirTemporadasCubiertas(t *testing.T) {
 	casos := []struct {
 		nombre     string
@@ -202,12 +202,12 @@ func TestAceptacionPedirTemporadasCubiertas(t *testing.T) {
 		temporadas []int
 		quiere     error
 	}{
-		{"todas en biblioteca", false, []int{2}, solicitud.ErrYaDisponible},
+		{"all in library", false, []int{2}, solicitud.ErrYaDisponible},
 		{"solicitada y biblioteca", false, []int{1, 2}, solicitud.ErrYaSolicitada},
 		{"serie entera solicitada", true, []int{5}, solicitud.ErrYaSolicitada},
 	}
 	for _, c := range casos {
-		t.Run("CA-3 "+c.nombre, func(t *testing.T) {
+		t.Run(c.nombre, func(t *testing.T) {
 			e := cobNuevo(t, 2)
 			if c.entera {
 				e.solicitar(t, e.normal, "pendiente", nil)
@@ -217,16 +217,16 @@ func TestAceptacionPedirTemporadasCubiertas(t *testing.T) {
 			antes := e.total(t)
 			_, err := e.svc.PedirTemporadas(context.Background(), e.normal, cobSerie, c.temporadas)
 			if !errors.Is(err, c.quiere) {
-				t.Fatalf("error = %v, quería %v", err, c.quiere)
+				t.Fatalf("error = %v, want %v", err, c.quiere)
 			}
 			if e.total(t) != antes {
-				t.Fatalf("no debía crear solicitud nueva")
+				t.Fatalf("must not create a new request")
 			}
 		})
 	}
 }
 
-// CA-4: crea solo las que faltan; aprobación automática o admin.
+// creates only the missing ones; automatic approval or admin.
 func TestAceptacionPedirTemporadasCrea(t *testing.T) {
 	casos := []struct {
 		nombre string
@@ -239,38 +239,38 @@ func TestAceptacionPedirTemporadasCrea(t *testing.T) {
 		{"admin", func(e *cobEntorno) store.Cuenta { return e.admin }, "enviada", 1},
 	}
 	for _, c := range casos {
-		t.Run("CA-4 "+c.nombre, func(t *testing.T) {
+		t.Run(c.nombre, func(t *testing.T) {
 			e := cobNuevo(t, 2)
 			e.solicitar(t, e.sinPermiso, "pendiente", []int{1})
 			x, err := e.svc.PedirTemporadas(context.Background(), c.cuenta(e), cobSerie, []int{1, 2, 3})
 			if err != nil {
-				t.Fatalf("error inesperado: %v", err)
+				t.Fatalf("unexpected error: %v", err)
 			}
 			if x.Kind != "show" || x.Estado != c.estado || x.TMDBID != cobSerie || !reflect.DeepEqual(x.Temporadas, []int{3}) ||
 				x.Titulo != "Serie X" || x.Anio != 2020 || x.Poster != "/x.jpg" {
-				t.Fatalf("solicitud inesperada: %+v", x)
+				t.Fatalf("unexpected request: %+v", x)
 			}
 			if e.sonarr.llamadas != c.envios {
-				t.Fatalf("llamadas a Sonarr = %d, quería %d", e.sonarr.llamadas, c.envios)
+				t.Fatalf("Sonarr calls = %d, want %d", e.sonarr.llamadas, c.envios)
 			}
 			if c.envios == 1 && !reflect.DeepEqual(e.sonarr.temporadas, []int{3}) {
-				t.Fatalf("Sonarr recibió %v", e.sonarr.temporadas)
+				t.Fatalf("Sonarr received %v", e.sonarr.temporadas)
 			}
 		})
 	}
 }
 
-// CA-5: ErrSolicitudRepetida de CrearSolicitud se traduce a ErrYaSolicitada.
+// ErrSolicitudRepetida from CrearSolicitud is translated to ErrYaSolicitada.
 func TestAceptacionPedirTemporadasRepetida(t *testing.T) {
 	e := cobNuevo(t)
 	s := solicitud.Nuevo(cobRepetida{e.st}, cobCatalogo{}, nil, e.sonarr)
 	_, err := s.PedirTemporadas(context.Background(), e.normal, cobSerie, []int{1})
 	if !errors.Is(err, solicitud.ErrYaSolicitada) {
-		t.Fatalf("error = %v, quería ErrYaSolicitada", err)
+		t.Fatalf("error = %v, want ErrYaSolicitada", err)
 	}
 }
 
-// fichaCatalogo es un doble de TMDB que además da la ficha con sus temporadas.
+// fichaCatalogo is a TMDB double that also gives the record with its seasons.
 type fichaCatalogo struct {
 	cobCatalogo
 	temporadas []int
@@ -288,9 +288,9 @@ func (d fichaCatalogo) Ficha(_ context.Context, kind string, id int64) (meta.Fic
 	return f, nil
 }
 
-// D3: las temporadas pedidas se validan contra la ficha de TMDB.
+// The requested seasons are validated against the TMDB record.
 func TestPedirTemporadasValidaContraFicha(t *testing.T) {
-	boom := errors.New("TMDB caído")
+	boom := errors.New("TMDB down")
 	casos := []struct {
 		nombre     string
 		cat        fichaCatalogo
@@ -298,8 +298,8 @@ func TestPedirTemporadasValidaContraFicha(t *testing.T) {
 		quiere     error
 	}{
 		{"inexistente", fichaCatalogo{temporadas: []int{0, 1, 2}}, []int{99}, solicitud.ErrTemporadaInexistente},
-		{"una existe y otra no", fichaCatalogo{temporadas: []int{0, 1, 2}}, []int{1, 99}, solicitud.ErrTemporadaInexistente},
-		{"TMDB no responde", fichaCatalogo{err: boom}, []int{1}, boom},
+		{"one exists and one does not", fichaCatalogo{temporadas: []int{0, 1, 2}}, []int{1, 99}, solicitud.ErrTemporadaInexistente},
+		{"TMDB not responding", fichaCatalogo{err: boom}, []int{1}, boom},
 		{"existentes", fichaCatalogo{temporadas: []int{0, 1, 2}}, []int{0, 2}, nil},
 	}
 	for _, c := range casos {
@@ -309,15 +309,15 @@ func TestPedirTemporadasValidaContraFicha(t *testing.T) {
 			x, err := svc.PedirTemporadas(context.Background(), e.normal, cobSerie, c.temporadas)
 			if c.quiere != nil {
 				if !errors.Is(err, c.quiere) {
-					t.Fatalf("error = %v, quería %v", err, c.quiere)
+					t.Fatalf("error = %v, want %v", err, c.quiere)
 				}
 				if n := e.total(t); n != 0 {
-					t.Fatalf("no debía crear solicitud, hay %d", n)
+					t.Fatalf("must not create a request, found %d", n)
 				}
 				return
 			}
 			if err != nil || !reflect.DeepEqual(x.Temporadas, c.temporadas) || x.Titulo != "Serie F" || x.Anio != 2021 || x.Poster != "/f.jpg" {
-				t.Fatalf("solicitud %+v, error %v", x, err)
+				t.Fatalf("request %+v, error %v", x, err)
 			}
 		})
 	}

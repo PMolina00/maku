@@ -13,7 +13,7 @@ func TestVersionRespuestaInvalida(t *testing.T) {
 	}))
 	defer srv.Close()
 	if v, err := NuevoRadarr(srv.URL, "k", "", "").Version(context.Background()); err == nil {
-		t.Fatalf("esperaba error, obtuve %q", v)
+		t.Fatalf("expected an error, got %q", v)
 	}
 }
 
@@ -25,7 +25,7 @@ func TestURLBaseCasosLimite(t *testing.T) {
 	}
 	for _, c := range casos {
 		if got := (&Cliente{Base: c.base}).URLBase(); got != c.quiero {
-			t.Errorf("URLBase(%q) = %q, quería %q", c.base, got, c.quiero)
+			t.Errorf("URLBase(%q) = %q, want %q", c.base, got, c.quiero)
 		}
 	}
 }

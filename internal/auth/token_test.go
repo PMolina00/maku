@@ -18,24 +18,24 @@ func TestTokenFirmado(t *testing.T) {
 	tok := Firmar(clave, "/stream/1", ahora.Add(time.Minute))
 
 	if !VerificarToken(clave, "/stream/1", tok, ahora) {
-		t.Error("el token válido debería aceptarse")
+		t.Error("a valid token should be accepted")
 	}
 	if VerificarToken(clave, "/stream/1", tok, ahora.Add(2*time.Minute)) {
-		t.Error("el token caducado debería rechazarse")
+		t.Error("an expired token should be rejected")
 	}
 	if VerificarToken(clave, "/stream/2", tok, ahora) {
-		t.Error("el token de otro recurso debería rechazarse")
+		t.Error("a token for another resource should be rejected")
 	}
 	manipulado := tok[:len(tok)-2] + "AA"
-	if manipulado == tok { // la firma ya acababa en "AA": cambia a otra cosa para que el test no falle al azar
+	if manipulado == tok { // the signature already ended in "AA": change it to something else so the test does not fail randomly
 		manipulado = tok[:len(tok)-2] + "BB"
 	}
 	if VerificarToken(clave, "/stream/1", manipulado, ahora) {
-		t.Error("el token manipulado debería rechazarse")
+		t.Error("a tampered token should be rejected")
 	}
 	_, sig, _ := strings.Cut(tok, ".")
 	if VerificarToken(clave, "/stream/1", "9999999999."+sig, ahora) {
-		t.Error("la caducidad manipulada debería rechazarse")
+		t.Error("a tampered expiry should be rejected")
 	}
 }
 
@@ -50,9 +50,9 @@ func TestClaveSePersiste(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(a) != 32 || !bytes.Equal(a, b) {
-		t.Error("la clave debe tener 32 bytes y reutilizarse")
+		t.Error("the key must be 32 bytes and reused")
 	}
 	if _, err := os.Stat(filepath.Join(dir, ArchivoClave)); err != nil {
-		t.Errorf("la clave no se persistió: %v", err)
+		t.Errorf("the key was not persisted: %v", err)
 	}
 }

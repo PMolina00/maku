@@ -1,11 +1,11 @@
-/* Solicitar: rejilla de tarjetas de póster (como la biblioteca) y detalle de un título. Solo se carga en /solicitar. */
+/* Request: grid of poster cards (like the library) and title details. Loaded only on /solicitar. */
 
-/* Filas de destacados: encabezado como los de la portada y separación entre filas. */
+/* Featured rows: headings like the home page and spacing between rows. */
 .mk-sol-fila { display:flex; flex-direction:column; gap:16px; margin-top:24px; }
 .mk-sol-fila:first-child { margin-top:8px; }
 .mk-sol-sec h2 { margin:0; }
 
-/* Tarjetas: póster 2/3 a todo el ancho, título a 2 líneas, sinopsis a 3 y la acción pegada abajo. */
+/* Cards: full-width 2/3 poster, title clamped to 2 lines, synopsis to 3 and the action pinned at the bottom. */
 .mk-sol-lista { grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:28px 16px; margin:0 0 24px; }
 .mk-sol-res { width:auto; display:flex; flex-direction:column; align-items:stretch; flex-wrap:nowrap; gap:6px; padding:0; background:transparent; border:0; }
 .mk-sol-res .mk-sol-enlace { display:flex; flex-direction:column; gap:8px; color:var(--ink); text-decoration:none; min-width:0; }
@@ -27,7 +27,7 @@ span.mk-sol-poster { position:relative; overflow:hidden; display:grid; place-ite
   .mk-sol-res .mk-sol-boton { padding:6px 8px; letter-spacing:.06em; }
 }
 
-/* Detalle: fondo a todo el ancho con degradado hacia la página, póster superpuesto y texto a su derecha. */
+/* Details: full-width backdrop fading into the page, overlapping poster and text to its right. */
 .mk-sol-detalle { position:relative; isolation:isolate; display:grid; grid-template-columns:clamp(160px,18vw,240px) minmax(0,1fr); gap:20px 32px; align-items:start; padding:16px 48px 48px; }
 .mk-sol-telon { position:absolute; inset:0 0 auto; height:clamp(260px,34vw,460px); overflow:hidden; z-index:-1; pointer-events:none; }
 .mk-sol-volver { grid-column:1/-1; justify-self:start; margin-left:-10px; min-height:44px; }
@@ -51,7 +51,7 @@ span.mk-sol-poster { position:relative; overflow:hidden; display:grid; place-ite
   .mk-sol-temp { flex-wrap:wrap; gap:4px 10px; padding:8px 12px; }
 }
 
-/* Temporadas: lista acotada, filas compactas y las cubiertas atenuadas con su estado a la derecha. */
+/* Seasons: bounded list, compact rows, covered ones dimmed with their status on the right. */
 .mk-sol-temp-lista { list-style:none; margin:0; padding:0; width:100%; max-width:560px; border:1px solid var(--line); background:var(--panel); }
 .mk-sol-temp { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 14px; border-bottom:1px solid var(--line); }
 .mk-sol-temp:last-child { border-bottom:0; }
@@ -60,7 +60,7 @@ span.mk-sol-poster { position:relative; overflow:hidden; display:grid; place-ite
 .mk-sol-temp-cubierta { color:var(--ink-dim); }
 .mk-sol-temp-cubierta .mk-sol-temp-nombre { font-weight:500; }
 
-/* Casillas de temporadas del detalle de una serie: área de toque de al menos 44px. */
+/* Season checkboxes on a series page: touch target of at least 44px. */
 .mk-sol-temporadas { display:flex; flex-direction:column; align-items:flex-start; gap:16px; width:100%; max-width:560px; }
 .mk-sol-temporadas fieldset { display:flex; flex-direction:column; width:100%; min-width:0; margin:0; padding:4px 0 0; border:1px solid var(--line); background:var(--panel); }
 .mk-sol-temporadas legend { margin-left:10px; padding:0 6px; font-family:var(--f-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim); }

@@ -20,10 +20,10 @@ func TestFichaYHeroeEmitenAmbSoloConColorValido(t *testing.T) {
 		for _, ruta := range []string{"/title/" + itoa64(id), "/"} {
 			_, c := pedir(t, srv.URL+ruta, ck, "")
 			if got := strings.Contains(c, "--amb:#aa22cc"); got != quiere {
-				t.Errorf("%s con color %q: --amb presente = %v", ruta, color, got)
+				t.Errorf("%s with color %q: --amb present = %v", ruta, color, got)
 			}
 			if strings.Contains(c, "x:y") {
-				t.Errorf("%s emitió un color sin validar", ruta)
+				t.Errorf("%s emitted an unvalidated color", ruta)
 			}
 		}
 	}

@@ -19,7 +19,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// entornoIdentificar levanta maku con un TMDB falso; con tmdb=false deja Deps.TMDB en nil.
+// entornoIdentificar starts maku with a fake TMDB; with tmdb=false it leaves Deps.TMDB nil.
 func entornoIdentificar(t *testing.T, tmdb bool) (*httptest.Server, *http.Cookie, string, *store.Store, int64) {
 	t.Helper()
 	fake := http.NewServeMux()
@@ -56,7 +56,7 @@ func entornoIdentificar(t *testing.T, tmdb bool) (*httptest.Server, *http.Cookie
 	return srv, &http.Cookie{Name: cookieSesion, Value: tok, Expires: exp}, dirImg, st, id
 }
 
-// publicar hace un POST de formulario sin seguir redirecciones.
+// publicar does a form POST without following redirects.
 func publicar(t *testing.T, url string, ck *http.Cookie, f url.Values) (*http.Response, string) {
 	t.Helper()
 	req, _ := http.NewRequest("POST", url, strings.NewReader(f.Encode()))
@@ -78,25 +78,25 @@ func TestIdentificarListaCandidatos(t *testing.T) {
 	srv, ck, _, _, id := entornoIdentificar(t, true)
 	base := srv.URL + "/title/" + itoa64(id) + "/identificar"
 	_, c := pedir(t, base, ck, "")
-	if !strings.Contains(c, `value="Heat"`) || !strings.Contains(c, "Quitar identificación") {
-		t.Error("falta el formulario prellenado o el botón de quitar")
+	if !strings.Contains(c, `value="Heat"`) || !strings.Contains(c, "Remove identification") {
+		t.Error("missing the prefilled form or the remove button")
 	}
 	_, c = pedir(t, base+"?q=Heat&anio=1995", ck, "")
-	for _, s := range []string{"Fuego &lt;b&gt;", "Heat", "1995", "Un ladrón y un policía.", "Usar este", `name="tmdb_id" value="10"`} {
+	for _, s := range []string{"Fuego &lt;b&gt;", "Heat", "1995", "Un ladrón y un policía.", "Use this", `name="tmdb_id" value="10"`} {
 		if !strings.Contains(c, s) {
-			t.Errorf("la lista no contiene %q", s)
+			t.Errorf("the list does not contain %q", s)
 		}
 	}
 	if strings.Contains(c, "image.tmdb.org") || strings.Contains(c, "<img") {
-		t.Error("no debe haber imágenes externas")
+		t.Error("there must be no external images")
 	}
 }
 
 func TestIdentificarSinTMDB(t *testing.T) {
 	srv, ck, _, _, id := entornoIdentificar(t, false)
 	_, c := pedir(t, srv.URL+"/title/"+itoa64(id)+"/identificar", ck, "")
-	if !strings.Contains(c, "TMDB está desactivado") {
-		t.Error("debe explicar que TMDB está desactivado")
+	if !strings.Contains(c, "TMDB is disabled") {
+		t.Error("must explain that TMDB is disabled")
 	}
 }
 
@@ -109,27 +109,27 @@ func TestIdentificarPostReemplazaYQuita(t *testing.T) {
 
 	r, _ := publicar(t, ruta, ck, url.Values{"tmdb_id": {"10"}})
 	if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/title/"+itoa64(id) {
-		t.Fatalf("redirección: %d %s", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("redirect: %d %s", r.StatusCode, r.Header.Get("Location"))
 	}
 	m, _ := st.LeerMeta(id)
 	if m.TmdbID != 10 || m.Titulo != "Fuego" || !m.ImagenesListas || len(m.Reparto) != 1 {
-		t.Fatalf("metadatos: %+v", m)
+		t.Fatalf("metadata: %+v", m)
 	}
 	if b, _ := os.ReadFile(filepath.Join(dirImg, itoa64(id), "poster.jpg")); string(b) != "POSTER" {
-		t.Error("falta el póster nuevo")
+		t.Error("missing the new poster")
 	}
 	if _, err := os.Stat(viejo); err == nil {
-		t.Error("quedó una imagen anterior")
+		t.Error("a previous image remained")
 	}
 
 	if r, _ := publicar(t, ruta, ck, url.Values{"quitar": {"1"}}); r.StatusCode != http.StatusSeeOther {
-		t.Fatalf("quitar: %d", r.StatusCode)
+		t.Fatalf("remove: %d", r.StatusCode)
 	}
 	if m, _ := st.LeerMeta(id); m.Estado != store.MetaQuitado || m.TmdbID != 0 || m.Titulo != "" {
-		t.Fatalf("quitar debe dejar el título sin metadatos: %+v", m)
+		t.Fatalf("removal must leave the title without metadata: %+v", m)
 	}
 	if _, err := os.Stat(filepath.Join(dirImg, itoa64(id))); err == nil {
-		t.Error("quedaron imágenes tras quitar")
+		t.Error("images remained after removal")
 	}
 }
 
@@ -138,21 +138,21 @@ func TestIdentificarValidaYProtege(t *testing.T) {
 	ruta := srv.URL + "/title/" + itoa64(id) + "/identificar"
 	for _, v := range []string{"abc", "-3", "0", "", "10; DROP", "1e3"} {
 		if r, _ := publicar(t, ruta, ck, url.Values{"tmdb_id": {v}}); r.StatusCode != http.StatusBadRequest {
-			t.Errorf("tmdb_id %q: estado %d, quería 400", v, r.StatusCode)
+			t.Errorf("tmdb_id %q: status %d, want 400", v, r.StatusCode)
 		}
 	}
 	if r, _ := publicar(t, ruta, nil, url.Values{"tmdb_id": {"10"}}); r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/login" {
-		t.Errorf("sin sesión debe redirigir a /login: %d %s", r.StatusCode, r.Header.Get("Location"))
+		t.Errorf("without a session it must redirect to /login: %d %s", r.StatusCode, r.Header.Get("Location"))
 	}
 	if r, _ := pedir(t, ruta, nil, ""); r.Request.URL.Path != "/login" {
-		t.Error("el GET sin sesión debe redirigir a /login")
+		t.Error("GET without a session must redirect to /login")
 	}
 	req, _ := http.NewRequest("POST", ruta, strings.NewReader("tmdb_id=10"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Origin", "http://otro.example")
 	req.AddCookie(ck)
 	if r, err := http.DefaultClient.Do(req); err != nil || r.StatusCode != http.StatusForbidden {
-		t.Errorf("un POST de otro origen debe dar 403: %v", err)
+		t.Errorf("a POST from another origin must give 403: %v", err)
 	}
 }
 

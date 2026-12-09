@@ -11,7 +11,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// CA-2: Sonarr implementa la interfaz nueva; Nuevo y Agregador conservan su firma.
+// Sonarr implements the interface; Nuevo and Agregador keep their signature.
 var (
 	_ solicitud.AgregadorTemporadas = (*arr.Sonarr)(nil)
 	_ solicitud.Agregador           = (*arr.Sonarr)(nil)
@@ -36,13 +36,13 @@ func (tmpCatalogo) IDsExternos(context.Context, string, int64) (string, int64, e
 	return "", 777, nil
 }
 
-// tmpSoloAgregador solo implementa Agregador.
+// tmpSoloAgregador implements only Agregador.
 type tmpSoloAgregador struct{ agregar int }
 
 func (d *tmpSoloAgregador) Agregar(context.Context, int64) error { d.agregar++; return nil }
 func (d *tmpSoloAgregador) Comprobar(context.Context) error      { return nil }
 
-// tmpConTemporadas implementa también AgregadorTemporadas.
+// tmpConTemporadas also implements AgregadorTemporadas.
 type tmpConTemporadas struct {
 	tmpSoloAgregador
 	err        error
@@ -64,7 +64,7 @@ func aprobarSerie(t *testing.T, d solicitud.Agregador) (*tmpAlmacen, error) {
 	return st, err
 }
 
-// CA-1: serie con temporadas usa AgregarTemporadas (una vez, con tvdbID y [1,3]) y nunca Agregar.
+// a series with seasons uses AgregarTemporadas (once, with tvdbID and [1,3]) and never Agregar.
 func TestAceptacionAprobarTemporadas(t *testing.T) {
 	otro := errors.New("boom")
 	casos := []struct {
@@ -73,8 +73,8 @@ func TestAceptacionAprobarTemporadas(t *testing.T) {
 		wantEstado string
 		wantMotivo string
 	}{
-		{"éxito", nil, "enviada", ""},
-		{"ya existe", arr.ErrYaExiste, "enviada", ""},
+		{"success", nil, "enviada", ""},
+		{"already exists", arr.ErrYaExiste, "enviada", ""},
 		{"otro error", otro, "fallida", "Sonarr: boom"},
 	}
 	for _, c := range casos {
@@ -82,26 +82,26 @@ func TestAceptacionAprobarTemporadas(t *testing.T) {
 			d := &tmpConTemporadas{err: c.err}
 			st, _ := aprobarSerie(t, d)
 			if d.llamadas != 1 || d.tvdb != 777 || !reflect.DeepEqual(d.temporadas, []int{1, 3}) {
-				t.Fatalf("llamadas=%d tvdb=%d temporadas=%v", d.llamadas, d.tvdb, d.temporadas)
+				t.Fatalf("calls=%d tvdb=%d temporadas=%v", d.llamadas, d.tvdb, d.temporadas)
 			}
 			if d.agregar != 0 {
-				t.Fatalf("no debía llamar a Agregar")
+				t.Fatalf("must not call Agregar")
 			}
 			if st.estado != c.wantEstado || st.mot != c.wantMotivo {
-				t.Fatalf("estado/motivo = %q/%q, quería %q/%q", st.estado, st.mot, c.wantEstado, c.wantMotivo)
+				t.Fatalf("status/reason = %q/%q, want %q/%q", st.estado, st.mot, c.wantEstado, c.wantMotivo)
 			}
 		})
 	}
 }
 
-// CA-1: destino que solo implementa Agregador → fallida con motivo exacto y sin llamar a Agregar.
+// a target that implements only Agregador -> fallida with the exact reason and without calling Agregar.
 func TestAceptacionAprobarTemporadasSinSoporte(t *testing.T) {
 	d := &tmpSoloAgregador{}
 	st, _ := aprobarSerie(t, d)
-	if st.estado != "fallida" || st.mot != "Sonarr no admite pedir temporadas sueltas" {
-		t.Fatalf("estado/motivo = %q/%q", st.estado, st.mot)
+	if st.estado != "fallida" || st.mot != "Sonarr does not support requesting individual seasons" {
+		t.Fatalf("status/reason = %q/%q", st.estado, st.mot)
 	}
 	if d.agregar != 0 {
-		t.Fatalf("no debía llamar a Agregar")
+		t.Fatalf("must not call Agregar")
 	}
 }

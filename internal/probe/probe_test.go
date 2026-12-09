@@ -29,7 +29,7 @@ func TestCodecs(t *testing.T) {
 				t.Fatal(err)
 			}
 			if got != c.Esperado {
-				t.Errorf("CODECS = %q, quiero %q", got, c.Esperado)
+				t.Errorf("CODECS = %q, want %q", got, c.Esperado)
 			}
 		})
 	}
@@ -37,7 +37,7 @@ func TestCodecs(t *testing.T) {
 
 func TestCodecsNoSoportado(t *testing.T) {
 	if _, err := Codecs(Stream{Codec: "h264", Perfil: "Raro"}); err == nil {
-		t.Error("esperaba error por perfil desconocido")
+		t.Error("expected an error for an unknown profile")
 	}
 }
 
@@ -51,11 +51,11 @@ func TestParsearMKV(t *testing.T) {
 		t.Fatal(err)
 	}
 	if mi.Contenedor != "matroska,webm" || mi.Duracion != 3.504 || len(mi.Streams) != 5 {
-		t.Fatalf("info general inesperada: %+v", mi)
+		t.Fatalf("unexpected general info: %+v", mi)
 	}
 	v, a1, a2, sub, adj := mi.Streams[0], mi.Streams[1], mi.Streams[2], mi.Streams[3], mi.Streams[4]
 	if v.Tipo != Video || v.Perfil != "High" || v.Nivel != 40 || v.Bits != 10 || !v.Default {
-		t.Errorf("vídeo: %+v", v)
+		t.Errorf("video: %+v", v)
 	}
 	if a1.Tipo != Audio || a1.Idioma != "jpn" || a1.Canales != 2 || a1.Titulo != "Japonés" || !a1.Default {
 		t.Errorf("audio 1: %+v", a1)
@@ -64,15 +64,15 @@ func TestParsearMKV(t *testing.T) {
 		t.Errorf("audio 2: %+v", a2)
 	}
 	if sub.Tipo != Subtitulo || !sub.Forced || sub.Idioma != "spa" {
-		t.Errorf("subtítulo: %+v", sub)
+		t.Errorf("subtitle: %+v", sub)
 	}
 	if adj.Tipo != Adjunto || adj.Archivo != "fuente.ttf" || adj.Mimetype != "font/ttf" {
-		t.Errorf("adjunto: %+v", adj)
+		t.Errorf("attachment: %+v", adj)
 	}
 }
 
 func TestParsearInvalido(t *testing.T) {
 	if _, err := Parsear([]byte("no es json")); err == nil {
-		t.Error("esperaba error")
+		t.Error("expected an error")
 	}
 }

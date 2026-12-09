@@ -32,13 +32,13 @@ func TestSolicitarFilas(t *testing.T) {
 			}
 			html := sb.String()
 			if n := strings.Count(html, `<section class="mk-sol-fila"`); n != len(c.titulos) {
-				t.Fatalf("%d filas, quería %d", n, len(c.titulos))
+				t.Fatalf("%d rows, want %d", n, len(c.titulos))
 			}
 			pos := -1
 			for _, ti := range c.titulos {
 				i := strings.Index(html, "<h2>"+ti+"</h2>")
 				if i <= pos {
-					t.Errorf("título %q ausente o desordenado", ti)
+					t.Errorf("title %q missing or out of order", ti)
 				}
 				pos = i
 			}
@@ -58,22 +58,22 @@ func TestSolicitarPagina(t *testing.T) {
 		contiene   []string
 		noContiene []string
 	}{
-		{"q vacío", SolicitarVista{}, []string{`name="q"`}, []string{"mk-lista", "Sin resultados", `action="/solicitar"`}},
-		{"sin resultados", SolicitarVista{Q: "x"}, []string{"Sin resultados"}, []string{"mk-lista"}},
+		{"q vacío", SolicitarVista{}, []string{`name="q"`}, []string{"mk-lista", "No results", `action="/solicitar"`}},
+		{"sin resultados", SolicitarVista{Q: "x"}, []string{"No results"}, []string{"mk-lista"}},
 		{"sinopsis recortada y película", SolicitarVista{Q: "x", Resultados: res(YaEsta, "movie", 1999)},
-			[]string{strings.Repeat("a", 200) + "…", "1999", "Película"}, []string{strings.Repeat("a", 201)}},
+			[]string{strings.Repeat("a", 200) + "…", "1999", "Movie"}, []string{strings.Repeat("a", 201)}},
 		{"serie sin año", SolicitarVista{Q: "x", Resultados: res(NoDisponible, "show", 0)},
-			[]string{"Serie"}, []string{"Película", "· Serie"}},
+			[]string{"Series"}, []string{"Movie", "· Series"}},
 		{"ya está", SolicitarVista{Q: "x", Resultados: res(YaEsta, "movie", 1)},
-			[]string{"Ya está", `href="/title/9"`}, []string{`action="/solicitar"`, "Solicitar</button>"}},
+			[]string{"In library", `href="/title/9"`}, []string{`action="/solicitar"`, "Request</button>"}},
 		{"ya solicitada", SolicitarVista{Q: "x", Resultados: res(YaSolicitada, "movie", 1)},
-			[]string{"Ya solicitada", "pendiente"}, []string{`action="/solicitar"`, "Solicitar</button>"}},
+			[]string{"Already requested", "Pending"}, []string{`action="/solicitar"`, "Request</button>"}},
 		{"no disponible", SolicitarVista{Q: "x", Resultados: res(NoDisponible, "movie", 1)},
-			[]string{"No disponible: falta configurar Radarr/Sonarr"}, []string{`action="/solicitar"`, "Solicitar</button>"}},
+			[]string{"Not available: Radarr/Sonarr is not configured"}, []string{`action="/solicitar"`, "Request</button>"}},
 		{"solicitar", SolicitarVista{Q: "x", Resultados: res(Solicitar, "movie", 1)},
-			[]string{`method="post"`, `action="/solicitar"`, `name="kind" value="movie"`, `name="tmdb_id" value="7"`, "Solicitar</button>"}, nil},
+			[]string{`method="post"`, `action="/solicitar"`, `name="kind" value="movie"`, `name="tmdb_id" value="7"`, "Request</button>"}, nil},
 		{"solicitar serie", SolicitarVista{Q: "x", Resultados: res(Solicitar, "show", 1)},
-			[]string{`href="/solicitar/show/7"`, "Elegir temporadas"}, []string{`action="/solicitar"`}},
+			[]string{`href="/solicitar/show/7"`, "Choose seasons"}, []string{`action="/solicitar"`}},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -84,12 +84,12 @@ func TestSolicitarPagina(t *testing.T) {
 			html := sb.String()
 			for _, s := range c.contiene {
 				if !strings.Contains(html, s) {
-					t.Errorf("falta %q", s)
+					t.Errorf("missing %q", s)
 				}
 			}
 			for _, s := range c.noContiene {
 				if strings.Contains(html, s) {
-					t.Errorf("sobra %q", s)
+					t.Errorf("unexpected %q", s)
 				}
 			}
 		})

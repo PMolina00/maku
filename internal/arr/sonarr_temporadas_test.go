@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-// tempServidor responde al lookup con `lookup` (o con `estado` si no es 0) y registra el resto.
+// tempServidor answers the lookup with `lookup` (or with `estado` if not 0) and records the rest.
 func tempServidor(t *testing.T, lookup string, estado int) (*httptest.Server, *[]string, *map[string]any) {
 	t.Helper()
 	var llamadas []string
@@ -40,14 +40,14 @@ func tempServidor(t *testing.T, lookup string, estado int) (*httptest.Server, *[
 	return srv, &llamadas, &cuerpo
 }
 
-// CA-1: serie nueva, un único POST con el cuerpo esperado.
+// new series, a single POST with the expected body.
 func TestAgregarTemporadasSerieNueva(t *testing.T) {
 	srv, llamadas, cuerpo := tempServidor(t, `[{"tvdbId":5,"seasons":[{"seasonNumber":1,"monitored":true},{"seasonNumber":2,"monitored":true}]}]`, 0)
 	if err := NuevoSonarr(srv.URL, "k", "", "").AgregarTemporadas(context.Background(), 5, []int{2, 3, 2}); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"POST /api/v3/series"}; !reflect.DeepEqual(*llamadas, want) {
-		t.Fatalf("llamadas = %v", *llamadas)
+		t.Fatalf("calls = %v", *llamadas)
 	}
 	want := map[string]any{
 		"tvdbId": float64(5), "monitored": true, "seasonFolder": true,
@@ -60,11 +60,11 @@ func TestAgregarTemporadasSerieNueva(t *testing.T) {
 		},
 	}
 	if !reflect.DeepEqual(*cuerpo, want) {
-		t.Errorf("cuerpo = %v", *cuerpo)
+		t.Errorf("body = %v", *cuerpo)
 	}
 }
 
-// CA-4: lista vacía sin peticiones; lookup sin coincidencia o 404 dan ErrNoEncontrado.
+// empty list without requests; a lookup without a match or a 404 gives ErrNoEncontrado.
 func TestAgregarTemporadasErrores(t *testing.T) {
 	casos := []struct {
 		nombre, lookup string
@@ -72,8 +72,8 @@ func TestAgregarTemporadasErrores(t *testing.T) {
 		temporadas     []int
 		noEncontrado   bool
 	}{
-		{"lista vacía", `[]`, 0, nil, false},
-		{"sin coincidencia", `[{"tvdbId":9}]`, 0, []int{1}, true},
+		{"empty list", `[]`, 0, nil, false},
+		{"no match", `[{"tvdbId":9}]`, 0, []int{1}, true},
 		{"404", ``, 404, []int{1}, true},
 	}
 	for _, c := range casos {
@@ -84,13 +84,13 @@ func TestAgregarTemporadasErrores(t *testing.T) {
 				t.Fatalf("error = %v", err)
 			}
 			if len(*llamadas) != 0 {
-				t.Errorf("llamadas = %v, quería ninguna", *llamadas)
+				t.Errorf("calls = %v, want none", *llamadas)
 			}
 		})
 	}
 }
 
-// D4: al ampliar una serie existente, las temporadas pedidas que no están en seasons se añaden monitorizadas.
+// When extending an existing series, requested seasons missing from seasons are added as monitored.
 func TestAgregarTemporadasSerieExistenteAnadeFaltantes(t *testing.T) {
 	var llamadas []string
 	var put map[string]any
@@ -124,6 +124,6 @@ func TestAgregarTemporadasSerieExistenteAnadeFaltantes(t *testing.T) {
 	}
 	wantLl := []string{"GET /api/v3/series/lookup", "GET /api/v3/series/7", "PUT /api/v3/series/7", "POST /api/v3/command", "POST /api/v3/command"}
 	if !reflect.DeepEqual(llamadas, wantLl) {
-		t.Errorf("llamadas = %v", llamadas)
+		t.Errorf("calls = %v", llamadas)
 	}
 }

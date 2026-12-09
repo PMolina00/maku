@@ -2,28 +2,28 @@ package ui
 
 import "github.com/PMolina00/maku/internal/store"
 
-// Biblioteca es la portada: héroe, filas y géneros; la búsqueda vive en /buscar.
+// Biblioteca is the home page: hero, rows and genres; search lives at /buscar.
 templ Biblioteca(css string, p PortadaVista) {
-	@LayoutNuevoEn("Inicio", css, "inicio") {
+	@LayoutNuevoEn("Home", css, "inicio") {
 		if p.Vacia {
-			@estadoVacio("Sin títulos", "Tu biblioteca está vacía", "Todavía no se escaneó nada. Cuando termine el escaneo, tus títulos aparecen acá.") {
+			@estadoVacio("No titles", "Your library is empty", "Nothing has been scanned yet. Your titles will show up here when the scan finishes.") {
 			}
 		} else {
 			if p.Destacado != nil {
 				@heroe(*p.Destacado)
 			}
 			@continuarViendo(p.Continuar)
-			@fila("Mi lista", p.MiLista)
-			@fila("Añadido recientemente", p.Recientes)
+			@fila("My list", p.MiLista)
+			@fila("Recently added", p.Recientes)
 			@seccion("Series", p.Series)
-			@seccion("Películas", p.Peliculas)
-			@seccion("Sin clasificar", p.SinClasificar)
+			@seccion("Movies", p.Peliculas)
+			@seccion("Unclassified", p.SinClasificar)
 			@generos(p)
 		}
 	}
 }
 
-// estadoVacio es el marco de "lista vacía" de los estados del sistema.
+// estadoVacio is the "empty list" frame of the system states.
 templ estadoVacio(lampara, titulo, texto string) {
 	<div class="mk-vacio">
 		<section class="dp-frame">
@@ -37,7 +37,7 @@ templ estadoVacio(lampara, titulo, texto string) {
 	</div>
 }
 
-// heroe es el título destacado a todo el ancho.
+// heroe is the full-width featured title.
 templ heroe(d DestacadoVista) {
 	<section class="mk-heroe" aria-labelledby="t-heroe" if c := estiloAmb(d.Color); c != "" {
 		style={ c }
@@ -51,9 +51,9 @@ templ heroe(d DestacadoVista) {
 		<div class="mk-heroe-texto">
 			<span class="dp-label dp-signal">
 				if d.Continuar {
-					Seguí viendo
+					Keep watching
 				} else {
-					Destacado
+					Featured
 				}
 			</span>
 			<h1 id="t-heroe" class="dp-title dp-glow mk-heroe-nombre">{ d.Nombre }</h1>
@@ -62,16 +62,16 @@ templ heroe(d DestacadoVista) {
 			}
 			<div>
 				if d.Continuar {
-					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaPlay(d.FileID)) }>Continuar</a>
+					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaPlay(d.FileID)) }>Resume</a>
 				} else {
-					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaTitulo(d.ID)) }>Ver ficha</a>
+					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaTitulo(d.ID)) }>View details</a>
 				}
 			</div>
 		</div>
 	</section>
 }
 
-// rejillaTitulos es una sección con cuadrícula de carátulas.
+// rejillaTitulos is a section with a grid of covers.
 templ rejillaTitulos(nombre string, ts []store.TituloLista) {
 	if len(ts) > 0 {
 		<section class="mk-bloque" aria-labelledby={ idSeccion(nombre) }>
@@ -85,7 +85,7 @@ templ rejillaTitulos(nombre string, ts []store.TituloLista) {
 	}
 }
 
-// seccion es una fila con scroll, o cuadrícula si hay muchos títulos.
+// seccion is a scrolling row, or a grid if there are many titles.
 templ seccion(nombre string, ts []store.TituloLista) {
 	if muchos(ts) {
 		@rejillaTitulos(nombre, ts)
@@ -94,7 +94,7 @@ templ seccion(nombre string, ts []store.TituloLista) {
 	}
 }
 
-// fila es una fila horizontal de carátulas 2:3.
+// fila is a horizontal row of 2:3 covers.
 templ fila(nombre string, ts []store.TituloLista) {
 	if len(ts) > 0 {
 		<section class="mk-bloque" aria-labelledby={ idSeccion(nombre) }>
@@ -108,7 +108,7 @@ templ fila(nombre string, ts []store.TituloLista) {
 	}
 }
 
-// tarjetaTitulo es una carátula 2:3: el póster o, sin imágenes, una carátula generativa con el nombre.
+// tarjetaTitulo is a 2:3 cover: the poster or, without images, a generative cover with the name.
 templ tarjetaTitulo(t store.TituloLista) {
 	<li class="mk-tarj">
 		<a href={ templ.SafeURL(rutaTitulo(t.ID)) }>
@@ -127,11 +127,11 @@ templ tarjetaTitulo(t store.TituloLista) {
 	</li>
 }
 
-// continuarViendo es la fila de archivos empezados, con tarjetas 16:9 y barra de progreso.
+// continuarViendo is the row of started files, with 16:9 cards and a progress bar.
 templ continuarViendo(cs []ContinuarVista) {
 	if len(cs) > 0 {
 		<section class="mk-bloque" aria-labelledby="s-continuar-viendo">
-			<div class="mk-sec"><h2 id="s-continuar-viendo">Continuar viendo</h2></div>
+			<div class="mk-sec"><h2 id="s-continuar-viendo">Continue watching</h2></div>
 			<ul class="mk-row">
 				for _, c := range cs {
 					<li class="mk-tarj ancha">
@@ -148,7 +148,7 @@ templ continuarViendo(cs []ContinuarVista) {
 							}
 							<span class="mk-tarj-pie">
 								<span class="mk-tarj-nombre">{ nombreContinuar(c.Continuar) }</span>
-								<span class="dp-label dp-dim">{ mmss(c.Posicion) } de { mmss(c.Duracion) }</span>
+								<span class="dp-label dp-dim">{ mmss(c.Posicion) } of { mmss(c.Duracion) }</span>
 							</span>
 						</a>
 					</li>
@@ -158,11 +158,11 @@ templ continuarViendo(cs []ContinuarVista) {
 	}
 }
 
-// generos son los chips para explorar por género.
+// generos are the chips to browse by genre.
 templ generos(p PortadaVista) {
 	if len(p.Generos) > 0 {
 		<section class="mk-bloque" aria-labelledby="s-explorar">
-			<div class="mk-sec"><h2 id="s-explorar">Explorar por género</h2></div>
+			<div class="mk-sec"><h2 id="s-explorar">Browse by genre</h2></div>
 			<ul class="mk-chips mk-chips-pad">
 				for _, g := range p.Generos {
 					<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro("", g)) }>{ g }</a></li>

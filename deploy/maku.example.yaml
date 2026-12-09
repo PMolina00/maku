@@ -1,14 +1,14 @@
-# Ejemplo de configuración de maku (Linux con systemd). Copiar a /etc/maku/maku.yaml y ajustar.
-# Solo claves que admite internal/config. Ver docs/despliegue.md.
+# Example maku configuration (Linux with systemd). Copy to /etc/maku/maku.yaml and adjust.
+# Only keys supported by internal/config. See docs/deployment.md.
 
-# Raíces de la biblioteca (carpetas locales o montadas por NFS/SMB). Deben existir al arrancar.
+# Library roots (local folders or NFS/SMB mounts). They must exist at startup.
 raices: ["/srv/media"]
 
-# Direcciones de escucha. maku está pensado para una LAN o una VPN: escuchá en la IP
-# de la red local y/o de la VPN de este equipo, nunca en una interfaz expuesta a Internet.
-# Una IP que no es de este equipo hace que maku no arranque ("escuchando en ...").
+# Listen addresses. maku is meant for a LAN or a VPN: listen on this machine's
+# LAN and/or VPN IP, never on an interface exposed to the Internet.
+# An IP that does not belong to this machine makes maku fail to start ("escuchando en ...").
 escuchar: ["127.0.0.1:8097"]
-# escuchar: ["<ip-lan-de-este-equipo>:8097", "<ip-vpn-de-este-equipo>:8097"]
+# escuchar: ["<this-machine-lan-ip>:8097", "<this-machine-vpn-ip>:8097"]
 
 ffmpeg: /usr/bin/ffmpeg
 ffprobe: /usr/bin/ffprobe
@@ -16,35 +16,35 @@ ffprobe: /usr/bin/ffprobe
 dir_datos: /var/lib/maku
 dir_cache: /var/cache/maku
 
-# Opcional: hash bcrypt (lo escribe «maku passwd») para sembrar la cuenta "admin" si la base no tiene
-# ninguna cuenta. Lo normal es dejarlo vacío y crear la primera con «maku cuenta crear <usuario> --admin».
+# Optional: bcrypt hash (written by "maku passwd") to seed the "admin" account if the database has
+# no accounts. Normally leave it empty and create the first one with "maku cuenta crear <user> --admin".
 auth.password_hash: ""
 
-# Token para el webhook de Sonarr/Radarr (POST /api/scan sin sesión, cabecera X-Maku-Token).
-# Mínimo 16 caracteres; genéralo con `openssl rand -hex 24`. Vacío o ausente lo desactiva.
-# scan.token: "sustituir-por-el-token-generado"
+# Token for the Sonarr/Radarr webhook (POST /api/scan without a session, X-Maku-Token header).
+# At least 16 characters; generate it with `openssl rand -hex 24`. Empty or absent disables it.
+# scan.token: "replace-with-the-generated-token"
 
-# Tope de la caché de segmentos HLS (mínimo 100MB; por defecto 2GB). Se purgan los más antiguos.
+# Cap of the HLS segment cache (minimum 100MB; default 2GB). Oldest segments are purged first.
 # cache.max_segmentos: 2GB
 
-# Vídeos que el navegador no decodifica se recodifican en segundo plano a H.264.
-# optimizar.max: tope de esa caché (por defecto 20GB; se purgan los más antiguos).
-# optimizar.auto: generarlos automáticamente (por defecto true).
+# Videos the browser cannot decode are re-encoded to H.264 in the background.
+# optimizar.max: cap of that cache (default 20GB; oldest are purged first).
+# optimizar.auto: generate them automatically (default true).
 # optimizar.max: 20GB
 # optimizar.auto: true
 
-# Metadatos y pósters desde TMDB: «API Key (v3)» de themoviedb.org. Vacía = desactivado.
-# Cada instalación necesita su propia clave, sujeta a los términos de uso de la API de TMDB.
+# Metadata and posters from TMDB: the "API Key (v3)" from themoviedb.org. Empty = disabled.
+# Each installation needs its own key, subject to the TMDB API terms of use.
 # tmdb.api_key: ""
 # tmdb.idioma: es-MX
 
-# Integración con Radarr (películas) y Sonarr (series). Sin configurar, queda desactivada.
-# Si hay url debe haber api_key (y al revés); url debe ser http o https.
+# Radarr (movies) and Sonarr (series) integration. Disabled if not configured.
+# If url is set, api_key must be set too (and vice versa); url must be http or https.
 # radarr.url: "http://127.0.0.1:7878"
-# radarr.api_key: "sustituir-por-la-clave-de-radarr"
+# radarr.api_key: "replace-with-the-radarr-key"
 # radarr.perfil_calidad: "HD-1080p"
 # radarr.carpeta_raiz: "/srv/media/peliculas"
 # sonarr.url: "http://127.0.0.1:8989"
-# sonarr.api_key: "sustituir-por-la-clave-de-sonarr"
+# sonarr.api_key: "replace-with-the-sonarr-key"
 # sonarr.perfil_calidad: "HD-1080p"
 # sonarr.carpeta_raiz: "/srv/media/series"

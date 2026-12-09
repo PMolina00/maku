@@ -33,7 +33,7 @@ func servir(t *testing.T, h http.Handler) string {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
-		t.Fatalf("no se pudo escuchar: %v", err)
+		t.Fatalf("could not listen: %v", err)
 	}
 	srv := httptest.NewUnstartedServer(h)
 	srv.Listener.Close()
@@ -47,7 +47,7 @@ func obtener(t *testing.T, url string) (int, string) {
 	t.Helper()
 	resp, err := http.Get(url)
 	if err != nil {
-		t.Fatalf("petición fallida: %v", err)
+		t.Fatalf("request failed: %v", err)
 	}
 	defer resp.Body.Close()
 	cuerpo, _ := io.ReadAll(resp.Body)
@@ -58,7 +58,7 @@ func TestHealthz(t *testing.T) {
 	url := servir(t, NuevoRouter(Deps{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}))
 	codigo, cuerpo := obtener(t, url+"/healthz")
 	if codigo != 200 || cuerpo != "ok" {
-		t.Fatalf("obtenido %d %q, se esperaba 200 \"ok\"", codigo, cuerpo)
+		t.Fatalf("got %d %q, want 200 \"ok\"", codigo, cuerpo)
 	}
 }
 
@@ -68,7 +68,7 @@ func TestSolicitudesDesactivadasResponden503(t *testing.T) {
 	url := servir(t, mux)
 	for _, ruta := range append(rutasSolicitudes, "/api/solicitudes/42") {
 		if codigo, cuerpo := obtener(t, url+ruta); codigo != 503 || strings.TrimSpace(cuerpo) == "" {
-			t.Errorf("%s: obtenido %d %q, se esperaba 503 con cuerpo", ruta, codigo, cuerpo)
+			t.Errorf("%s: got %d %q, want 503 with a body", ruta, codigo, cuerpo)
 		}
 	}
 }
@@ -76,15 +76,15 @@ func TestSolicitudesDesactivadasResponden503(t *testing.T) {
 func TestPanicoDevuelve500YSigueVivo(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /panico", func(http.ResponseWriter, *http.Request) { panic("fallo de prueba") })
+	mux.HandleFunc("GET /panico", func(http.ResponseWriter, *http.Request) { panic("test failure") })
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) })
 	url := servir(t, envolver(logger, mux))
 
 	if codigo, _ := obtener(t, url+"/panico"); codigo != 500 {
-		t.Fatalf("obtenido %d, se esperaba 500", codigo)
+		t.Fatalf("got %d, want 500", codigo)
 	}
 	if codigo, cuerpo := obtener(t, url+"/healthz"); codigo != 200 || cuerpo != "ok" {
-		t.Fatalf("tras el pánico: %d %q", codigo, cuerpo)
+		t.Fatalf("after the panic: %d %q", codigo, cuerpo)
 	}
 }
 
@@ -95,7 +95,7 @@ func TestLogRegistraPeticion(t *testing.T) {
 	salida := buf.String()
 	for _, esperado := range []string{"GET", "/healthz", "200"} {
 		if !strings.Contains(salida, esperado) {
-			t.Errorf("el log %q no contiene %q", salida, esperado)
+			t.Errorf("the log %q does not contain %q", salida, esperado)
 		}
 	}
 }

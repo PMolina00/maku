@@ -18,7 +18,7 @@ func abrirTemp(t *testing.T) *Store {
 	return s
 }
 
-// ok devuelve v o aborta el test (con panic) si hubo error.
+// ok returns v or aborts the test (with panic) on error.
 func ok[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
@@ -29,22 +29,22 @@ func ok[T any](v T, err error) T {
 func TestMigrarIdempotente(t *testing.T) {
 	s := abrirTemp(t)
 	if err := s.Migrar(); err != nil {
-		t.Fatalf("segunda migración: %v", err)
+		t.Fatalf("second migration: %v", err)
 	}
 	var n int
 	s.db.QueryRow(`SELECT COUNT(*) FROM schema_migrations`).Scan(&n)
 	ficheros := ok(migraciones.ReadDir("migraciones"))
 	if n != len(ficheros) {
-		t.Fatalf("migraciones registradas = %d, quería %d", n, len(ficheros))
+		t.Fatalf("recorded migrations = %d, want %d", n, len(ficheros))
 	}
 	for _, tabla := range []string{"keyframes", "profile", "progress", "track_choice", "device", "auth_session"} {
 		if err := s.db.QueryRow(`SELECT COUNT(*) FROM ` + tabla).Scan(&n); err != nil {
-			t.Errorf("falta la tabla %s: %v", tabla, err)
+			t.Errorf("missing table %s: %v", tabla, err)
 		}
 	}
 }
 
-// La 009 sobre una base en la 008 crea cuenta y columnas, vacía las sesiones y conserva los datos.
+// Migration 009 on a database at 008 creates the account table and columns, empties sessions and keeps data.
 func TestMigracion009ConservaDatos(t *testing.T) {
 	ruta := filepath.Join(t.TempDir(), "maku.db")
 	db := ok(sql.Open("sqlite", "file:"+ruta+"?_pragma=foreign_keys(1)"))
@@ -83,19 +83,19 @@ func TestMigracion009ConservaDatos(t *testing.T) {
 	} {
 		var n int
 		if err := s.db.QueryRow(q).Scan(&n); err != nil || n != 0 {
-			t.Errorf("%s = %d, %v; quería 0", q, n, err)
+			t.Errorf("%s = %d, %v; want 0", q, n, err)
 		}
 	}
 	for _, tabla := range []string{"title", "progress", "mi_lista"} {
 		var n int
 		s.db.QueryRow(`SELECT COUNT(*) FROM ` + tabla).Scan(&n)
 		if n != 1 {
-			t.Errorf("%s tiene %d filas, quería 1", tabla, n)
+			t.Errorf("%s has %d rows, want 1", tabla, n)
 		}
 	}
 }
 
-// exec ejecuta una sentencia sobre la base del store o falla el test.
+// exec runs a statement on the store's database or fails the test.
 func exec(t *testing.T, s *Store, q string, args ...any) {
 	t.Helper()
 	if _, err := s.db.Exec(q, args...); err != nil {
@@ -138,7 +138,7 @@ func TestCrearSesionPerfilCeroEsNull(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM auth_session WHERE hash = 'h0' AND perfil_id IS NULL`); n != 1 {
-		t.Errorf("sesiones con perfil NULL = %d, quería 1", n)
+		t.Errorf("sessions with NULL profile = %d, want 1", n)
 	}
 }
 
@@ -154,13 +154,13 @@ func TestBorrarSesionesDeCuenta(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM auth_session WHERE cuenta_id = ?`, a); n != 0 {
-		t.Errorf("quedan %d sesiones de a", n)
+		t.Errorf("%d sessions of a remain", n)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM auth_session WHERE cuenta_id = ?`, b); n != 1 {
-		t.Errorf("sesiones de b = %d, quería 1", n)
+		t.Errorf("b's sessions = %d, want 1", n)
 	}
 	if err := s.BorrarSesionesDeCuenta(a); err != nil {
-		t.Errorf("sin sesiones: %v", err)
+		t.Errorf("no sessions: %v", err)
 	}
 }
 
@@ -169,11 +169,11 @@ func TestPrimerPerfilDe(t *testing.T) {
 	cuenta := ok(s.CrearCuenta(cuentaDe("ana", "usuario", false, true)))
 	exec(t, s, `DELETE FROM profile WHERE cuenta_id = ?`, cuenta)
 	if _, hay, err := s.PrimerPerfilDe(cuenta); hay || err != nil {
-		t.Fatalf("sin perfiles: %v, %v", hay, err)
+		t.Fatalf("no profiles: %v, %v", hay, err)
 	}
 	exec(t, s, `INSERT INTO profile(id, name, cuenta_id) VALUES (50, 'B', ?), (40, 'A', ?)`, cuenta, cuenta)
 	if id, hay, err := s.PrimerPerfilDe(cuenta); id != 40 || !hay || err != nil {
-		t.Errorf("con perfiles: %d, %v, %v; quería 40", id, hay, err)
+		t.Errorf("with profiles: %d, %v, %v; want 40", id, hay, err)
 	}
 }
 
@@ -182,7 +182,7 @@ func TestWALActivo(t *testing.T) {
 	var modo string
 	s.db.QueryRow(`PRAGMA journal_mode`).Scan(&modo)
 	if modo != "wal" {
-		t.Fatalf("journal_mode = %q, quería wal", modo)
+		t.Fatalf("journal_mode = %q, want wal", modo)
 	}
 }
 
@@ -213,14 +213,14 @@ func TestCRUDYCascada(t *testing.T) {
 		t.Fatalf("stream = %+v", x)
 	}
 
-	// Cascada: borrar el file borra sus streams.
+	// Cascade: deleting the file deletes its streams.
 	if err := s.BorrarFile(fil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.ObtenerStream(st); err == nil {
-		t.Fatal("el stream sigue existiendo tras borrar su file")
+		t.Fatal("the stream still exists after deleting its file")
 	}
-	// Borrado del resto de entidades.
+	// Deleting the remaining entities.
 	for _, b := range []func() error{
 		func() error { return s.BorrarStream(st) },
 		func() error { return s.BorrarEpisode(ep) }, func() error { return s.BorrarSeason(sea) },
@@ -231,7 +231,7 @@ func TestCRUDYCascada(t *testing.T) {
 		}
 	}
 	if _, err := s.ObtenerLibrary(lib); err == nil {
-		t.Fatal("la library sigue existiendo")
+		t.Fatal("the library still exists")
 	}
 }
 
@@ -241,9 +241,9 @@ func TestKeyframes(t *testing.T) {
 	tit := ok(s.InsertarTitle(Title{LibraryID: lib, Kind: "movie", Name: "P", Year: 2020}))
 	fil := ok(s.InsertarFile(File{TitleID: tit, Path: "/m/a.mkv"}))
 	if _, hay, err := s.ObtenerKeyframes(fil); hay || err != nil {
-		t.Fatalf("sin guardar: %v, %v", hay, err)
+		t.Fatalf("not saved: %v, %v", hay, err)
 	}
-	for _, b := range []string{"uno", "dos"} { // la segunda guarda reemplaza
+	for _, b := range []string{"uno", "dos"} { // the second save replaces
 		if err := s.GuardarKeyframes(fil, []byte(b)); err != nil {
 			t.Fatal(err)
 		}
@@ -251,23 +251,23 @@ func TestKeyframes(t *testing.T) {
 	if b, hay, err := s.ObtenerKeyframes(fil); string(b) != "dos" || !hay || err != nil {
 		t.Fatalf("obtener = %q, %v, %v", b, hay, err)
 	}
-	if err := s.ActualizarFile(fil, 1, 1); err != nil { // un cambio de archivo invalida el índice
+	if err := s.ActualizarFile(fil, 1, 1); err != nil { // a file change invalidates the index
 		t.Fatal(err)
 	}
 	if _, hay, _ := s.ObtenerKeyframes(fil); hay {
-		t.Fatal("el índice sobrevive a ActualizarFile")
+		t.Fatal("the index survives ActualizarFile")
 	}
 	s.GuardarKeyframes(fil, []byte("x"))
 	if err := s.BorrarFile(fil); err != nil {
 		t.Fatal(err)
 	}
 	if _, hay, _ := s.ObtenerKeyframes(fil); hay {
-		t.Fatal("el índice sobrevive al borrado del file (cascada)")
+		t.Fatal("the index survives deleting the file (cascade)")
 	}
 }
 
-// Con otra conexión escribiendo, una transacción que empieza leyendo (CrearCuenta) espera a
-// busy_timeout en vez de fallar con SQLITE_BUSY al promocionar el bloqueo (fallo D1).
+// With another connection writing, a transaction that starts by reading (CrearCuenta) waits up
+// to busy_timeout instead of failing with SQLITE_BUSY when upgrading the lock.
 func TestCrearCuentaEsperaAOtraEscritura(t *testing.T) {
 	ruta := filepath.Join(t.TempDir(), "maku.db")
 	s, err := Abrir(ruta)
@@ -290,10 +290,10 @@ func TestCrearCuentaEsperaAOtraEscritura(t *testing.T) {
 		_, err := s.CrearCuenta(Cuenta{Usuario: "admin", Hash: "x", Rol: "admin", Activa: true, Creada: 1})
 		res <- err
 	}()
-	// Mientras la otra conexión tiene el bloqueo, CrearCuenta no puede terminar: si lo hace, falló.
+	// While the other connection holds the lock, CrearCuenta cannot finish: if it does, that is a failure.
 	select {
 	case err := <-res:
-		t.Fatalf("CrearCuenta terminó con el bloqueo tomado por otra conexión: %v", err)
+		t.Fatalf("CrearCuenta finished while another connection held the lock: %v", err)
 	case <-time.After(300 * time.Millisecond):
 	}
 	if _, err := conn.ExecContext(context.Background(), `COMMIT`); err != nil {
@@ -302,9 +302,9 @@ func TestCrearCuentaEsperaAOtraEscritura(t *testing.T) {
 	select {
 	case err := <-res:
 		if err != nil {
-			t.Fatalf("CrearCuenta tras liberar el bloqueo: %v", err)
+			t.Fatalf("CrearCuenta after releasing the lock: %v", err)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("CrearCuenta no terminó tras liberar el bloqueo")
+		t.Fatal("CrearCuenta did not finish after the lock was released")
 	}
 }

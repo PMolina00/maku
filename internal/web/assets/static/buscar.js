@@ -1,5 +1,5 @@
-// Búsqueda en vivo (M-49): resultados mientras se escribe en /buscar y panel de sugerencias en la barra.
-// Solo se inserta el HTML que devuelve el servidor (ya escapado); ante cualquier fallo se navega a /buscar normal.
+// Live search: results while typing on /buscar and a suggestions dropdown in the top bar.
+// Only server-rendered (already escaped) HTML is inserted; on any failure it falls back to a normal /buscar navigation.
 (() => {
   const $ = (id) => document.getElementById(id);
   const ESPERA = 150;
@@ -16,7 +16,7 @@
     return extra ? url + (base ? '&' : '?') + extra : url;
   };
 
-  // Página /buscar: campo grande, chips y cuadrícula.
+  // /buscar page: large field, chips and grid.
   const q = $('q'), res = $('resultados');
   if (q && res) {
     const form = q.form, gen = form.elements.genero, borrar = $('q-borrar'), aviso = $('anuncio');
@@ -49,7 +49,7 @@
     });
   }
 
-  // Barra superior (escritorio): panel flotante tipo combobox.
+  // Top bar (desktop): combobox-style dropdown.
   const b = $('q-bar'), sug = $('sug');
   if (b && sug) {
     let espera, ctl, sel = -1;
@@ -99,7 +99,7 @@
     document.addEventListener('focusin', (ev) => { if (!b.form.contains(ev.target)) cerrar(); });
   }
 
-  // Atajo "/": enfoca el campo de búsqueda si el foco no está en otro campo.
+  // "/" shortcut: focuses the search field unless another field has focus.
   document.addEventListener('keydown', (ev) => {
     if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const t = ev.target;

@@ -1,6 +1,6 @@
 package ui
 
-// UsuarioFila es una fila de la pantalla Admin → Usuarios.
+// UsuarioFila is a row of the Admin → Users page.
 type UsuarioFila struct {
 	ID                                  int64
 	Usuario, Rol, Estado                string
@@ -9,7 +9,7 @@ type UsuarioFila struct {
 	Perfiles                            int
 }
 
-// UsuarioEditarVista es el modelo del formulario de edición de una cuenta.
+// UsuarioEditarVista is the model of the account edit form.
 type UsuarioEditarVista struct {
 	ID                                  int64
 	Usuario, Rol, Error                 string
@@ -17,11 +17,11 @@ type UsuarioEditarVista struct {
 	Activa                              bool
 }
 
-// NuevaUsuarioFila arma la fila con el texto de estado "activa" o "desactivada".
+// NuevaUsuarioFila builds the row with the status text "active" or "disabled".
 func NuevaUsuarioFila(usuario, rol string, administrar, solicitar, autoAprobar, activa bool, perfiles int) UsuarioFila {
-	estado := "desactivada"
+	estado := "disabled"
 	if activa {
-		estado = "activa"
+		estado = "active"
 	}
 	return UsuarioFila{Usuario: usuario, Rol: rol, Estado: estado, Administrar: administrar, Solicitar: solicitar,
 		AutoAprobar: autoAprobar, Activa: activa, Perfiles: perfiles}

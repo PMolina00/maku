@@ -1,4 +1,4 @@
-// Package scan recorre las raíces de la biblioteca y sincroniza la base (sin ffprobe).
+// Package scan walks the library roots and syncs the database (without ffprobe).
 package scan
 
 import (
@@ -12,13 +12,13 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Resumen cuenta lo ocurrido en un escaneo.
+// Resumen counts what happened during a scan.
 type Resumen struct{ Nuevos, Actualizados, SinCambios, Borrados, Errores, SinClasificar int }
 
 var extensiones = map[string]bool{".mkv": true, ".mp4": true, ".avi": true, ".m4v": true, ".webm": true}
 
-// Escanear sincroniza la base con el contenido de las raíces. Los errores por archivo
-// no abortan: se cuentan en Resumen.Errores. Respeta la cancelación de ctx.
+// Escanear syncs the database with the contents of the roots. Per-file errors
+// do not abort: they are counted in Resumen.Errores. It honours ctx cancellation.
 func Escanear(ctx context.Context, st *store.Store, raices []string) (Resumen, error) {
 	var r Resumen
 	for _, raiz := range raices {
@@ -48,7 +48,7 @@ func escanearRaiz(ctx context.Context, st *store.Store, raiz string, r *Resumen)
 		}
 		if werr != nil {
 			if ruta == raiz {
-				return werr // raíz ilegible: abortar sin borrar nada de la base
+				return werr // unreadable root: abort without deleting anything from the database
 			}
 			r.Errores++
 			if d != nil && d.IsDir() && ruta != raiz {
@@ -74,10 +74,10 @@ func escanearRaiz(ctx context.Context, st *store.Store, raiz string, r *Resumen)
 	if err != nil {
 		return fmt.Errorf("recorrer %q: %w", raiz, err)
 	}
-	// Una raíz sin ningún vídeo cuando antes los había suele ser un NFS sin montar:
-	// no se borra nada para no perder la biblioteca.
+	// A root with no videos when there used to be some is usually an unmounted NFS share:
+	// nothing is deleted so the library is not lost.
 	if len(vistos) == 0 && len(previos) > 0 {
-		return fmt.Errorf("la raíz %q no contiene vídeos pero la base tiene %d: ¿está montada?", raiz, len(previos))
+		return fmt.Errorf("root %q contains no videos but the database has %d: is it mounted?", raiz, len(previos))
 	}
 	for id, p := range previos {
 		if vistos[p] {
@@ -91,17 +91,17 @@ func escanearRaiz(ctx context.Context, st *store.Store, raiz string, r *Resumen)
 	return nil
 }
 
-// procesar crea o actualiza el file de un vídeo según su size y mtime.
+// procesar creates or updates a video's file according to its size and mtime.
 func procesar(st *store.Store, lib int64, raiz, ruta string, d fs.DirEntry, r *Resumen) error {
 	info, err := d.Info()
 	if err != nil {
-		return fmt.Errorf("leer info de %q: %w", ruta, err)
+		return fmt.Errorf("read info of %q: %w", ruta, err)
 	}
 	size, mtime := info.Size(), info.ModTime().UnixNano()
-	// Se parsea la ruta relativa a la raíz para que las carpetas superiores no cuenten.
+	// The path is parsed relative to the root so parent folders do not count.
 	rel, err := filepath.Rel(raiz, ruta)
 	if err != nil {
-		return fmt.Errorf("ruta relativa de %q: %w", ruta, err)
+		return fmt.Errorf("relative path of %q: %w", ruta, err)
 	}
 	n, perr := naming.Parse(rel)
 	f, ok, err := st.FilePorPath(ruta)
@@ -109,7 +109,7 @@ func procesar(st *store.Store, lib int64, raiz, ruta string, d fs.DirEntry, r *R
 		return err
 	}
 	if ok {
-		// Si cambió el reconocimiento del nombre, se rehace el file para no dejar duplicados.
+		// If name recognition changed, the file is rebuilt to avoid leaving duplicates.
 		sinClas, err := st.FileSinClasificar(f.ID)
 		if err != nil {
 			return err
@@ -134,7 +134,7 @@ func procesar(st *store.Store, lib int64, raiz, ruta string, d fs.DirEntry, r *R
 	}
 	nf := store.File{Path: ruta, Size: size, Mtime: mtime}
 	if perr != nil {
-		// Nombre no reconocido: entra como película "sin clasificar" para poder reproducirla.
+		// Unrecognised name: it enters as an "unclassified" movie so it can still be played.
 		base := strings.TrimSuffix(filepath.Base(ruta), filepath.Ext(ruta))
 		if nf.TitleID, err = st.AsegurarTitleSinClasificar(lib, base, filepath.Base(filepath.Dir(ruta))); err != nil {
 			return err

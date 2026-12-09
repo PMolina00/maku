@@ -9,7 +9,7 @@ package ui
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// AdminUsuarioNuevo es la página de alta de cuenta; usuario y rol se precargan con lo enviado.
+// AdminUsuarioNuevo is the new account page; usuario and rol are prefilled with the submitted values.
 func AdminUsuarioNuevo(css, mensaje, usuario, rol string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -39,7 +39,7 @@ func AdminUsuarioNuevo(css, mensaje, usuario, rol string) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Nuevo usuario</h1></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">New user</h1></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -78,7 +78,7 @@ func AdminUsuarioNuevo(css, mensaje, usuario, rol string) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, " <form class=\"mk-form\" method=\"post\" action=\"/admin/usuarios\"><label for=\"nu-usuario\"><span class=\"dp-label dp-dim\">Usuario</span> <span class=\"dp-field\"><input id=\"nu-usuario\" type=\"text\" name=\"usuario\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, " <form class=\"mk-form\" method=\"post\" action=\"/admin/usuarios\"><label for=\"nu-usuario\"><span class=\"dp-label dp-dim\">Username</span> <span class=\"dp-field\"><input id=\"nu-usuario\" type=\"text\" name=\"usuario\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -91,7 +91,7 @@ func AdminUsuarioNuevo(css, mensaje, usuario, rol string) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" autocomplete=\"off\" required></span></label> <label for=\"nu-clave\"><span class=\"dp-label dp-dim\">Contraseña</span> <span class=\"dp-field\"><input id=\"nu-clave\" type=\"password\" name=\"clave\" autocomplete=\"new-password\" required></span></label> <label for=\"nu-rol\"><span class=\"dp-label dp-dim\">Rol</span> <span class=\"dp-field\"><select id=\"nu-rol\" name=\"rol\"><option value=\"usuario\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\" autocomplete=\"off\" required></span></label> <label for=\"nu-clave\"><span class=\"dp-label dp-dim\">Password</span> <span class=\"dp-field\"><input id=\"nu-clave\" type=\"password\" name=\"clave\" autocomplete=\"new-password\" required></span></label> <label for=\"nu-rol\"><span class=\"dp-label dp-dim\">Role</span> <span class=\"dp-field\"><select id=\"nu-rol\" name=\"rol\"><option value=\"usuario\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -111,13 +111,13 @@ func AdminUsuarioNuevo(css, mensaje, usuario, rol string) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, ">admin</option></select></span></label> <label><input type=\"checkbox\" name=\"administrar\"> <span class=\"dp-label\">Administrar</span></label> <label><input type=\"checkbox\" name=\"solicitar\"> <span class=\"dp-label\">Solicitar</span></label> <label><input type=\"checkbox\" name=\"auto_aprobar\"> <span class=\"dp-label\">Aprobación automática</span></label> <button class=\"dp-btn primary\" type=\"submit\">Crear cuenta</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, ">admin</option></select></span></label> <label><input type=\"checkbox\" name=\"administrar\"> <span class=\"dp-label\">Administer</span></label> <label><input type=\"checkbox\" name=\"solicitar\"> <span class=\"dp-label\">Request</span></label> <label><input type=\"checkbox\" name=\"auto_aprobar\"> <span class=\"dp-label\">Auto-approve</span></label> <button class=\"dp-btn primary\" type=\"submit\">Create account</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = marco("u-nuevo", "Cuenta").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = marco("u-nuevo", "Account").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -127,7 +127,7 @@ func AdminUsuarioNuevo(css, mensaje, usuario, rol string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Nuevo usuario", css, "admin").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("New user", css, "admin").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

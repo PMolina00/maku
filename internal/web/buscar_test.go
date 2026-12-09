@@ -27,22 +27,22 @@ func TestBuscarTitulosAcentosPalabrasYOrden(t *testing.T) {
 		}
 		return strings.Join(s, ",")
 	}
-	// Sin acentos ni mayúsculas; primero los que empiezan por la consulta (alfabético), luego palabra que empieza, luego el resto.
+	// Without accents or uppercase; first those starting with the query (alphabetical), then a word that starts with it, then the rest.
 	if got := ids(buscarTitulos(ts, "POKEMON", "")); got != "3,6,2,1,4" {
-		t.Errorf("orden = %s", got)
+		t.Errorf("order = %s", got)
 	}
-	// Varias palabras en cualquier orden, también contra el título original.
+	// Several words in any order, also against the original title.
 	if got := ids(buscarTitulos(ts, "zero pokemon", "")); got != "2" {
-		t.Errorf("varias palabras = %s", got)
+		t.Errorf("several words = %s", got)
 	}
 	if got := ids(buscarTitulos(ts, "kanto los", "")); got != "1" {
-		t.Errorf("otro orden = %s", got)
+		t.Errorf("another order = %s", got)
 	}
 	if got := ids(buscarTitulos(ts, "pokemon", "animacion")); got != "6" {
-		t.Errorf("género = %s", got)
+		t.Errorf("genre = %s", got)
 	}
 	if got := buscarTitulos(ts, "", ""); len(got) != len(ts) {
-		t.Errorf("sin filtro devuelve %d", len(got))
+		t.Errorf("without a filter it returns %d", len(got))
 	}
 }
 
@@ -51,32 +51,32 @@ func TestBuscarPaginaFragmentosYRedireccion(t *testing.T) {
 	peli, _, _, _ := sembrar(t, st)
 	sembrarMeta(t, st, peli, store.Meta{Titulo: "Akira (ES)", Generos: "Animación"}, true)
 
-	// Página completa: campo grande, chips y resultados; sin el campo de la barra.
+	// Full page: large field, chips and results; without the bar's field.
 	_, c := pedir(t, srv.URL+"/buscar?q=akira", ck, "")
-	for _, s := range []string{"<html", `id="q"`, `id="resultados"`, "Akira (ES)", "1 resultado", `aria-current`, "buscar.js"} {
+	for _, s := range []string{"<html", `id="q"`, `id="resultados"`, "Akira (ES)", "1 result", `aria-current`, "buscar.js"} {
 		if !strings.Contains(c, s) {
-			t.Errorf("/buscar sin %q", s)
+			t.Errorf("/buscar without %q", s)
 		}
 	}
 	if strings.Contains(c, `id="q-bar"`) {
-		t.Error("/buscar no debe llevar el campo de la barra")
+		t.Error("/buscar must not carry the bar's field")
 	}
-	// Sin filtro: explorar por género y todos los títulos.
+	// Without a filter: browse by genre and all titles.
 	_, c = pedir(t, srv.URL+"/buscar", ck, "")
-	if !strings.Contains(c, "Explorar por género") || !strings.Contains(c, "Akira (ES)") || !strings.Contains(c, "autofocus") {
-		t.Error("/buscar sin filtro no explora")
+	if !strings.Contains(c, "Browse by genre") || !strings.Contains(c, "Akira (ES)") || !strings.Contains(c, "autofocus") {
+		t.Error("/buscar without a filter does not browse")
 	}
-	// Fragmento de resultados: sin documento completo.
+	// Results fragment: no full document.
 	_, c = pedir(t, srv.URL+"/buscar?q=akira&parcial=1", ck, "")
 	if strings.Contains(c, "<html") || strings.Contains(c, "<body") || !strings.Contains(c, "Akira (ES)") || !strings.Contains(c, `data-total="1"`) {
-		t.Errorf("parcial mal: %q", c)
+		t.Errorf("bad fragment: %q", c)
 	}
-	// Otras páginas con sesión llevan el campo de la barra.
+	// Other pages with a session carry the bar's field.
 	_, c = pedir(t, srv.URL+"/", ck, "")
 	if !strings.Contains(c, `id="q-bar"`) || !strings.Contains(c, `role="combobox"`) {
-		t.Error("la portada no lleva el campo de la barra")
+		t.Error("the home page does not carry the bar's field")
 	}
-	// Enlaces viejos redirigen a /buscar.
+	// Old links redirect to /buscar.
 	cl := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	for ruta, dest := range map[string]string{"/?q=x": "/buscar?q=x", "/?genero=Drama": "/buscar?genero=Drama"} {
 		req, _ := http.NewRequest("GET", srv.URL+ruta, nil)
@@ -90,7 +90,7 @@ func TestBuscarPaginaFragmentosYRedireccion(t *testing.T) {
 			t.Errorf("%s -> %d %q", ruta, r.StatusCode, r.Header.Get("Location"))
 		}
 	}
-	// Sin sesión: login.
+	// Without a session: login.
 	req, _ := http.NewRequest("GET", srv.URL+"/buscar?q=x&parcial=1", nil)
 	r, err := cl.Do(req)
 	if err != nil {
@@ -98,7 +98,7 @@ func TestBuscarPaginaFragmentosYRedireccion(t *testing.T) {
 	}
 	r.Body.Close()
 	if r.StatusCode/100 != 3 || r.Header.Get("Location") != "/login" {
-		t.Errorf("sin sesión: %d %q", r.StatusCode, r.Header.Get("Location"))
+		t.Errorf("without a session: %d %q", r.StatusCode, r.Header.Get("Location"))
 	}
 }
 
@@ -106,15 +106,15 @@ func TestBuscarEnlaceSolicitar(t *testing.T) {
 	srv, ck, _, _ := entornoFile(t)
 	_, c := pedir(t, srv.URL+"/buscar?q=a+b%26c", ck, "")
 	if !strings.Contains(c, `href="/solicitar?q=a+b%26c"`) {
-		t.Errorf("sin enlace a solicitar con q escapado: %q", c)
+		t.Errorf("without a link to solicitar with escaped q: %q", c)
 	}
-	if !strings.Contains(c, "¿No está? Solicitalo") {
-		t.Error("sin texto del enlace")
+	if !strings.Contains(c, "Not here? Request it") {
+		t.Error("no link text")
 	}
 	_, c = pedir(t, srv.URL+"/buscar", ck, "")
-	// La barra de navegación (N-01) enlaza /solicitar en todas las páginas: aquí solo el enlace de Buscar.
+	// The navigation bar links /solicitar on every page: here only the Search link.
 	if strings.Contains(c, "/solicitar?q=") {
-		t.Error("sin texto de búsqueda no debe haber enlace")
+		t.Error("without search text there must be no link")
 	}
 }
 
@@ -124,8 +124,8 @@ func TestBuscarSinPermisoNoHayEnlaceSolicitar(t *testing.T) {
 	if err := ui.ResultadosBuscar(ui.BuscarVista{Q: "algo"}).Render(ctx, &b); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(b.String(), "¿No está? Solicitalo") || strings.Contains(b.String(), "/solicitar?q=") {
-		t.Errorf("sin permiso no debe haber enlace: %q", b.String())
+	if strings.Contains(b.String(), "Not here? Request it") || strings.Contains(b.String(), "/solicitar?q=") {
+		t.Errorf("without permission there must be no link: %q", b.String())
 	}
 	b.Reset()
 	ctx = ui.ConVisitante(context.Background(), ui.Visitante{Solicitar: true})
@@ -133,7 +133,7 @@ func TestBuscarSinPermisoNoHayEnlaceSolicitar(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(b.String(), `href="/solicitar?q=a%26b+c"`) {
-		t.Errorf("enlace sin escapar: %q", b.String())
+		t.Errorf("unescaped link: %q", b.String())
 	}
 }
 
@@ -150,13 +150,13 @@ func TestBuscarSugerenciasMaximo8(t *testing.T) {
 	}
 	_, c := pedir(t, srv.URL+"/buscar?q=peli&sugerir=1", ck, "")
 	if n := strings.Count(c, `class="mk-sug-item"`); n != 8 {
-		t.Errorf("sugerencias = %d, quiero 8", n)
+		t.Errorf("suggestions = %d, want 8", n)
 	}
-	if strings.Contains(c, "<html") || !strings.Contains(c, "Ver todos los resultados") || !strings.Contains(c, `href="/buscar?q=peli"`) {
-		t.Errorf("fragmento mal: %q", c)
+	if strings.Contains(c, "<html") || !strings.Contains(c, "See all results") || !strings.Contains(c, `href="/buscar?q=peli"`) {
+		t.Errorf("bad fragment: %q", c)
 	}
-	// q largo se recorta sin romper.
+	// A long q is trimmed without breaking.
 	if r, _ := pedir(t, srv.URL+"/buscar?q="+strings.Repeat("a", 500), ck, ""); r.StatusCode != 200 {
-		t.Errorf("q largo: %d", r.StatusCode)
+		t.Errorf("long q: %d", r.StatusCode)
 	}
 }

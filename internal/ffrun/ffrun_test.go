@@ -28,8 +28,8 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// ejecutarHelper implementa el subproceso utilizado para probar límites, prioridades,
-// cancelación por grupo y captura de stderr.
+// ejecutarHelper implements the subprocess used to test limits, priorities,
+// group cancellation and stderr capture.
 func ejecutarHelper() {
 	if len(os.Args) < 3 || os.Args[1] != "helper" {
 		os.Exit(0)
@@ -222,7 +222,7 @@ func (c *coordinador) esperarActivos(t *testing.T, n int, timeout time.Duration)
 		select {
 		case <-c.notificar:
 		case <-tope:
-			t.Fatalf("tiempo de espera agotado esperando %d activos, hay %d", n, activos)
+			t.Fatalf("timed out waiting for %d active, have %d", n, activos)
 		}
 	}
 }
@@ -276,11 +276,11 @@ func leerNiceProcStat(pid int) (int, error) {
 	str := string(datos)
 	idx := strings.LastIndex(str, ")")
 	if idx == -1 {
-		return 0, fmt.Errorf("formato no reconocido en /proc/%d/stat: %s", pid, str)
+		return 0, fmt.Errorf("unrecognized format in /proc/%d/stat: %s", pid, str)
 	}
 	campos := strings.Fields(str[idx+1:])
-	// campos[0] es state (campo 3)
-	// campos[16] es nice (campo 19)
+	// campos[0] is state (field 3)
+	// campos[16] is nice (field 19)
 	if len(campos) < 17 {
 		return 0, fmt.Errorf("campos insuficientes en /proc/%d/stat: %d", pid, len(campos))
 	}
@@ -295,7 +295,7 @@ func leerEstadoProcStat(pid int) (string, error) {
 	str := string(datos)
 	idx := strings.LastIndex(str, ")")
 	if idx == -1 {
-		return "", fmt.Errorf("formato no reconocido en /proc/%d/stat: %s", pid, str)
+		return "", fmt.Errorf("unrecognized format in /proc/%d/stat: %s", pid, str)
 	}
 	campos := strings.Fields(str[idx+1:])
 	if len(campos) < 1 {
@@ -325,7 +325,7 @@ func esperarEstado(t *testing.T, pid int, esperado string, timeout time.Duration
 			return
 		}
 		if time.Now().After(tope) {
-			t.Fatalf("tiempo agotado esperando estado %s para pid %d (actual: %s, err: %v)", esperado, pid, st, err)
+			t.Fatalf("timed out waiting for state %s for pid %d (current: %s, err: %v)", esperado, pid, st, err)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -340,14 +340,14 @@ func esperarNoEstado(t *testing.T, pid int, noEsperado string, timeout time.Dura
 			return
 		}
 		if time.Now().After(tope) {
-			t.Fatalf("tiempo agotado esperando que pid %d no esté en estado %s (actual: %s, err: %v)", pid, noEsperado, st, err)
+			t.Fatalf("timed out waiting for pid %d to leave state %s (current: %s, err: %v)", pid, noEsperado, st, err)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 }
 
-// CA-1: límite 2 con 5 procesos.
-func TestCA1_Limite2Con5Procesos(t *testing.T) {
+// Limit 2 with 5 processes.
+func TestLimite2Con5Procesos(t *testing.T) {
 	t.Setenv(envHelper, "1")
 	coord := nuevoCoordinador(t)
 
@@ -376,7 +376,7 @@ func TestCA1_Limite2Con5Procesos(t *testing.T) {
 		coord.esperarPids(t, i+1, 3*time.Second)
 		coord.mu.Lock()
 		if coord.activos > 2 || coord.maximos > 2 {
-			t.Fatalf("máximo de activos superó 2: activos=%d, maximos=%d", coord.activos, coord.maximos)
+			t.Fatalf("active maximum exceeded 2: activos=%d, maximos=%d", coord.activos, coord.maximos)
 		}
 		coord.mu.Unlock()
 		coord.liberarUno()
@@ -395,36 +395,36 @@ func TestCA1_Limite2Con5Procesos(t *testing.T) {
 	coord.mu.Unlock()
 
 	if finalMax > 2 {
-		t.Errorf("máximo de procesos vivos simultáneos fue %d (esperado <= 2)", finalMax)
+		t.Errorf("maximum simultaneous live processes was %d (expected <= 2)", finalMax)
 	}
 	if total != 5 {
-		t.Errorf("procesos totales ejecutados: %d (esperado 5)", total)
+		t.Errorf("total processes run: %d (expected 5)", total)
 	}
 }
 
-// CA-2: valores por defecto 4/1.
-func TestCA2_ValoresPorDefecto(t *testing.T) {
+// Default values 4/1.
+func TestValoresPorDefecto(t *testing.T) {
 	def := DefaultConfig()
 	if def.Limites[Reproduccion] != 4 {
-		t.Errorf("límite por defecto Reproduccion = %d (esperado 4)", def.Limites[Reproduccion])
+		t.Errorf("default limit Reproduccion = %d (expected 4)", def.Limites[Reproduccion])
 	}
 	if def.Limites[Fondo] != 1 {
-		t.Errorf("límite por defecto Fondo = %d (esperado 1)", def.Limites[Fondo])
+		t.Errorf("default limit Fondo = %d (expected 1)", def.Limites[Fondo])
 	}
 
 	e := New(Config{})
 	if e.Limite(Reproduccion) != 4 {
-		t.Errorf("e.Limite(Reproduccion) = %d (esperado 4)", e.Limite(Reproduccion))
+		t.Errorf("e.Limite(Reproduccion) = %d (expected 4)", e.Limite(Reproduccion))
 	}
 	if e.Limite(Fondo) != 1 {
-		t.Errorf("e.Limite(Fondo) = %d (esperado 1)", e.Limite(Fondo))
+		t.Errorf("e.Limite(Fondo) = %d (expected 1)", e.Limite(Fondo))
 	}
 
 	t.Setenv(envHelper, "1")
 	bin := binarioTest(t)
 	ctx := context.Background()
 
-	// Probar 5 procesos de reproducción con default (deben correr máx 4 simultáneos)
+	// 5 playback processes with defaults (at most 4 may run simultaneously)
 	coordRep := nuevoCoordinador(t)
 	var wgRep sync.WaitGroup
 	for i := 0; i < 5; i++ {
@@ -439,7 +439,7 @@ func TestCA2_ValoresPorDefecto(t *testing.T) {
 	maxRep := coordRep.maximos
 	coordRep.mu.Unlock()
 	if maxRep > 4 {
-		t.Errorf("reproducción superó límite 4: %d", maxRep)
+		t.Errorf("playback exceeded limit 4: %d", maxRep)
 	}
 	for i := 0; i < 5; i++ {
 		coordRep.esperarPids(t, i+1, 3*time.Second)
@@ -447,7 +447,7 @@ func TestCA2_ValoresPorDefecto(t *testing.T) {
 	}
 	wgRep.Wait()
 
-	// Probar 2 procesos de fondo con default (deben correr máx 1 simultáneo)
+	// 2 background processes with defaults (at most 1 may run at a time)
 	coordFondo := nuevoCoordinador(t)
 	var wgFondo sync.WaitGroup
 	for i := 0; i < 2; i++ {
@@ -463,7 +463,7 @@ func TestCA2_ValoresPorDefecto(t *testing.T) {
 	maxFondo := coordFondo.maximos
 	coordFondo.mu.Unlock()
 	if maxFondo > 1 {
-		t.Errorf("fondo superó límite 1: %d", maxFondo)
+		t.Errorf("background exceeded limit 1: %d", maxFondo)
 	}
 	for i := 0; i < 2; i++ {
 		coordFondo.esperarPids(t, i+1, 3*time.Second)
@@ -472,8 +472,8 @@ func TestCA2_ValoresPorDefecto(t *testing.T) {
 	wgFondo.Wait()
 }
 
-// CA-3: la reproducción arranca en menos de 200 ms con el fondo lleno.
-func TestCA3_ReproduccionArrancaRapidoConFondoLleno(t *testing.T) {
+// Playback starts in under 200 ms with the background class full.
+func TestReproduccionArrancaRapidoConFondoLleno(t *testing.T) {
 	t.Setenv(envHelper, "1")
 	bin := binarioTest(t)
 	coordFondo := nuevoCoordinador(t)
@@ -486,7 +486,7 @@ func TestCA3_ReproduccionArrancaRapidoConFondoLleno(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// 1. Llenamos el fondo
+	// 1. Fill the background class
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
@@ -496,7 +496,7 @@ func TestCA3_ReproduccionArrancaRapidoConFondoLleno(t *testing.T) {
 
 	coordFondo.esperarActivos(t, 1, 3*time.Second)
 
-	// 2. Medimos tiempo de arranque de la reproducción
+	// 2. Measure playback start time
 	inicio := time.Now()
 	wg.Add(1)
 	go func() {
@@ -508,7 +508,7 @@ func TestCA3_ReproduccionArrancaRapidoConFondoLleno(t *testing.T) {
 	duracion := time.Since(inicio)
 
 	if duracion >= 200*time.Millisecond {
-		t.Fatalf("la reproducción tardó %v (esperado < 200ms)", duracion)
+		t.Fatalf("playback took %v (expected < 200ms)", duracion)
 	}
 
 	coordRep.liberarTodos()
@@ -516,10 +516,10 @@ func TestCA3_ReproduccionArrancaRapidoConFondoLleno(t *testing.T) {
 	wg.Wait()
 }
 
-// CA-4: en Linux, comparar el campo 19 de /proc/<pid>/stat y el valor de ioprio_get.
-func TestCA4_PrioridadLinuxStatEIOPrio(t *testing.T) {
+// On Linux, compare field 19 of /proc/<pid>/stat and the ioprio_get value.
+func TestPrioridadLinuxStatEIOPrio(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-4 solo aplica en Linux")
+		t.Skip("applies on Linux only")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -534,7 +534,7 @@ func TestCA4_PrioridadLinuxStatEIOPrio(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// Probar clase Fondo
+	// Fondo class
 	var wg sync.WaitGroup
 	wg.Add(1)
 	go func() {
@@ -550,25 +550,25 @@ func TestCA4_PrioridadLinuxStatEIOPrio(t *testing.T) {
 
 	niceFondo, err := leerNiceProcStat(pidFondo)
 	if err != nil {
-		t.Fatalf("error leyendo stat de fondo (%d): %v", pidFondo, err)
+		t.Fatalf("error reading background stat (%d): %v", pidFondo, err)
 	}
 	if niceFondo != 10 {
-		t.Errorf("nice fondo en campo 19 de /proc/%d/stat = %d (esperado 10)", pidFondo, niceFondo)
+		t.Errorf("background nice in field 19 de /proc/%d/stat = %d (expected 10)", pidFondo, niceFondo)
 	}
 
 	ioprioFondo, err := ObtenerIOPrio(pidFondo)
 	if err != nil {
-		t.Fatalf("error en ioprio_get para fondo (%d): %v", pidFondo, err)
+		t.Fatalf("ioprio_get error for background (%d): %v", pidFondo, err)
 	}
 	esperadoFondo := IOPrioValor(IOPrioClassBE, 7)
 	if ioprioFondo != esperadoFondo {
-		t.Errorf("ioprio_get fondo = %d (esperado %d)", ioprioFondo, esperadoFondo)
+		t.Errorf("ioprio_get background = %d (expected %d)", ioprioFondo, esperadoFondo)
 	}
 
 	coord.liberarTodos()
 	wg.Wait()
 
-	// Probar clase Reproducción
+	// Reproduccion class
 	coordRep := nuevoCoordinador(t)
 	wg.Add(1)
 	go func() {
@@ -584,41 +584,41 @@ func TestCA4_PrioridadLinuxStatEIOPrio(t *testing.T) {
 
 	niceRep, err := leerNiceProcStat(pidRep)
 	if err != nil {
-		t.Fatalf("error leyendo stat de reproducción (%d): %v", pidRep, err)
+		t.Fatalf("error reading playback stat (%d): %v", pidRep, err)
 	}
 	if niceRep != 0 {
-		t.Errorf("nice reproducción en campo 19 de /proc/%d/stat = %d (esperado 0)", pidRep, niceRep)
+		t.Errorf("playback nice in field 19 of /proc/%d/stat = %d (expected 0)", pidRep, niceRep)
 	}
 
 	ioprioRep, err := ObtenerIOPrio(pidRep)
 	if err != nil {
-		t.Fatalf("error en ioprio_get para reproducción (%d): %v", pidRep, err)
+		t.Fatalf("ioprio_get error for playback (%d): %v", pidRep, err)
 	}
 	esperadoRep := IOPrioValor(IOPrioClassBE, 0)
 	if ioprioRep != esperadoRep {
-		t.Errorf("ioprio_get reproducción = %d (esperado %d)", ioprioRep, esperadoRep)
+		t.Errorf("ioprio_get playback = %d (expected %d)", ioprioRep, esperadoRep)
 	}
 
 	coordRep.liberarTodos()
 	wg.Wait()
 }
 
-// CA-5: en no Linux no se devuelve error por nice/ionice.
-func TestCA5_NoLinuxSinErrorNiceIonice(t *testing.T) {
+// On non-Linux, nice/ionice do not return an error.
+func TestNoLinuxSinErrorNiceIonice(t *testing.T) {
 	if runtime.GOOS == "linux" {
-		t.Skip("prueba específica de comportamiento en no-Linux")
+		t.Skip("non-Linux behavior test")
 	}
 	err := aplicarPrioridad(os.Getpid(), Prioridad{Nice: 10, IOPrio: 16391})
 	if err != nil {
-		t.Errorf("aplicarPrioridad en no-Linux devolvió error inesperado: %v", err)
+		t.Errorf("aplicarPrioridad on non-Linux returned an unexpected error: %v", err)
 	}
 }
 
-// CA-6: tras pausar, el estado es 'T' y el contador del helper no avanza en 500 ms;
-// tras reanudar, el contador avanza y el error es nil.
-func TestCA6_PausaManualContadorHelper(t *testing.T) {
+// After pausing, the state is 'T' and the helper's counter does not advance in 500 ms;
+// after resuming, the counter advances and the error is nil.
+func TestPausaManualContadorHelper(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-6 aplica en Linux")
+		t.Skip("applies on Linux only")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -640,10 +640,10 @@ func TestCA6_PausaManualContadorHelper(t *testing.T) {
 
 	pid := p.PID()
 	if pid <= 0 {
-		t.Fatalf("PID inválido: %d", pid)
+		t.Fatalf("invalid PID: %d", pid)
 	}
 
-	// Esperar a que empiece a contar (al menos c >= 2)
+	// Wait for it to start counting (at least c >= 2)
 	tope := time.Now().Add(3 * time.Second)
 	for {
 		c := leerContador(ruta)
@@ -651,33 +651,33 @@ func TestCA6_PausaManualContadorHelper(t *testing.T) {
 			break
 		}
 		if time.Now().After(tope) {
-			t.Fatalf("timeout esperando inicio de contador, valor actual: %d", c)
+			t.Fatalf("timeout waiting for the counter to start, current value: %d", c)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 
-	// Pausar proceso manualmente
+	// Pause the process manually
 	if err := p.Pausar(); err != nil {
-		t.Fatalf("error al pausar: %v", err)
+		t.Fatalf("error pausing: %v", err)
 	}
 
-	// Verificar que el estado pasa a 'T'
+	// Check the state becomes 'T'
 	esperarEstado(t, pid, "T", 1*time.Second)
 
-	// Verificar que el contador no avanza en 500 ms
+	// Check the counter does not advance in 500 ms
 	c1 := leerContador(ruta)
 	time.Sleep(500 * time.Millisecond)
 	c2 := leerContador(ruta)
 	if c1 != c2 {
-		t.Fatalf("el contador avanzó durante la pausa: antes=%d, después=%d", c1, c2)
+		t.Fatalf("the counter advanced during the pause: before=%d, after=%d", c1, c2)
 	}
 
-	// Reanudar proceso
+	// Resume the process
 	if err := p.Reanudar(); err != nil {
-		t.Fatalf("error al reanudar: %v", err)
+		t.Fatalf("error resuming: %v", err)
 	}
 
-	// Verificar que el contador avanza
+	// Check the counter advances
 	tope = time.Now().Add(3 * time.Second)
 	for {
 		c3 := leerContador(ruta)
@@ -685,22 +685,22 @@ func TestCA6_PausaManualContadorHelper(t *testing.T) {
 			break
 		}
 		if time.Now().After(tope) {
-			t.Fatalf("el contador no avanzó tras reanudar: c2=%d, c3=%d", c2, c3)
+			t.Fatalf("the counter did not advance after resuming: c2=%d, c3=%d", c2, c3)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 
-	// Esperar a que el proceso termine con salida 0 (error nil)
+	// Wait for the process to finish with exit 0 (nil error)
 	waitErr := p.Wait()
 	if waitErr != nil {
-		t.Fatalf("se esperaba error nil tras terminar contador, llegó: %v", waitErr)
+		t.Fatalf("expected nil error after the counter finished, got: %v", waitErr)
 	}
 }
 
-// CA-7: el fondo pasa a 'T' en ≤200 ms al arrancar una reproducción y solo se reanuda al terminar la segunda reproducción.
-func TestCA7_PausaAutomaticaFondoConReproducciones(t *testing.T) {
+// The background process goes to 'T' within 200 ms when a playback starts and only resumes once the second playback ends.
+func TestPausaAutomaticaFondoConReproducciones(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-7 aplica en Linux")
+		t.Skip("applies on Linux only")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -710,10 +710,10 @@ func TestCA7_PausaAutomaticaFondoConReproducciones(t *testing.T) {
 	ctxFondo, cancelFondo := context.WithCancel(context.Background())
 	defer cancelFondo()
 
-	// 1. Arrancar fondo
+	// 1. Start background
 	pFondo, err := e.Start(ctxFondo, Fondo, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar fondo: %v", err)
+		t.Fatalf("error starting background: %v", err)
 	}
 	defer func() {
 		cancelFondo()
@@ -723,12 +723,12 @@ func TestCA7_PausaAutomaticaFondoConReproducciones(t *testing.T) {
 	pidFondo := pFondo.PID()
 	esperarNoEstado(t, pidFondo, "T", 1*time.Second)
 
-	// 2. Arrancar primera reproducción y medir tiempo a 'T'
+	// 2. Start the first playback and measure time to 'T'
 	ctxRep1, cancelRep1 := context.WithCancel(context.Background())
 	inicio := time.Now()
 	pRep1, err := e.Start(ctxRep1, Reproduccion, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar reproducción 1: %v", err)
+		t.Fatalf("error starting playback 1: %v", err)
 	}
 	defer func() {
 		cancelRep1()
@@ -738,46 +738,46 @@ func TestCA7_PausaAutomaticaFondoConReproducciones(t *testing.T) {
 	esperarEstado(t, pidFondo, "T", 200*time.Millisecond)
 	duracion := time.Since(inicio)
 	if duracion > 200*time.Millisecond {
-		t.Fatalf("el fondo tardó %v en pasar a 'T' (esperado <= 200ms)", duracion)
+		t.Fatalf("background took %v to reach 'T' (expected <= 200ms)", duracion)
 	}
 
-	// 3. Arrancar segunda reproducción
+	// 3. Start the second playback
 	ctxRep2, cancelRep2 := context.WithCancel(context.Background())
 	pRep2, err := e.Start(ctxRep2, Reproduccion, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar reproducción 2: %v", err)
+		t.Fatalf("error starting playback 2: %v", err)
 	}
 	defer func() {
 		cancelRep2()
 		_ = pRep2.Wait()
 	}()
 
-	// 4. Terminar primera reproducción
+	// 4. End the first playback
 	cancelRep1()
 	_ = pRep1.Wait()
 
-	// 5. Verificar que el fondo sigue en 'T' (solo se reanuda al terminar la segunda)
+	// 5. Check the background stays in 'T' (it only resumes when the second ends)
 	time.Sleep(100 * time.Millisecond)
 	st, err := leerEstadoProcStat(pidFondo)
 	if err != nil {
-		t.Fatalf("error leyendo estado de fondo: %v", err)
+		t.Fatalf("error reading background state: %v", err)
 	}
 	if st != "T" {
-		t.Fatalf("el fondo se reanudó antes de terminar la segunda reproducción (estado: %s)", st)
+		t.Fatalf("background resumed before the second playback ended (state: %s)", st)
 	}
 
-	// 6. Terminar segunda reproducción
+	// 6. End the second playback
 	cancelRep2()
 	_ = pRep2.Wait()
 
-	// 7. Verificar que el fondo se reanuda (sale de 'T')
+	// 7. Check the background resumes (leaves 'T')
 	esperarNoEstado(t, pidFondo, "T", 1*time.Second)
 }
 
-// CA-8: un fondo lanzado con una reproducción activa queda pausado.
-func TestCA8_FondoLanzadoConReproduccionNacePausado(t *testing.T) {
+// A background process started while a playback is active ends up paused.
+func TestFondoLanzadoConReproduccionNacePausado(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-8 aplica en Linux")
+		t.Skip("applies on Linux only")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -789,7 +789,7 @@ func TestCA8_FondoLanzadoConReproduccionNacePausado(t *testing.T) {
 
 	pRep, err := e.Start(ctxRep, Reproduccion, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar reproducción: %v", err)
+		t.Fatalf("error starting playback: %v", err)
 	}
 	defer func() {
 		cancelRep()
@@ -798,13 +798,13 @@ func TestCA8_FondoLanzadoConReproduccionNacePausado(t *testing.T) {
 
 	esperarNoEstado(t, pRep.PID(), "T", 1*time.Second)
 
-	// Lanzar fondo con reproducción activa
+	// Start background with a playback active
 	ctxFondo, cancelFondo := context.WithCancel(context.Background())
 	defer cancelFondo()
 
 	pFondo, err := e.Start(ctxFondo, Fondo, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar fondo: %v", err)
+		t.Fatalf("error starting background: %v", err)
 	}
 	defer func() {
 		cancelFondo()
@@ -812,29 +812,29 @@ func TestCA8_FondoLanzadoConReproduccionNacePausado(t *testing.T) {
 	}()
 
 	pidFondo := pFondo.PID()
-	// Verificar que queda pausado en 'T'
+	// Check it is paused in 'T'
 	esperarEstado(t, pidFondo, "T", 200*time.Millisecond)
 
 	time.Sleep(100 * time.Millisecond)
 	st, err := leerEstadoProcStat(pidFondo)
 	if err != nil {
-		t.Fatalf("error leyendo estado de fondo: %v", err)
+		t.Fatalf("error reading background state: %v", err)
 	}
 	if st != "T" {
-		t.Fatalf("se esperaba estado 'T' para fondo nacido con reproducción activa, actual: %s", st)
+		t.Fatalf("expected state 'T' for a background process born with an active playback, current: %s", st)
 	}
 
-	// Al terminar la reproducción debe reanudarse
+	// It must resume when the playback ends
 	cancelRep()
 	_ = pRep.Wait()
 
 	esperarNoEstado(t, pidFondo, "T", 1*time.Second)
 }
 
-// CA-9: una pausa manual sigue en 'T' 500 ms después de terminar la última reproducción.
-func TestCA9_PausaManualPrevaleceTrasTerminarReproduccion(t *testing.T) {
+// A manual pause stays in 'T' 500 ms after the last playback ends.
+func TestPausaManualPrevaleceTrasTerminarReproduccion(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-9 aplica en Linux")
+		t.Skip("applies on Linux only")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -846,7 +846,7 @@ func TestCA9_PausaManualPrevaleceTrasTerminarReproduccion(t *testing.T) {
 
 	pFondo, err := e.Start(ctxFondo, Fondo, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar fondo: %v", err)
+		t.Fatalf("error starting background: %v", err)
 	}
 	defer func() {
 		cancelFondo()
@@ -856,51 +856,51 @@ func TestCA9_PausaManualPrevaleceTrasTerminarReproduccion(t *testing.T) {
 	pidFondo := pFondo.PID()
 	esperarNoEstado(t, pidFondo, "T", 1*time.Second)
 
-	// Arrancar reproducción
+	// Start playback
 	ctxRep, cancelRep := context.WithCancel(context.Background())
 	pRep, err := e.Start(ctxRep, Reproduccion, bin, "helper", "dormir-largo")
 	if err != nil {
-		t.Fatalf("error al arrancar reproducción: %v", err)
+		t.Fatalf("error starting playback: %v", err)
 	}
 	defer func() {
 		cancelRep()
 		_ = pRep.Wait()
 	}()
 
-	// Fondo pasa a 'T' automáticamente
+	// Background goes to 'T' automatically
 	esperarEstado(t, pidFondo, "T", 200*time.Millisecond)
 
-	// Pausar fondo manualmente (la pausa manual debe prevalecer)
+	// Pause background manually (the manual pause must prevail)
 	if err := pFondo.Pausar(); err != nil {
-		t.Fatalf("error al pausar fondo manualmente: %v", err)
+		t.Fatalf("error pausing background manually: %v", err)
 	}
 
-	// Terminar la última reproducción
+	// End the last playback
 	cancelRep()
 	_ = pRep.Wait()
 
-	// Comprobar que tras 500 ms sigue en 'T'
+	// Check it is still in 'T' after 500 ms
 	time.Sleep(500 * time.Millisecond)
 	st, err := leerEstadoProcStat(pidFondo)
 	if err != nil {
-		t.Fatalf("error leyendo estado de fondo: %v", err)
+		t.Fatalf("error reading background state: %v", err)
 	}
 	if st != "T" {
-		t.Fatalf("tras 500 ms de terminar reproducción, fondo no está en 'T': %s", st)
+		t.Fatalf("500 ms after playback ended, background is not in 'T': %s", st)
 	}
 
-	// Reanudar manualmente
+	// Resume manually
 	if err := pFondo.Reanudar(); err != nil {
-		t.Fatalf("error al reanudar fondo: %v", err)
+		t.Fatalf("error resuming background: %v", err)
 	}
 
 	esperarNoEstado(t, pidFondo, "T", 1*time.Second)
 }
 
-// CA-10: cancelar un proceso con hijo retorna en ≤2 s, errors.Is(err, context.Canceled) se cumple y kill(-pgid,0) devuelve ESRCH.
-func TestCA10_CancelarProcesoConHijo(t *testing.T) {
+// Canceling a process with a child returns within 2 s, errors.Is(err, context.Canceled) holds and kill(-pgid,0) returns ESRCH.
+func TestCancelarProcesoConHijo(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-10 aplica en Linux (grupos de procesos y kill(-pgid, 0))")
+		t.Skip("applies on Linux (process groups and kill(-pgid, 0))")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -921,9 +921,9 @@ func TestCA10_CancelarProcesoConHijo(t *testing.T) {
 	pgid := coord.pids[0]
 	coord.mu.Unlock()
 
-	// Comprobar que el grupo está vivo antes de cancelar
+	// Check the group is alive before canceling
 	if err := syscall.Kill(-pgid, 0); err != nil {
-		t.Fatalf("el grupo %d no responde a señal 0: %v", pgid, err)
+		t.Fatalf("group %d does not respond to signal 0: %v", pgid, err)
 	}
 
 	inicio := time.Now()
@@ -933,16 +933,16 @@ func TestCA10_CancelarProcesoConHijo(t *testing.T) {
 	select {
 	case err = <-errCh:
 	case <-time.After(2 * time.Second):
-		t.Fatal("Run tardó más de 2 segundos en retornar tras cancelar")
+		t.Fatal("Run took more than 2 seconds to return after canceling")
 	}
 	duracion := time.Since(inicio)
 
 	if duracion > 2*time.Second {
-		t.Errorf("el retorno tardó %v (esperado <= 2s)", duracion)
+		t.Errorf("return took %v (expected <= 2s)", duracion)
 	}
 
 	if !errors.Is(err, context.Canceled) {
-		t.Errorf("se esperaba errors.Is(err, context.Canceled), llegó: %v", err)
+		t.Errorf("expected errors.Is(err, context.Canceled), got: %v", err)
 	}
 
 	tope := time.Now().Add(2 * time.Second)
@@ -952,14 +952,14 @@ func TestCA10_CancelarProcesoConHijo(t *testing.T) {
 			break
 		}
 		if time.Now().After(tope) {
-			t.Fatalf("tras 2s el grupo %d no devolvió ESRCH, último error: %v", pgid, killErr)
+			t.Fatalf("after 2s group %d did not return ESRCH, last error: %v", pgid, killErr)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 }
 
-// CA-11, solo la parte del semáforo: cancelar una petición que espera cupo no lanza el proceso ni consume cupo.
-func TestCA11_CancelarEsperaCupoSemaforo(t *testing.T) {
+// Semaphore part only: canceling a request that waits for a slot neither starts the process nor consumes a slot.
+func TestCancelarEsperaCupoSemaforo(t *testing.T) {
 	t.Setenv(envHelper, "1")
 	bin := binarioTest(t)
 	coord := nuevoCoordinador(t)
@@ -995,15 +995,15 @@ func TestCA11_CancelarEsperaCupoSemaforo(t *testing.T) {
 	select {
 	case err2 = <-errCh2:
 	case <-time.After(2 * time.Second):
-		t.Fatal("timeout esperando retorno de proceso 2 cancelado")
+		t.Fatal("timeout waiting for canceled process 2 to return")
 	}
 
 	if !errors.Is(err2, context.Canceled) {
-		t.Fatalf("se esperaba context.Canceled en proceso 2, llegó: %v", err2)
+		t.Fatalf("expected context.Canceled in process 2, got: %v", err2)
 	}
 
 	if _, err := os.Stat(bandera); !os.IsNotExist(err) {
-		t.Fatalf("el proceso 2 se lanzó indebidamente (bandera creada)")
+		t.Fatalf("process 2 was wrongly started (flag created)")
 	}
 
 	coord.liberarTodos()
@@ -1012,17 +1012,17 @@ func TestCA11_CancelarEsperaCupoSemaforo(t *testing.T) {
 	ctx3 := context.Background()
 	err3 := e.Run(ctx3, Fondo, bin, "helper", "bandera", bandera)
 	if err3 != nil {
-		t.Fatalf("proceso 3 falló al adquirir cupo libre: %v", err3)
+		t.Fatalf("process 3 failed to acquire a free slot: %v", err3)
 	}
 	if _, err := os.Stat(bandera); err != nil {
-		t.Fatalf("proceso 3 no creó la bandera: %v", err)
+		t.Fatalf("process 3 did not create the flag: %v", err)
 	}
 }
 
-// CA-11: cancelar un proceso pausado, manual o automáticamente, lo termina en ≤2 s sin dejar procesos del grupo vivos.
-func TestCA11_CancelarProcesoPausado(t *testing.T) {
+// Canceling a paused process, manually or automatically, ends it within 2 s without leaving group processes alive.
+func TestCancelarProcesoPausado(t *testing.T) {
 	if runtime.GOOS != "linux" {
-		t.Skip("CA-11 aplica en Linux")
+		t.Skip("applies on Linux only")
 	}
 
 	t.Setenv(envHelper, "1")
@@ -1049,11 +1049,11 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 		coord.mu.Unlock()
 
 		if err := syscall.Kill(-pgid, 0); err != nil {
-			t.Fatalf("el grupo %d no responde a señal 0: %v", pgid, err)
+			t.Fatalf("group %d does not respond to signal 0: %v", pgid, err)
 		}
 
 		if err := p.Pausar(); err != nil {
-			t.Fatalf("error al pausar manualmente: %v", err)
+			t.Fatalf("error pausing manually: %v", err)
 		}
 		esperarEstado(t, pgid, "T", 1*time.Second)
 
@@ -1064,10 +1064,10 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 		duracion := time.Since(inicio)
 
 		if duracion > 2*time.Second {
-			t.Fatalf("cancelar proceso pausado tardó %v (esperado <= 2s)", duracion)
+			t.Fatalf("canceling the paused process took %v (expected <= 2s)", duracion)
 		}
 		if !errors.Is(waitErr, context.Canceled) {
-			t.Fatalf("se esperaba context.Canceled, llegó: %v", waitErr)
+			t.Fatalf("expected context.Canceled, got: %v", waitErr)
 		}
 
 		tope := time.Now().Add(2 * time.Second)
@@ -1077,7 +1077,7 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 				break
 			}
 			if time.Now().After(tope) {
-				t.Fatalf("tras 2s el grupo %d sigue vivo, kill err: %v", pgid, kErr)
+				t.Fatalf("after 2s group %d is still alive, kill err: %v", pgid, kErr)
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
@@ -1090,7 +1090,7 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 
 		pFondo, err := e.Start(ctxFondo, Fondo, bin, "helper", "con-hijo", coord.ln.Addr().String())
 		if err != nil {
-			t.Fatalf("error en Start fondo: %v", err)
+			t.Fatalf("error in background Start: %v", err)
 		}
 		defer func() {
 			cancelFondo()
@@ -1103,14 +1103,14 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 		coord.mu.Unlock()
 
 		if err := syscall.Kill(-pgid, 0); err != nil {
-			t.Fatalf("el grupo de fondo %d no responde a señal 0: %v", pgid, err)
+			t.Fatalf("background group %d does not respond to signal 0: %v", pgid, err)
 		}
 
 		ctxRep, cancelRep := context.WithCancel(context.Background())
 		defer cancelRep()
 		pRep, err := e.Start(ctxRep, Reproduccion, bin, "helper", "dormir-largo")
 		if err != nil {
-			t.Fatalf("error arrancando reproducción: %v", err)
+			t.Fatalf("error starting playback: %v", err)
 		}
 		defer func() {
 			cancelRep()
@@ -1126,10 +1126,10 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 		duracion := time.Since(inicio)
 
 		if duracion > 2*time.Second {
-			t.Fatalf("cancelar fondo auto-pausado tardó %v (esperado <= 2s)", duracion)
+			t.Fatalf("canceling the auto-paused background took %v (expected <= 2s)", duracion)
 		}
 		if !errors.Is(waitErr, context.Canceled) {
-			t.Fatalf("se esperaba context.Canceled, llegó: %v", waitErr)
+			t.Fatalf("expected context.Canceled, got: %v", waitErr)
 		}
 
 		tope := time.Now().Add(2 * time.Second)
@@ -1139,15 +1139,15 @@ func TestCA11_CancelarProcesoPausado(t *testing.T) {
 				break
 			}
 			if time.Now().After(tope) {
-				t.Fatalf("tras 2s el grupo de fondo %d sigue vivo, kill err: %v", pgid, kErr)
+				t.Fatalf("after 2s background group %d is still alive, kill err: %v", pgid, kErr)
 			}
 			time.Sleep(10 * time.Millisecond)
 		}
 	})
 }
 
-// CA-12: con 1 MiB en stderr el error trae exactamente los últimos 8192 bytes; con 100 bytes los trae completos; con salida 0 el error es nil.
-func TestCA12_CapturaStderr(t *testing.T) {
+// With 1 MiB on stderr the error carries exactly the last 8192 bytes; with 100 bytes it carries them all; with exit 0 the error is nil.
+func TestCapturaStderr(t *testing.T) {
 	t.Setenv(envHelper, "1")
 	bin := binarioTest(t)
 	e := New(DefaultConfig())
@@ -1163,24 +1163,24 @@ func TestCA12_CapturaStderr(t *testing.T) {
 
 		err := e.Run(ctx, Reproduccion, bin, "helper", "stderr", strconv.Itoa(tam1MiB), "1")
 		if err == nil {
-			t.Fatal("se esperaba error con salida 1, llegó nil")
+			t.Fatal("expected an error with exit 1, got nil")
 		}
 
 		var exitErr *ErrorSalida
 		if !errors.As(err, &exitErr) {
-			t.Fatalf("se esperaba *ErrorSalida, llegó %T (%v)", err, err)
+			t.Fatalf("expected *ErrorSalida, got %T (%v)", err, err)
 		}
 
 		if len(exitErr.Stderr) != 8192 {
-			t.Fatalf("longitud de stderr = %d (esperado exactamente 8192)", len(exitErr.Stderr))
+			t.Fatalf("stderr length = %d (expected exactly 8192)", len(exitErr.Stderr))
 		}
 
 		if !bytes.Equal(exitErr.Stderr, ultimos8192) {
-			t.Fatal("los 8192 bytes capturados no coinciden exactamente con los últimos 8192 generados")
+			t.Fatal("the captured 8192 bytes do not exactly match the last 8192 generated")
 		}
 
 		if !strings.Contains(err.Error(), string(ultimos8192)) {
-			t.Fatal("err.Error() no incluye los últimos 8192 bytes de stderr")
+			t.Fatal("err.Error() does not include the last 8192 bytes of stderr")
 		}
 	})
 
@@ -1193,45 +1193,45 @@ func TestCA12_CapturaStderr(t *testing.T) {
 
 		err := e.Run(ctx, Reproduccion, bin, "helper", "stderr", strconv.Itoa(tam100), "1")
 		if err == nil {
-			t.Fatal("se esperaba error con salida 1, llegó nil")
+			t.Fatal("expected an error with exit 1, got nil")
 		}
 
 		var exitErr *ErrorSalida
 		if !errors.As(err, &exitErr) {
-			t.Fatalf("se esperaba *ErrorSalida, llegó %T (%v)", err, err)
+			t.Fatalf("expected *ErrorSalida, got %T (%v)", err, err)
 		}
 
 		if len(exitErr.Stderr) != 100 {
-			t.Fatalf("longitud de stderr = %d (esperado exactamente 100)", len(exitErr.Stderr))
+			t.Fatalf("stderr length = %d (expected exactly 100)", len(exitErr.Stderr))
 		}
 
 		if !bytes.Equal(exitErr.Stderr, esperadosBytes) {
-			t.Fatal("los 100 bytes capturados no coinciden con los generados")
+			t.Fatal("the captured 100 bytes do not match the generated ones")
 		}
 
 		if !strings.Contains(err.Error(), string(esperadosBytes)) {
-			t.Fatal("err.Error() no incluye los 100 bytes de stderr")
+			t.Fatal("err.Error() does not include the 100 bytes of stderr")
 		}
 	})
 
 	t.Run("SalidaCero", func(t *testing.T) {
 		err := e.Run(ctx, Reproduccion, bin, "helper", "stderr", "500", "0")
 		if err != nil {
-			t.Fatalf("con salida 0 el error debe ser nil, llegó: %v", err)
+			t.Fatalf("with exit 0 the error must be nil, got: %v", err)
 		}
 	})
 }
 
 func TestNoLinux_PausarReanudarNoSoportado(t *testing.T) {
 	if runtime.GOOS == "linux" {
-		t.Skip("prueba específica de plataformas no Linux")
+		t.Skip("non-Linux platform test")
 	}
 	err := pausarGrupo(1234)
 	if err == nil {
-		t.Error("se esperaba error en pausarGrupo en no-Linux")
+		t.Error("expected an error from pausarGrupo on non-Linux")
 	}
 	err = reanudarGrupo(1234)
 	if err == nil {
-		t.Error("se esperaba error en reanudarGrupo en no-Linux")
+		t.Error("expected an error from reanudarGrupo on non-Linux")
 	}
 }

@@ -15,7 +15,7 @@ import (
 
 func init() { registrarRutas(registrarCuenta) }
 
-// registrarCuenta añade GET /cuenta (datos de la cuenta y formulario de contraseña).
+// registrarCuenta adds GET /cuenta (account data and password form).
 func registrarCuenta(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /cuenta", func(w http.ResponseWriter, r *http.Request) {
 		c, ok := cuentaDe(r)
@@ -27,7 +27,7 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 	})
 	mux.HandleFunc("POST /cuenta/clave", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		c, ok := cuentaDe(r)
@@ -37,24 +37,24 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		rechazar := func(estado int, mensaje string) {
 			pintar(w, r, estado, ui.Cuenta(assets.URLCSS, vistaCuenta(c, mensaje)))
 		}
-		// Longitud y repetición se validan antes del límite: no cuentan como intento.
+		// Length and repetition are validated before the limit: they do not count as an attempt.
 		nueva := r.PostForm.Get("nueva")
 		switch auth.ValidarClave(nueva) {
 		case auth.ErrClaveCorta:
-			rechazar(http.StatusBadRequest, "La contraseña nueva debe tener al menos 8 caracteres.")
+			rechazar(http.StatusBadRequest, "The new password must be at least 8 characters.")
 			return
 		case auth.ErrClaveLarga:
-			rechazar(http.StatusBadRequest, "La contraseña nueva puede tener como máximo 72 caracteres.")
+			rechazar(http.StatusBadRequest, "The new password can be at most 72 characters.")
 			return
 		}
 		if nueva != r.PostForm.Get("repetir") {
-			rechazar(http.StatusBadRequest, "La contraseña nueva y su repetición no coinciden.")
+			rechazar(http.StatusBadRequest, "The new passwords do not match.")
 			return
 		}
 		ip, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -62,12 +62,12 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 			ip = r.RemoteAddr
 		}
 		if !d.Auth.PermitirIntento(ip) {
-			rechazar(http.StatusTooManyRequests, "Demasiados intentos; esperá un minuto.")
+			rechazar(http.StatusTooManyRequests, "Too many attempts; wait a minute.")
 			return
 		}
 		completa, ok := d.Auth.VerificarCuenta(c.Usuario, r.PostForm.Get("actual"))
 		if !ok {
-			rechazar(http.StatusBadRequest, "La contraseña actual es incorrecta.")
+			rechazar(http.StatusBadRequest, "The current password is incorrect.")
 			return
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(nueva), bcrypt.DefaultCost)

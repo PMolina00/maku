@@ -13,7 +13,7 @@ func TestTextoTemporadas(t *testing.T) {
 	}
 	for _, c := range casos {
 		if got := textoTemporadas(c.entrada); got != c.quiere {
-			t.Errorf("textoTemporadas(%v) = %q, quería %q", c.entrada, got, c.quiere)
+			t.Errorf("textoTemporadas(%v) = %q, want %q", c.entrada, got, c.quiere)
 		}
 	}
 }
@@ -26,6 +26,6 @@ func TestEscanearSolicitudTemporadasInvalidas(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, _, err := s.SolicitudPorID(id); err == nil {
-		t.Error("quería error con temporadas no numéricas")
+		t.Error("want an error for non-numeric seasons")
 	}
 }

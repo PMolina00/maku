@@ -13,8 +13,8 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// estadoElegir hace POST /perfiles/elegir con el valor de `perfil` dado, desde
-// el mismo origen y con sesión válida, y devuelve el estado HTTP.
+// estadoElegir does POST /perfiles/elegir with the given `perfil` value, from
+// the same origin and with a valid session, and returns the HTTP status.
 func estadoElegir(t *testing.T, perfil string) int {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/perfiles.db")
@@ -46,7 +46,7 @@ func estadoElegir(t *testing.T, perfil string) int {
 	return r.StatusCode
 }
 
-// POST /perfiles/elegir con un `perfil` no numérico da 400 y con uno inexistente 403.
+// POST /perfiles/elegir with a non-numeric `perfil` gives 400 and with a nonexistent one 403.
 func TestElegirPerfilErrores(t *testing.T) {
 	casos := []struct {
 		perfil string
@@ -57,7 +57,7 @@ func TestElegirPerfilErrores(t *testing.T) {
 	}
 	for _, c := range casos {
 		if got := estadoElegir(t, c.perfil); got != c.estado {
-			t.Errorf("perfil %q: estado %d, quería %d", c.perfil, got, c.estado)
+			t.Errorf("profile %q: status %d, want %d", c.perfil, got, c.estado)
 		}
 	}
 }

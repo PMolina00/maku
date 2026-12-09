@@ -10,7 +10,7 @@ import (
 	"sync"
 )
 
-// Clase define la categoría de prioridad y concurrencia de un proceso.
+// Clase defines the priority and concurrency category of a process.
 type Clase string
 
 const (
@@ -18,18 +18,18 @@ const (
 	Fondo        Clase = "fondo"
 )
 
-// String devuelve la representación en cadena de la clase.
+// String returns the string representation of the class.
 func (c Clase) String() string {
 	return string(c)
 }
 
-// Prioridad define los valores de nice y ionice para una clase de proceso.
+// Prioridad defines the nice and ionice values for a process class.
 type Prioridad struct {
 	Nice   int
 	IOPrio int
 }
 
-// Constantes para clases de ionice en Linux.
+// ionice classes on Linux.
 const (
 	IOPrioClassNone = 0
 	IOPrioClassRT   = 1
@@ -37,20 +37,20 @@ const (
 	IOPrioClassIdle = 3
 )
 
-// IOPrioValor construye el valor entero de ionice a partir de la clase y el dato (0-7).
+// IOPrioValor builds the integer ionice value from the class and the data (0-7).
 func IOPrioValor(clase, dato int) int {
 	return (clase << 13) | (dato & 0x1fff)
 }
 
-// Config define los límites de concurrencia y las prioridades por clase.
+// Config defines the concurrency limits and priorities per class.
 type Config struct {
 	Limites     map[Clase]int
 	Prioridades map[Clase]Prioridad
 }
 
-// DefaultConfig devuelve la configuración por defecto (arquitectura §8):
-// Reproducción: límite 4, nice 0, ionice best-effort 0.
-// Fondo: límite 1, nice 10, ionice best-effort 7.
+// DefaultConfig returns the default configuration:
+// Reproduccion: limit 4, nice 0, ionice best-effort 0.
+// Fondo: limit 1, nice 10, ionice best-effort 7.
 func DefaultConfig() Config {
 	return Config{
 		Limites: map[Clase]int{
@@ -70,10 +70,10 @@ func DefaultConfig() Config {
 	}
 }
 
-// LimiteStderr es el tamaño máximo en bytes del buffer circular para capturar stderr.
+// LimiteStderr is the maximum size in bytes of the circular buffer that captures stderr.
 const LimiteStderr = 8192
 
-// ErrorSalida representa el fallo de un proceso cuando su código de salida es distinto de cero.
+// ErrorSalida represents a process failure when its exit code is non-zero.
 type ErrorSalida struct {
 	Codigo int
 	Stderr []byte
@@ -82,16 +82,16 @@ type ErrorSalida struct {
 
 func (e *ErrorSalida) Error() string {
 	if len(e.Stderr) > 0 {
-		return fmt.Sprintf("el proceso terminó con código %d: %s", e.Codigo, string(e.Stderr))
+		return fmt.Sprintf("process exited with code %d: %s", e.Codigo, string(e.Stderr))
 	}
-	return fmt.Sprintf("el proceso terminó con código %d", e.Codigo)
+	return fmt.Sprintf("process exited with code %d", e.Codigo)
 }
 
 func (e *ErrorSalida) Unwrap() error {
 	return e.Err
 }
 
-// bufferCircular almacena en un buffer circular acotado los últimos bytes escritos.
+// bufferCircular keeps the last bytes written in a bounded circular buffer.
 type bufferCircular struct {
 	mu    sync.Mutex
 	buf   []byte
@@ -165,7 +165,7 @@ func (b *bufferCircular) Bytes() []byte {
 	return res
 }
 
-// semaforo implementa un semáforo contador mediante un canal con buffer.
+// semaforo implements a counting semaphore using a buffered channel.
 type semaforo struct {
 	ch chan struct{}
 }
@@ -198,7 +198,7 @@ func (s *semaforo) Liberar() {
 	}
 }
 
-// Ejecutor gestiona la ejecución de procesos por clases con semáforos y prioridades.
+// Ejecutor manages process execution by class with semaphores and priorities.
 type Ejecutor struct {
 	cfg                   Config
 	mu                    sync.RWMutex
@@ -207,7 +207,7 @@ type Ejecutor struct {
 	procesosFondo         map[*Proceso]struct{}
 }
 
-// New crea un nuevo Ejecutor aplicando la configuración dada o los valores por defecto.
+// New creates an Ejecutor applying the given configuration or the defaults.
 func New(cfg Config) *Ejecutor {
 	def := DefaultConfig()
 
@@ -216,7 +216,7 @@ func New(cfg Config) *Ejecutor {
 		Prioridades: make(map[Clase]Prioridad),
 	}
 
-	// Aplicar límites por defecto para clases conocidas si no se especifican
+	// Default limits for known classes when not specified.
 	for _, clase := range []Clase{Reproduccion, Fondo} {
 		lim := def.Limites[clase]
 		if cfg.Limites != nil && cfg.Limites[clase] > 0 {
@@ -225,7 +225,7 @@ func New(cfg Config) *Ejecutor {
 		resolved.Limites[clase] = lim
 	}
 
-	// Copiar otros límites definidos en cfg
+	// Copy any other limits defined in cfg.
 	if cfg.Limites != nil {
 		for k, v := range cfg.Limites {
 			if v > 0 {
@@ -234,7 +234,7 @@ func New(cfg Config) *Ejecutor {
 		}
 	}
 
-	// Aplicar prioridades por defecto para clases conocidas si no se especifican
+	// Default priorities for known classes when not specified.
 	for _, clase := range []Clase{Reproduccion, Fondo} {
 		prio := def.Prioridades[clase]
 		if cfg.Prioridades != nil {
@@ -245,7 +245,7 @@ func New(cfg Config) *Ejecutor {
 		resolved.Prioridades[clase] = prio
 	}
 
-	// Copiar otras prioridades definidas en cfg
+	// Copy any other priorities defined in cfg.
 	if cfg.Prioridades != nil {
 		for k, v := range cfg.Prioridades {
 			resolved.Prioridades[k] = v
@@ -265,24 +265,24 @@ func New(cfg Config) *Ejecutor {
 	return e
 }
 
-// Config devuelve la configuración activa del ejecutor.
+// Config returns the executor's active configuration.
 func (e *Ejecutor) Config() Config {
 	return e.cfg
 }
 
-// Limite devuelve el límite configurado para una clase.
+// Limite returns the limit configured for a class.
 func (e *Ejecutor) Limite(clase Clase) int {
 	return e.cfg.Limites[clase]
 }
 
-// ReproduccionesActivas devuelve la cantidad actual de procesos de reproducción activos.
+// ReproduccionesActivas returns the current number of active playback processes.
 func (e *Ejecutor) ReproduccionesActivas() int {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	return e.reproduccionesActivas
 }
 
-// semaforoPara devuelve el semáforo asociado a la clase.
+// semaforoPara returns the semaphore associated with the class.
 func (e *Ejecutor) semaforoPara(clase Clase) *semaforo {
 	e.mu.RLock()
 	sem, ok := e.semaforos[clase]
@@ -305,7 +305,7 @@ func (e *Ejecutor) semaforoPara(clase Clase) *semaforo {
 	return sem
 }
 
-// Proceso representa un proceso en ejecución gestionado por Ejecutor.
+// Proceso represents a running process managed by Ejecutor.
 type Proceso struct {
 	ejecutor  *Ejecutor
 	clase     Clase
@@ -323,7 +323,7 @@ type Proceso struct {
 	waitErr       error
 }
 
-// PID devuelve el identificador de proceso principal (PID) del proceso lanzado.
+// PID returns the main process identifier (PID) of the launched process.
 func (p *Proceso) PID() int {
 	if p == nil || p.cmd == nil || p.cmd.Process == nil {
 		return 0
@@ -331,12 +331,12 @@ func (p *Proceso) PID() int {
 	return p.cmd.Process.Pid
 }
 
-// Pid es un alias de PID para compatibilidad de nomenclatura.
+// Pid is an alias of PID.
 func (p *Proceso) Pid() int {
 	return p.PID()
 }
 
-// Clase devuelve la clase asignada al proceso.
+// Clase returns the class assigned to the process.
 func (p *Proceso) Clase() Clase {
 	if p == nil {
 		return ""
@@ -344,23 +344,23 @@ func (p *Proceso) Clase() Clase {
 	return p.clase
 }
 
-// Pausar pausa manualmente el proceso enviando SIGSTOP a su grupo.
+// Pausar manually pauses the process by sending SIGSTOP to its group.
 func (p *Proceso) Pausar() error {
 	if p == nil || p.ejecutor == nil {
-		return errors.New("proceso o ejecutor no inicializado")
+		return errors.New("process or executor not initialized")
 	}
 	return p.ejecutor.Pausar(p)
 }
 
-// Reanudar reanuda manualmente el proceso pausado enviando SIGCONT a su grupo.
+// Reanudar manually resumes the paused process by sending SIGCONT to its group.
 func (p *Proceso) Reanudar() error {
 	if p == nil || p.ejecutor == nil {
-		return errors.New("proceso o ejecutor no inicializado")
+		return errors.New("process or executor not initialized")
 	}
 	return p.ejecutor.Reanudar(p)
 }
 
-// Pausado devuelve true si el proceso está actualmente pausado manual o automáticamente.
+// Pausado returns true if the process is currently paused, manually or automatically.
 func (p *Proceso) Pausado() bool {
 	if p == nil {
 		return false
@@ -370,7 +370,7 @@ func (p *Proceso) Pausado() bool {
 	return p.pausadoManual || p.pausadoAuto
 }
 
-// PausadoManual devuelve true si el proceso fue pausado manualmente.
+// PausadoManual returns true if the process was paused manually.
 func (p *Proceso) PausadoManual() bool {
 	if p == nil {
 		return false
@@ -380,7 +380,7 @@ func (p *Proceso) PausadoManual() bool {
 	return p.pausadoManual
 }
 
-// PausadoAuto devuelve true si el proceso fue pausado automáticamente.
+// PausadoAuto returns true if the process was paused automatically.
 func (p *Proceso) PausadoAuto() bool {
 	if p == nil {
 		return false
@@ -390,10 +390,10 @@ func (p *Proceso) PausadoAuto() bool {
 	return p.pausadoAuto
 }
 
-// Wait espera la finalización del proceso y devuelve el error resultante o nil si tuvo éxito.
+// Wait waits for the process to finish and returns the resulting error, or nil on success.
 func (p *Proceso) Wait() error {
 	if p == nil {
-		return errors.New("proceso es nil")
+		return errors.New("process is nil")
 	}
 	<-p.waitDone
 	p.mu.Lock()
@@ -407,7 +407,7 @@ func (p *Proceso) esperar() {
 
 	var retErr error
 	if p.ctx.Err() != nil {
-		retErr = fmt.Errorf("proceso cancelado por contexto: %w", p.ctx.Err())
+		retErr = fmt.Errorf("process canceled by context: %w", p.ctx.Err())
 	} else if waitErr != nil {
 		var exitErr *exec.ExitError
 		codigo := -1
@@ -430,15 +430,15 @@ func (p *Proceso) esperar() {
 	close(p.waitDone)
 }
 
-// Start inicia un proceso en su propio grupo con prioridad y límites según su clase,
-// devolviendo un *Proceso para control de ejecución, pausa y espera.
+// Start starts a process in its own group with priority and limits according to its class,
+// returning a *Proceso to control execution, pause and wait.
 func (e *Ejecutor) Start(ctx context.Context, clase Clase, nombre string, args ...string) (*Proceso, error) {
 	p, _, err := e.arrancar(ctx, clase, false, nombre, args...)
 	return p, err
 }
 
-// StartSalida es como Start pero además devuelve la salida estándar del proceso. El lector llega a EOF
-// cuando el proceso termina; hay que consumirlo entero o el proceso se bloquea al llenarse la tubería.
+// StartSalida is like Start but also returns the process's standard output. The reader reaches EOF
+// when the process ends; it must be consumed fully or the process blocks when the pipe fills up.
 func (e *Ejecutor) StartSalida(ctx context.Context, clase Clase, nombre string, args ...string) (*Proceso, io.ReadCloser, error) {
 	return e.arrancar(ctx, clase, true, nombre, args...)
 }
@@ -446,12 +446,12 @@ func (e *Ejecutor) StartSalida(ctx context.Context, clase Clase, nombre string, 
 func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, nombre string, args ...string) (*Proceso, io.ReadCloser, error) {
 	sem := e.semaforoPara(clase)
 	if err := sem.Adquirir(ctx); err != nil {
-		return nil, nil, fmt.Errorf("adquiriendo cupo para clase %s: %w", clase, err)
+		return nil, nil, fmt.Errorf("acquiring slot for class %s: %w", clase, err)
 	}
 
 	if err := ctx.Err(); err != nil {
 		sem.Liberar()
-		return nil, nil, fmt.Errorf("contexto cancelado antes de iniciar proceso: %w", err)
+		return nil, nil, fmt.Errorf("context canceled before starting process: %w", err)
 	}
 
 	cmd := exec.Command(nombre, args...)
@@ -463,7 +463,7 @@ func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, no
 		r, w, err := os.Pipe()
 		if err != nil {
 			sem.Liberar()
-			return nil, nil, fmt.Errorf("creando tubería de salida: %w", err)
+			return nil, nil, fmt.Errorf("creating output pipe: %w", err)
 		}
 		lector, escritor = r, w
 		cmd.Stdout = w
@@ -473,11 +473,11 @@ func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, no
 	if err := cmd.Start(); err != nil {
 		cerrarTuberia(lector, escritor)
 		sem.Liberar()
-		return nil, nil, fmt.Errorf("iniciando proceso %s: %w", nombre, err)
+		return nil, nil, fmt.Errorf("starting process %s: %w", nombre, err)
 	}
 
 	if escritor != nil {
-		_ = escritor.Close() // el hijo conserva su copia; el lector ve EOF al terminar
+		_ = escritor.Close() // the child keeps its copy; the reader sees EOF when it ends
 	}
 	prio := e.cfg.Prioridades[clase]
 	if err := aplicarPrioridad(cmd.Process.Pid, prio); err != nil {
@@ -485,7 +485,7 @@ func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, no
 		_ = cmd.Wait()
 		sem.Liberar()
 		cerrarTuberia(lector, nil)
-		return nil, nil, fmt.Errorf("aplicando prioridad para clase %s: %w", clase, err)
+		return nil, nil, fmt.Errorf("applying priority for class %s: %w", clase, err)
 	}
 
 	p := &Proceso{
@@ -499,7 +499,7 @@ func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, no
 		sem:       sem,
 	}
 
-	// Registrar proceso y aplicar reglas de pausa automática del fondo
+	// Register the process and apply the automatic pause rules for background work.
 	e.mu.Lock()
 	if clase == Reproduccion {
 		e.reproduccionesActivas++
@@ -522,7 +522,6 @@ func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, no
 	}
 	e.mu.Unlock()
 
-	// Goroutine para monitorear cancelación por contexto
 	go func() {
 		select {
 		case <-ctx.Done():
@@ -531,7 +530,6 @@ func (e *Ejecutor) arrancar(ctx context.Context, clase Clase, conSalida bool, no
 		}
 	}()
 
-	// Goroutine para esperar la terminación del proceso
 	go p.esperar()
 
 	if lector == nil {
@@ -563,10 +561,10 @@ func (e *Ejecutor) procesoTerminado(p *Proceso) {
 	}
 }
 
-// Pausar envía SIGSTOP al grupo del proceso y registra la pausa manual.
+// Pausar sends SIGSTOP to the process group and records the manual pause.
 func (e *Ejecutor) Pausar(p *Proceso) error {
 	if p == nil {
-		return errors.New("proceso es nil")
+		return errors.New("process is nil")
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -575,7 +573,7 @@ func (e *Ejecutor) Pausar(p *Proceso) error {
 	defer p.mu.Unlock()
 
 	if p.terminado {
-		return errors.New("el proceso ya ha terminado")
+		return errors.New("the process has already finished")
 	}
 	if p.pausadoManual {
 		return nil
@@ -584,16 +582,16 @@ func (e *Ejecutor) Pausar(p *Proceso) error {
 
 	if !p.pausadoAuto {
 		if err := pausarGrupo(p.PID()); err != nil {
-			return fmt.Errorf("pausando proceso %d: %w", p.PID(), err)
+			return fmt.Errorf("pausing process %d: %w", p.PID(), err)
 		}
 	}
 	return nil
 }
 
-// Reanudar reanuda un proceso previamente pausado manualmente con SIGCONT.
+// Reanudar resumes a manually paused process with SIGCONT.
 func (e *Ejecutor) Reanudar(p *Proceso) error {
 	if p == nil {
-		return errors.New("proceso es nil")
+		return errors.New("process is nil")
 	}
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -602,7 +600,7 @@ func (e *Ejecutor) Reanudar(p *Proceso) error {
 	defer p.mu.Unlock()
 
 	if p.terminado {
-		return errors.New("el proceso ya ha terminado")
+		return errors.New("the process has already finished")
 	}
 	if !p.pausadoManual {
 		return nil
@@ -611,14 +609,14 @@ func (e *Ejecutor) Reanudar(p *Proceso) error {
 
 	if !p.pausadoAuto {
 		if err := reanudarGrupo(p.PID()); err != nil {
-			return fmt.Errorf("reanudando proceso %d: %w", p.PID(), err)
+			return fmt.Errorf("resuming process %d: %w", p.PID(), err)
 		}
 	}
 	return nil
 }
 
-// Run ejecuta un proceso en su propio grupo, aplicando prioridades y semáforo de clase,
-// cancelando todo el grupo si el contexto finaliza y capturando stderr acotado en caso de error.
+// Run runs a process in its own group, applying priorities and the class semaphore,
+// canceling the whole group if the context ends and capturing bounded stderr on error.
 func (e *Ejecutor) Run(ctx context.Context, clase Clase, nombre string, args ...string) error {
 	p, err := e.Start(ctx, clase, nombre, args...)
 	if err != nil {

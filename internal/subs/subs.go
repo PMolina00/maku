@@ -1,5 +1,5 @@
-// Package subs extrae a una caché persistente los subtítulos y fuentes de un vídeo
-// en una sola pasada de ffmpeg, para que el cliente los renderice (arquitectura §4).
+// Package subs extracts the subtitles and fonts of a video into a persistent cache
+// in a single ffmpeg pass, so the client can render them.
 package subs
 
 import (
@@ -21,10 +21,10 @@ const marcador = "listo.json"
 
 var extFuentes = []string{".ttf", ".otf", ".ttc", ".woff", ".woff2"}
 
-// Pista describe una pista de subtítulos extraída, tal como la necesita la UI.
+// Pista describes an extracted subtitle track, as the UI needs it.
 type Pista struct {
 	Idx     int64
-	Formato string // "ass" (texto; también hay .vtt) | "sup" (PGS) | "vob" (VobSub, .vob.json)
+	Formato string // "ass" (text; a .vtt also exists) | "sup" (PGS) | "vob" (VobSub, .vob.json)
 	Lang    string
 	Title   string
 	Default bool
@@ -40,10 +40,10 @@ func formato(codec string) string {
 	case "dvd_subtitle":
 		return "vob"
 	}
-	return "" // el resto: no soportados
+	return "" // the rest: unsupported
 }
 
-// Pistas devuelve las pistas de subtítulos que Extraer sabe procesar.
+// Pistas returns the subtitle tracks that Extraer can process.
 func Pistas(streams []store.Stream) []Pista {
 	var ps []Pista
 	for _, s := range streams {
@@ -54,7 +54,7 @@ func Pistas(streams []store.Stream) []Pista {
 	return ps
 }
 
-// nombreFuente devuelve el nombre base saneado de un adjunto, o "" si no es una fuente.
+// nombreFuente returns the sanitized base name of an attachment, or "" if it is not a font.
 func nombreFuente(titulo string) string {
 	n := filepath.Base(strings.ReplaceAll(titulo, `\`, "/"))
 	if n == "." || n == "/" || !slices.Contains(extFuentes, strings.ToLower(filepath.Ext(n))) {
@@ -63,7 +63,7 @@ func nombreFuente(titulo string) string {
 	return n
 }
 
-// construirArgs arma la línea de ffmpeg y devuelve también los nombres de fuentes que volcará.
+// construirArgs builds the ffmpeg command line and also returns the font names it will dump.
 func construirArgs(entrada string, streams []store.Stream, tmp string) (args, fuentes []string) {
 	var sal []string
 	for _, s := range streams {
@@ -94,7 +94,7 @@ type firmaExt struct {
 	Size, Mtime int64
 }
 
-// versionExtraccion sube cuando cambia lo que se extrae, para regenerar extracciones antiguas.
+// versionExtraccion is bumped when what is extracted changes, to regenerate old extractions.
 const versionExtraccion = 2
 
 type estado struct {
@@ -111,8 +111,8 @@ func firmas(ext []Externo) []firmaExt {
 	return out
 }
 
-// Listo indica si dir contiene una extracción completa de un vídeo con ese tamaño y mtime
-// y con esos mismos subtítulos externos.
+// Listo reports whether dir holds a complete extraction of a video with that size and mtime
+// and with those same external subtitles.
 func Listo(dir string, size, mtime int64, ext []Externo) bool {
 	b, err := os.ReadFile(filepath.Join(dir, marcador))
 	var e estado
@@ -120,63 +120,63 @@ func Listo(dir string, size, mtime int64, ext []Externo) bool {
 		slices.Equal(e.Externos, firmas(ext))
 }
 
-// Extraer vuelca subtítulos y fuentes de entrada en dir. Trabaja en un directorio hermano
-// y lo renombra al final, de modo que dir solo existe completo.
+// Extraer dumps the subtitles and fonts of entrada into dir. It works in a sibling directory
+// and renames it at the end, so dir only ever exists complete.
 func Extraer(ctx context.Context, ejec *ffrun.Ejecutor, ffmpeg, entrada string, streams []store.Stream, dir string) error {
 	fi, err := os.Stat(entrada)
 	if err != nil {
-		return fmt.Errorf("extraer subtítulos: %w", err)
+		return fmt.Errorf("extracting subtitles: %w", err)
 	}
 	ext := Externos(entrada)
 	tmp := dir + ".tmp"
 	_ = os.RemoveAll(tmp)
 	defer os.RemoveAll(tmp)
 	if err := os.MkdirAll(filepath.Join(tmp, "fonts"), 0o755); err != nil {
-		return fmt.Errorf("extraer subtítulos: %w", err)
+		return fmt.Errorf("extracting subtitles: %w", err)
 	}
 	args, fuentes := construirArgs(entrada, streams, tmp)
 	if args != nil {
 		p, err := ejec.Start(ctx, ffrun.Fondo, ffmpeg, args...)
 		if err != nil {
-			return fmt.Errorf("extraer subtítulos de %s: %w", entrada, err)
+			return fmt.Errorf("extracting subtitles from %s: %w", entrada, err)
 		}
-		// Sin salidas ffmpeg termina con error tras volcar los adjuntos: es lo esperado.
+		// With no outputs ffmpeg exits with an error after dumping the attachments: this is expected.
 		if werr := p.Wait(); werr != nil && slices.Contains(args, "-map") {
-			return fmt.Errorf("extraer subtítulos de %s: %w", entrada, werr)
+			return fmt.Errorf("extracting subtitles from %s: %w", entrada, werr)
 		}
 		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("extraer subtítulos de %s: %w", entrada, err)
+			return fmt.Errorf("extracting subtitles from %s: %w", entrada, err)
 		}
 	}
 	if err := extraerExternos(ctx, ejec, ffmpeg, ext, tmp); err != nil {
 		return err
 	}
-	// VobSub: sin ffmpeg, volcando paquetes con ffprobe; un fallo no afecta al resto de pistas.
+	// VobSub: without ffmpeg, dumping packets with ffprobe; a failure does not affect the other tracks.
 	for _, s := range streams {
 		if s.Type == "s" && formato(s.Codec) == "vob" {
 			if err := extraerVobSub(ctx, buscarFFprobe(ffmpeg), entrada, s.Idx, tmp); err != nil {
 				if ctx.Err() != nil {
-					return fmt.Errorf("extraer subtítulos de %s: %w", entrada, ctx.Err())
+					return fmt.Errorf("extracting subtitles from %s: %w", entrada, ctx.Err())
 				}
-				slog.Warn("no se pudo extraer VobSub", "entrada", entrada, "pista", s.Idx, "error", err)
+				slog.Warn("could not extract VobSub", "entrada", entrada, "pista", s.Idx, "error", err)
 			}
 		}
 	}
-	// Solo se listan las fuentes que realmente se volcaron.
+	// Only the fonts that were actually dumped are listed.
 	lista := []string{}
 	for _, n := range fuentes {
 		if _, err := os.Stat(filepath.Join(tmp, "fonts", n)); err == nil {
 			lista = append(lista, n)
 		}
 	}
-	// El marcador se escribe el último.
+	// The marker is written last.
 	for _, e := range []struct {
 		nombre string
 		v      any
 	}{{"fonts.json", lista}, {marcador, estado{versionExtraccion, fi.Size(), fi.ModTime().UnixNano(), firmas(ext)}}} {
 		b, _ := json.Marshal(e.v)
 		if err := os.WriteFile(filepath.Join(tmp, e.nombre), b, 0o644); err != nil {
-			return fmt.Errorf("extraer subtítulos: %w", err)
+			return fmt.Errorf("extracting subtitles: %w", err)
 		}
 	}
 	return renombrar(tmp, dir)
@@ -184,22 +184,22 @@ func Extraer(ctx context.Context, ejec *ffrun.Ejecutor, ffmpeg, entrada string, 
 
 func renombrar(tmp, dir string) error {
 	if err := os.RemoveAll(dir); err != nil {
-		return fmt.Errorf("extraer subtítulos: %w", err)
+		return fmt.Errorf("extracting subtitles: %w", err)
 	}
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
-		return fmt.Errorf("extraer subtítulos: %w", err)
+		return fmt.Errorf("extracting subtitles: %w", err)
 	}
 	if err := os.Rename(tmp, dir); err != nil {
-		return fmt.Errorf("extraer subtítulos: %w", err)
+		return fmt.Errorf("extracting subtitles: %w", err)
 	}
 	return nil
 }
 
-// Asegurar extrae en dir solo si no hay ya una extracción completa de la versión actual de entrada.
+// Asegurar extracts into dir only if there is not already a complete extraction of the current version of entrada.
 func Asegurar(ctx context.Context, ejec *ffrun.Ejecutor, ffmpeg, entrada string, streams []store.Stream, dir string) error {
 	fi, err := os.Stat(entrada)
 	if err != nil {
-		return fmt.Errorf("extraer subtítulos: %w", err)
+		return fmt.Errorf("extracting subtitles: %w", err)
 	}
 	if Listo(dir, fi.Size(), fi.ModTime().UnixNano(), Externos(entrada)) {
 		return nil

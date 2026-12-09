@@ -16,7 +16,7 @@ func TestCrearSolicitudRepetidaMismaCuenta(t *testing.T) {
 	_, in := solicitudDe(t, s, "movie", 1)
 	ok(s.CrearSolicitud(in))
 	if _, err := s.CrearSolicitud(in); !errors.Is(err, ErrSolicitudRepetida) {
-		t.Errorf("err = %v, quería ErrSolicitudRepetida", err)
+		t.Errorf("err = %v, want ErrSolicitudRepetida", err)
 	}
 }
 
@@ -25,7 +25,7 @@ func TestCrearSolicitudOtroError(t *testing.T) {
 	_, in := solicitudDe(t, s, "otro", 1)
 	_, err := s.CrearSolicitud(in)
 	if err == nil || errors.Is(err, ErrSolicitudRepetida) {
-		t.Errorf("err = %v, quería un error distinto de ErrSolicitudRepetida", err)
+		t.Errorf("err = %v, want an error other than ErrSolicitudRepetida", err)
 	}
 }
 
@@ -35,7 +35,7 @@ func TestSolicitudesPorEstadoSinArgumentos(t *testing.T) {
 	ok(s.CrearSolicitud(in))
 	l, err := s.SolicitudesPorEstado()
 	if err != nil || l == nil || len(l) != 0 {
-		t.Errorf("SolicitudesPorEstado() = %v, %v; quería lista vacía", l, err)
+		t.Errorf("SolicitudesPorEstado() = %v, %v; want empty list", l, err)
 	}
 }
 
@@ -48,6 +48,6 @@ func TestCambiarEstadoSolicitudSinValidarTransicion(t *testing.T) {
 	}
 	got, _, _ := s.SolicitudPorID(id)
 	if got.Estado != "disponible" || got.Motivo != "listo" {
-		t.Errorf("solicitud = %+v", got)
+		t.Errorf("request = %+v", got)
 	}
 }

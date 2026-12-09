@@ -16,7 +16,7 @@ import (
 
 const maxReparto = 8
 
-// Reparto devuelve los primeros intérpretes de la película (kind "movie") o serie ("show").
+// Reparto returns the first cast members of the movie (kind "movie") or series ("show").
 func (c *Cliente) Reparto(ctx context.Context, kind string, id int64) ([]store.Actor, error) {
 	ruta := "/3/movie/" + strconv.FormatInt(id, 10) + "/credits"
 	if kind == "show" {
@@ -36,7 +36,7 @@ func (c *Cliente) Reparto(ctx context.Context, kind string, id int64) ([]store.A
 		} `json:"cast"`
 	}
 	if err := json.Unmarshal(cuerpo, &r); err != nil {
-		return nil, fmt.Errorf("interpretando los créditos de TMDB: %w", err)
+		return nil, fmt.Errorf("parsing credits from TMDB: %w", err)
 	}
 	out := []store.Actor{}
 	for _, x := range r.Cast {
@@ -52,7 +52,7 @@ func (c *Cliente) Reparto(ctx context.Context, kind string, id int64) ([]store.A
 	return out, nil
 }
 
-// episodioTMDB es un episodio de una temporada de TMDB.
+// episodioTMDB is an episode of a TMDB season.
 type episodioTMDB struct {
 	Numero    int64  `json:"episode_number"`
 	Nombre    string `json:"name"`
@@ -71,12 +71,12 @@ func (c *Cliente) temporada(ctx context.Context, id, n int64, idioma string) ([]
 		Episodes []episodioTMDB `json:"episodes"`
 	}
 	if err := json.Unmarshal(cuerpo, &r); err != nil {
-		return nil, fmt.Errorf("interpretando la temporada de TMDB: %w", err)
+		return nil, fmt.Errorf("parsing season from TMDB: %w", err)
 	}
 	return r.Episodes, nil
 }
 
-// Temporada pide los episodios de la temporada n; si alguno no trae descripción la completa con en-US.
+// Temporada requests the episodes of season n; if any has no description it fills it in with en-US.
 func (c *Cliente) Temporada(ctx context.Context, id, n int64) ([]episodioTMDB, error) {
 	eps, err := c.temporada(ctx, id, n, c.Idioma)
 	if err != nil || c.Idioma == "en-US" {
@@ -103,7 +103,7 @@ func (c *Cliente) Temporada(ctx context.Context, id, n int64) ([]episodioTMDB, e
 	return eps, nil
 }
 
-// extras guarda el reparto y los datos de episodios de un título identificado.
+// extras stores the cast and episode data of an identified title.
 func (c *Cliente) extras(ctx context.Context, st *store.Store, dirImg string, t store.Title, m store.Meta, log *slog.Logger) error {
 	ahora := time.Now()
 	if !m.ExtrasListas && m.ExtraIntento.Before(ahora.Add(-7*24*time.Hour)) {
@@ -138,7 +138,7 @@ func (c *Cliente) extras(ctx context.Context, st *store.Store, dirImg string, t 
 					if ctx.Err() != nil {
 						return ctx.Err()
 					}
-					log.Warn("metadatos: miniatura de episodio", "titulo", t.Name, "temporada", n, "episodio", e.Numero, "error", err)
+					log.Warn("metadata: episode thumbnail", "titulo", t.Name, "temporada", n, "episodio", e.Numero, "error", err)
 				} else {
 					em.Miniatura = true
 				}
@@ -154,12 +154,12 @@ func (c *Cliente) extras(ctx context.Context, st *store.Store, dirImg string, t 
 	return nil
 }
 
-// Complementar pide el reparto y los datos de episodios de los títulos ya identificados a los que
-// faltan. Se detiene al cancelarse ctx.
+// Complementar requests the cast and episode data for already identified titles that
+// lack them. It stops when ctx is canceled.
 func Complementar(ctx context.Context, st *store.Store, c *Cliente, dirImg string, log *slog.Logger) {
 	pend, err := st.TitulosConExtras(time.Now())
 	if err != nil {
-		log.Error("metadatos: títulos con datos pendientes", "error", err)
+		log.Error("metadata: titles with pending data", "error", err)
 		return
 	}
 	var ok, errs int
@@ -174,13 +174,13 @@ func Complementar(ctx context.Context, st *store.Store, c *Cliente, dirImg strin
 		if err != nil {
 			errs++
 			if ctx.Err() == nil {
-				log.Warn("metadatos: reparto y episodios", "titulo", t.Name, "error", err)
+				log.Warn("metadata: cast and episodes", "titulo", t.Name, "error", err)
 			}
 			continue
 		}
 		ok++
 	}
 	if len(pend) > 0 {
-		log.Info("metadatos: reparto y episodios", "completados", ok, "errores", errs)
+		log.Info("metadata: cast and episodes", "completados", ok, "errores", errs)
 	}
 }

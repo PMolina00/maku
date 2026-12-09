@@ -49,12 +49,12 @@ func TestRutasSubs(t *testing.T) {
 	if _, err := scan.Escanear(context.Background(), st, []string{raiz}); err != nil {
 		t.Fatal(err)
 	}
-	// Se prepara sin subtítulos: la extracción ocurre bajo demanda.
+	// Prepared without subtitles: extraction happens on demand.
 	if _, _, err := scan.Preparar(context.Background(), st, ffprobe); err != nil {
 		t.Fatal(err)
 	}
 	f, _, _ := st.FilePorPath(ruta)
-	// Pista VobSub simulada (la extracción real falla sin datos y se omite).
+	// Simulated VobSub track (real extraction fails without data and is skipped).
 	if _, err := st.InsertarStream(store.Stream{FileID: f.ID, Idx: 50, Type: "s", Codec: "dvd_subtitle", Lang: "spa"}); err != nil {
 		t.Fatal(err)
 	}
@@ -88,25 +88,25 @@ func TestRutasSubs(t *testing.T) {
 	id := strconv.FormatInt(f.ID, 10)
 	base := "/subs/" + id + "/"
 
-	// POST /api/play lista las pistas (ASS y SRT del MKV, ambas "ass").
+	// POST /api/play lists the tracks (ASS and SRT of the MKV, both "ass").
 	_, b := pedir("POST", "/api/play/"+id, `{"video":["h264"],"audio":["aac"]}`, true)
 	var out struct{ Subs []subJSON }
 	if err := json.Unmarshal(b, &out); err != nil || len(out.Subs) != 4 || out.Subs[0].Formato != "ass" || out.Subs[1].Formato != "ass" || out.Subs[2].Formato != "vob" || out.Subs[2].Idx != 50 {
-		t.Fatalf("subs en play: %s", b)
+		t.Fatalf("subs in play: %s", b)
 	}
-	if e := out.Subs[3]; e.Idx != 1000 || e.Idioma != "spa" || e.Titulo != "Externo" {
-		t.Fatalf("externa: %+v", e)
+	if e := out.Subs[3]; e.Idx != 1000 || e.Idioma != "spa" || e.Titulo != "External" {
+		t.Fatalf("external: %+v", e)
 	}
 	if r, b := pedir("GET", base+"1000.vtt", "", true); r.StatusCode != 200 || !strings.Contains(string(b), "Hola") {
 		t.Fatalf("1000.vtt: %d %s", r.StatusCode, b)
 	}
 	idx := strconv.FormatInt(out.Subs[0].Idx, 10)
 
-	// Sin sesión.
+	// Without a session.
 	if r, _ := pedir("GET", base+idx+".ass", "", false); r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/login" {
-		t.Fatalf("sin sesión: %d", r.StatusCode)
+		t.Fatalf("without a session: %d", r.StatusCode)
 	}
-	// Con sesión, extrayendo bajo demanda.
+	// With a session, extracting on demand.
 	for ruta, tipo := range map[string]string{base + idx + ".ass": "text/plain; charset=utf-8",
 		base + idx + ".vtt": "text/vtt; charset=utf-8", base + "fonts.json": "application/json",
 		base + "font/DejaVuSansMono-Oblique.ttf": "font/ttf"} {
@@ -115,9 +115,9 @@ func TestRutasSubs(t *testing.T) {
 			t.Errorf("%s: %d %q %d bytes", ruta, r.StatusCode, r.Header.Get("Content-Type"), len(b))
 		}
 	}
-	// VobSub: se sirve {idx}.vob.json si existe (la extracción ya ocurrió arriba).
+	// VobSub: {idx}.vob.json is served if it exists (extraction already happened above).
 	if r, _ := pedir("GET", base+"50.vob.json", "", true); r.StatusCode != http.StatusNotFound {
-		t.Errorf("vob.json inexistente: %d", r.StatusCode)
+		t.Errorf("nonexistent vob.json: %d", r.StatusCode)
 	}
 	if err := os.WriteFile(filepath.Join(dirSubs, id, "50.vob.json"), []byte(`{"ancho":720,"alto":480,"cues":[]}`), 0o644); err != nil {
 		t.Fatal(err)
@@ -125,11 +125,11 @@ func TestRutasSubs(t *testing.T) {
 	if r, b := pedir("GET", base+"50.vob.json", "", true); r.StatusCode != 200 || r.Header.Get("Content-Type") != "application/json" || !strings.Contains(string(b), "720") {
 		t.Errorf("vob.json: %d %q", r.StatusCode, r.Header.Get("Content-Type"))
 	}
-	// Rutas inválidas.
+	// Invalid paths.
 	for _, ruta := range []string{base + "font/..%2F..%2Fx", base + "font/otra.ttf", base + "font/fonts.json",
 		base + "x.ass", base + idx + ".txt", base + "listo.json", "/subs/999/" + idx + ".ass", "/subs/abc/fonts.json"} {
 		if r, _ := pedir("GET", ruta, "", true); r.StatusCode != http.StatusNotFound && r.StatusCode != http.StatusBadRequest {
-			t.Errorf("%s: %d, se esperaba 404/400", ruta, r.StatusCode)
+			t.Errorf("%s: %d, want 404/400", ruta, r.StatusCode)
 		}
 	}
 }

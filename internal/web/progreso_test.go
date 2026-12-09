@@ -22,7 +22,7 @@ func postProgreso(t *testing.T, url string, ck *http.Cookie, cuerpo string) int 
 	return r.StatusCode
 }
 
-// perfilAdmin devuelve el primer perfil de admin, el que fija NuevaSesion.
+// perfilAdmin returns admin's first profile, the one NuevaSesion sets.
 func perfilAdmin(t *testing.T, st *store.Store) int64 {
 	t.Helper()
 	c, _, err := st.CuentaPorUsuario("admin")
@@ -31,7 +31,7 @@ func perfilAdmin(t *testing.T, st *store.Store) int64 {
 	}
 	ps, err := st.PerfilesDe(c.ID)
 	if err != nil || len(ps) == 0 {
-		t.Fatalf("perfiles de admin: %v, %v", ps, err)
+		t.Fatalf("admin profiles: %v, %v", ps, err)
 	}
 	return ps[0].ID
 }
@@ -41,32 +41,32 @@ func TestAPIProgresoYPaginas(t *testing.T) {
 	_, _, fileP, _ := sembrar(t, st)
 	u := func(id int64) string { return fmt.Sprintf("%s/api/progreso/%d", srv.URL, id) }
 	if c := postProgreso(t, u(fileP), ck, `{"posicion":120,"duracion":7440}`); c != 204 {
-		t.Fatalf("204 esperado, %d", c)
+		t.Fatalf("want 204, got %d", c)
 	}
 	if c := postProgreso(t, u(9999), ck, `{"posicion":1,"duracion":2}`); c != 404 {
-		t.Errorf("404 esperado, %d", c)
+		t.Errorf("want 404, got %d", c)
 	}
 	for _, mal := range []string{`no json`, `{"posicion":-1,"duracion":10}`, `{"posicion":1e999,"duracion":10}`} {
 		if c := postProgreso(t, u(fileP), ck, mal); c != 400 {
-			t.Errorf("%q: 400 esperado, %d", mal, c)
+			t.Errorf("%q: want 400, got %d", mal, c)
 		}
 	}
 	if c := postProgreso(t, u(fileP), nil, `{"posicion":1,"duracion":2}`); c == 204 {
-		t.Error("sin sesión no debe pasar")
+		t.Error("without a session it must not pass")
 	}
 	_, inicio := pedir(t, srv.URL+"/", ck, "")
-	if !strings.Contains(inicio, "Continuar viendo") || !strings.Contains(inicio, fmt.Sprintf("/play/%d", fileP)) {
-		t.Error("la portada debe mostrar Continuar viendo")
+	if !strings.Contains(inicio, "Continue watching") || !strings.Contains(inicio, fmt.Sprintf("/play/%d", fileP)) {
+		t.Error("the home page must show Continue watching")
 	}
 	_, play := pedir(t, fmt.Sprintf("%s/play/%d", srv.URL, fileP), ck, "")
 	if !strings.Contains(play, `data-pos="120"`) {
-		t.Error("/play sin data-pos")
+		t.Error("/play without data-pos")
 	}
-	// Visto: sale de Continuar y la ficha lo marca.
+	// Watched: it leaves Continue and the title page marks it.
 	postProgreso(t, u(fileP), ck, `{"posicion":7000,"duracion":7440}`)
 	_, inicio = pedir(t, srv.URL+"/", ck, "")
-	if strings.Contains(inicio, "Continuar viendo") {
-		t.Error("sin progreso pendiente no debe haber sección")
+	if strings.Contains(inicio, "Continue watching") {
+		t.Error("without pending progress there must be no section")
 	}
 }
 
@@ -85,6 +85,6 @@ func TestSiguienteEpisodioEnPlay(t *testing.T) {
 	}
 	_, play := pedir(t, fmt.Sprintf("%s/play/%d", srv.URL, fileE), ck, "")
 	if !strings.Contains(play, fmt.Sprintf(`data-siguiente="/play/%d"`, f2)) {
-		t.Error("falta data-siguiente")
+		t.Error("missing data-siguiente")
 	}
 }

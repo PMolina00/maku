@@ -11,9 +11,9 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-const notaSolicitudesOff = "Las solicitudes están desactivadas: hace falta TMDB."
+const notaSolicitudesOff = "Requests are disabled: TMDB is required."
 
-var estadosConexion = map[string]string{"conectado": "Conectado", "sin configurar": "Sin configurar", "error": "Error"}
+var estadosConexion = map[string]string{"conectado": "Connected", "sin configurar": "Not configured", "error": "Error"}
 
 func init() { registrarRutas(registrarAdminConexiones) }
 
@@ -24,27 +24,27 @@ func guion(s string) string {
 	return s
 }
 
-// ultimoFallo es el motivo y la fecha de la solicitud fallida más reciente de ese tipo ("" si no hay).
+// ultimoFallo is the reason and date of the most recent failed request of that type ("" if none).
 func (d Deps) ultimoFallo(kind string) (string, error) {
 	fallidas, err := d.Store.SolicitudesPorEstado("fallida")
 	if err != nil {
-		return "", fmt.Errorf("solicitudes fallidas: %w", err)
+		return "", fmt.Errorf("failed requests: %w", err)
 	}
 	masRecientes(fallidas)
 	for _, s := range fallidas {
 		if s.Kind == kind {
-			return fmt.Sprintf("%s (%s)", s.Motivo, time.Unix(s.Actualizada, 0).Local().Format("02/01/2006 15:04")), nil
+			return fmt.Sprintf("%s (%s)", s.Motivo, time.Unix(s.Actualizada, 0).Local().Format("2006-01-02 15:04")), nil
 		}
 	}
 	return "", nil
 }
 
 func (d Deps) conexionesVista(ctx context.Context) (ui.ConexionesVista, error) {
-	tmdb := ui.ConexionFila{Titulo: "TMDB", Estado: "Sin configurar"}
+	tmdb := ui.ConexionFila{Titulo: "TMDB", Estado: "Not configured"}
 	if d.TMDB != nil {
 		cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		defer cancel()
-		tmdb.Estado, tmdb.URL, tmdb.Version = "Conectado", d.TMDB.Base, "API v3"
+		tmdb.Estado, tmdb.URL, tmdb.Version = "Connected", d.TMDB.Base, "API v3"
 		if err := d.TMDB.Comprobar(cctx); err != nil {
 			tmdb.Estado, tmdb.UltimoError = "Error", err.Error()
 		}
@@ -76,7 +76,7 @@ func (d Deps) conexionesVista(ctx context.Context) (ui.ConexionesVista, error) {
 	return v, nil
 }
 
-// registrarAdminConexiones añade GET /admin/conexiones (permiso "administrar").
+// registrarAdminConexiones adds GET /admin/conexiones ("administrar" permission).
 func registrarAdminConexiones(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /admin/conexiones", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		v, err := d.conexionesVista(r.Context())

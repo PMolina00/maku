@@ -2,46 +2,46 @@ package store
 
 import "fmt"
 
-// TitulosPorNombre lista todos los títulos (sin biblioteca) ordenados por nombre.
+// TitulosPorNombre lists all titles (without library) ordered by name.
 func (s *Store) TitulosPorNombre() ([]Title, error) {
 	rows, err := s.db.Query(`SELECT id, kind, name, COALESCE(year,0), sin_clasificar FROM title ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
-		return nil, fmt.Errorf("listar títulos: %w", err)
+		return nil, fmt.Errorf("list titles: %w", err)
 	}
 	defer rows.Close()
 	var out []Title
 	for rows.Next() {
 		var t Title
 		if err := rows.Scan(&t.ID, &t.Kind, &t.Name, &t.Year, &t.SinClasificar); err != nil {
-			return nil, fmt.Errorf("leer título: %w", err)
+			return nil, fmt.Errorf("read title: %w", err)
 		}
 		out = append(out, t)
 	}
 	return out, rows.Err()
 }
 
-// FilesDeTitle devuelve los files de una película.
+// FilesDeTitle returns the files of a movie.
 func (s *Store) FilesDeTitle(titleID int64) ([]File, error) {
 	return s.filesDonde(`title_id=?`, titleID)
 }
 
-// EpisodioConFile es un episodio con sus files (normalmente uno).
+// EpisodioConFile is an episode with its files (normally one).
 type EpisodioConFile struct {
 	Episode
 	Files []File
 }
 
-// TemporadaConEpisodios es una temporada con sus episodios ordenados.
+// TemporadaConEpisodios is a season with its episodes in order.
 type TemporadaConEpisodios struct {
 	Season
 	Episodios []EpisodioConFile
 }
 
-// TemporadasDeTitle devuelve las temporadas de una serie con episodios y files.
+// TemporadasDeTitle returns the seasons of a show with episodes and files.
 func (s *Store) TemporadasDeTitle(titleID int64) ([]TemporadaConEpisodios, error) {
 	rows, err := s.db.Query(`SELECT id FROM season WHERE title_id=? ORDER BY number`, titleID)
 	if err != nil {
-		return nil, fmt.Errorf("listar temporadas de %d: %w", titleID, err)
+		return nil, fmt.Errorf("list seasons of %d: %w", titleID, err)
 	}
 	ids, err := leerIDs(rows)
 	if err != nil {
@@ -55,7 +55,7 @@ func (s *Store) TemporadasDeTitle(titleID int64) ([]TemporadaConEpisodios, error
 		}
 		rows, err := s.db.Query(`SELECT id FROM episode WHERE season_id=? ORDER BY number`, sid)
 		if err != nil {
-			return nil, fmt.Errorf("listar episodios de %d: %w", sid, err)
+			return nil, fmt.Errorf("list episodes of %d: %w", sid, err)
 		}
 		eids, err := leerIDs(rows)
 		if err != nil {
@@ -81,7 +81,7 @@ func (s *Store) TemporadasDeTitle(titleID int64) ([]TemporadaConEpisodios, error
 func (s *Store) filesDonde(cond string, id int64) ([]File, error) {
 	rows, err := s.db.Query(`SELECT id FROM file WHERE `+cond+` ORDER BY path`, id)
 	if err != nil {
-		return nil, fmt.Errorf("listar files: %w", err)
+		return nil, fmt.Errorf("list files: %w", err)
 	}
 	ids, err := leerIDs(rows)
 	if err != nil {
@@ -98,7 +98,7 @@ func (s *Store) filesDonde(cond string, id int64) ([]File, error) {
 	return out, nil
 }
 
-// leerIDs consume y cierra rows con una sola columna id.
+// leerIDs consumes and closes rows that have a single id column.
 func leerIDs(rows interface {
 	Next() bool
 	Scan(...any) error
@@ -110,30 +110,30 @@ func leerIDs(rows interface {
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("leer id: %w", err)
+			return nil, fmt.Errorf("read id: %w", err)
 		}
 		ids = append(ids, id)
 	}
 	return ids, rows.Err()
 }
 
-// TituloLista son los campos de un título que necesita la portada, traídos en una sola consulta.
+// TituloLista holds the title fields the home page needs, fetched in a single query.
 type TituloLista struct {
 	ID            int64
 	Kind          string
-	Nombre        string // título a mostrar: el localizado si existe, si no el nombre base
-	Base          string // nombre base (carpeta o archivo)
+	Nombre        string // title to display: the localized one if present, otherwise the base name
+	Base          string // base name (folder or file)
 	Original      string
 	Anio          int
 	Nota          float64
-	Generos       string // separados por ", "
-	Poster        bool   // hay póster y fondo descargados
+	Generos       string // separated by ", "
+	Poster        bool   // poster and backdrop downloaded
 	SinClasificar bool
-	Alta          int64  // mtime más reciente de sus archivos (0 si no tiene)
-	Color         string // color dominante del póster (#rrggbb) o vacío
+	Alta          int64  // most recent mtime of its files (0 if none)
+	Color         string // dominant poster color (#rrggbb) or empty
 }
 
-// TitulosLista lista todos los títulos con sus metadatos y su fecha de alta, ordenados por nombre.
+// TitulosLista lists all titles with their metadata and added date, ordered by name.
 func (s *Store) TitulosLista() ([]TituloLista, error) {
 	rows, err := s.db.Query(`SELECT t.id, t.kind, t.name, t.meta_titulo, t.meta_original, COALESCE(t.year,0), t.meta_anio,
 		t.meta_nota, t.meta_generos, t.meta_imgs, t.sin_clasificar, t.meta_color,
@@ -141,7 +141,7 @@ func (s *Store) TitulosLista() ([]TituloLista, error) {
 			(SELECT e.id FROM episode e JOIN season s ON s.id=e.season_id WHERE s.title_id=t.id)), 0)
 		FROM title t ORDER BY t.name COLLATE NOCASE, t.id`)
 	if err != nil {
-		return nil, fmt.Errorf("listar títulos con metadatos: %w", err)
+		return nil, fmt.Errorf("list titles with metadata: %w", err)
 	}
 	defer rows.Close()
 	var out []TituloLista
@@ -150,7 +150,7 @@ func (s *Store) TitulosLista() ([]TituloLista, error) {
 		var titulo string
 		var anioMeta, imgs int
 		if err := rows.Scan(&t.ID, &t.Kind, &t.Base, &titulo, &t.Original, &t.Anio, &anioMeta, &t.Nota, &t.Generos, &imgs, &t.SinClasificar, &t.Color, &t.Alta); err != nil {
-			return nil, fmt.Errorf("leer título de la lista: %w", err)
+			return nil, fmt.Errorf("read list title: %w", err)
 		}
 		t.Nombre = t.Base
 		if titulo != "" {

@@ -8,7 +8,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// destinoSeguro acepta solo rutas locales ("/algo", nunca "//host" ni con barra invertida).
+// destinoSeguro accepts only local paths ("/something", never "//host" or with a backslash).
 func destinoSeguro(s, defecto string) string {
 	if !strings.HasPrefix(s, "/") || strings.HasPrefix(s, "//") || strings.ContainsAny(s, "\\r\n") {
 		return defecto
@@ -16,30 +16,30 @@ func destinoSeguro(s, defecto string) string {
 	return s
 }
 
-// registrarLista añade POST /title/{id}/lista: alterna (o agrega/quita con accion) y redirige (sesión obligatoria).
+// registrarLista adds POST /title/{id}/lista: toggles (or adds/removes with accion) and redirects (session required).
 func registrarLista(mux *http.ServeMux, st *store.Store) {
 	mux.HandleFunc("POST /title/{id}/lista", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		id, err := idTitulo(r.PathValue("id"))
 		if err != nil {
-			http.Error(w, "identificador inválido", http.StatusBadRequest)
+			http.Error(w, "invalid identifier", http.StatusBadRequest)
 			return
 		}
 		if _, err := st.ObtenerTitle(id); err != nil {
-			http.Error(w, "no existe ese título", http.StatusNotFound)
+			http.Error(w, "no such title", http.StatusNotFound)
 			return
 		}
 		perfil, activo := perfilDe(r)
 		switch {
-		case !activo: // sin perfil activo no se modifica ninguna lista
+		case !activo: // without an active profile no list is modified
 		case r.PostForm.Get("accion") == "agregar":
 			err = st.FijarLista(perfil, id, true)
 		case r.PostForm.Get("accion") == "quitar":

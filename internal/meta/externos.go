@@ -8,29 +8,29 @@ import (
 	"strconv"
 )
 
-// maxResultados es el tope de resultados de BuscarTodo.
+// maxResultados is the maximum number of results from BuscarTodo.
 const maxResultados = 20
 
-// Resultado es un resultado de la búsqueda conjunta de películas y series en TMDB.
+// Resultado is a result of the combined movie and series search on TMDB.
 type Resultado struct {
-	Kind             string // "movie" o "show"
+	Kind             string // "movie" or "show"
 	ID               int64
 	Titulo, Original string
 	Anio             int
-	Sinopsis, Poster string // Poster es la ruta relativa de TMDB, puede estar vacía
+	Sinopsis, Poster string // Poster is the TMDB relative path, may be empty
 }
 
-// BuscarTodo busca en TMDB películas y series a la vez y devuelve hasta 20 resultados, sin personas.
+// BuscarTodo searches TMDB for movies and series at once and returns up to 20 results, excluding people.
 func (c *Cliente) BuscarTodo(ctx context.Context, consulta string) ([]Resultado, error) {
 	cuerpo, err := c.get(ctx, "/3/search/multi", url.Values{"query": {consulta}, "language": {c.Idioma}})
 	if err != nil {
 		return nil, err
 	}
-	return resultadosDe(cuerpo, "la búsqueda conjunta")
+	return resultadosDe(cuerpo, "combined search")
 }
 
-// resultadosDe interpreta una respuesta de TMDB con película y series mezcladas:
-// descarta personas, mapea a Resultado y corta en maxResultados.
+// resultadosDe parses a TMDB response with movies and series mixed:
+// it drops people, maps to Resultado and cuts at maxResultados.
 func resultadosDe(cuerpo []byte, que string) ([]Resultado, error) {
 	var r struct {
 		Results []struct {
@@ -40,7 +40,7 @@ func resultadosDe(cuerpo []byte, que string) ([]Resultado, error) {
 		} `json:"results"`
 	}
 	if err := json.Unmarshal(cuerpo, &r); err != nil {
-		return nil, fmt.Errorf("interpretando %s de TMDB: %w", que, err)
+		return nil, fmt.Errorf("parsing %s from TMDB: %w", que, err)
 	}
 	var out []Resultado
 	for _, x := range r.Results {
@@ -69,8 +69,8 @@ func resultadosDe(cuerpo []byte, que string) ([]Resultado, error) {
 	return out, nil
 }
 
-// IDsExternos devuelve el id de IMDb y el de TVDB de una película ("movie") o serie ("show").
-// Un campo ausente o nulo da el valor cero.
+// IDsExternos returns the IMDb id and the TVDB id of a movie ("movie") or series ("show").
+// A missing or null field gives the zero value.
 func (c *Cliente) IDsExternos(ctx context.Context, kind string, id int64) (string, int64, error) {
 	var ruta string
 	switch kind {
@@ -79,7 +79,7 @@ func (c *Cliente) IDsExternos(ctx context.Context, kind string, id int64) (strin
 	case "show":
 		ruta = "/3/tv/"
 	default:
-		return "", 0, fmt.Errorf("tipo %q no válido: debe ser \"movie\" o \"show\"", kind)
+		return "", 0, fmt.Errorf("invalid kind %q: must be \"movie\" or \"show\"", kind)
 	}
 	cuerpo, err := c.get(ctx, ruta+strconv.FormatInt(id, 10)+"/external_ids", url.Values{})
 	if err != nil {
@@ -90,7 +90,7 @@ func (c *Cliente) IDsExternos(ctx context.Context, kind string, id int64) (strin
 		TVDB *int64  `json:"tvdb_id"`
 	}
 	if err := json.Unmarshal(cuerpo, &r); err != nil {
-		return "", 0, fmt.Errorf("interpretando los ids externos de TMDB: %w", err)
+		return "", 0, fmt.Errorf("parsing external ids from TMDB: %w", err)
 	}
 	var imdb string
 	var tvdb int64

@@ -23,7 +23,7 @@ func TestDescargarImagenRutaSinBarra(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p, _ := pedida.Load().(string); p != "/w185/a.jpg" {
-		t.Errorf("ruta pedida %q", p)
+		t.Errorf("requested path %q", p)
 	}
 	if b, err := os.ReadFile(dest); err != nil || string(b) != "OK" {
 		t.Errorf("dest: %v %q", err, b)

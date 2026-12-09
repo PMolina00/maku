@@ -9,7 +9,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// falsoDisp implementa solo lo que usa MarcarDisponibles.
+// falsoDisp implements only what MarcarDisponibles uses.
 type falsoDisp struct {
 	solicitud.Almacen
 	errList, errBib, errCamb error
@@ -24,17 +24,17 @@ func (f *falsoDisp) TituloPorTMDB(string, int64) (int64, bool, error) { return 1
 func (f *falsoDisp) CambiarEstadoSolicitud(int64, string, string) error { return f.errCamb }
 
 func TestMarcarDisponiblesEnvuelveErrores(t *testing.T) {
-	fallo := errors.New("fallo simulado")
+	fallo := errors.New("simulated failure")
 	casos := map[string]*falsoDisp{
-		"lectura":       {errList: fallo},
-		"biblioteca":    {errBib: fallo},
-		"actualización": {errCamb: fallo},
+		"lectura":    {errList: fallo},
+		"biblioteca": {errBib: fallo},
+		"update":     {errCamb: fallo},
 	}
 	for nombre, f := range casos {
 		t.Run(nombre, func(t *testing.T) {
 			n, err := solicitud.Nuevo(f, nil, nil, nil).MarcarDisponibles(context.Background())
 			if !errors.Is(err, fallo) || n != 0 {
-				t.Fatalf("= (%d, %v), quería (0, error que envuelve el fallo)", n, err)
+				t.Fatalf("= (%d, %v), want (0, error wrapping the failure)", n, err)
 			}
 		})
 	}

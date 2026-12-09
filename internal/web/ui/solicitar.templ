@@ -2,20 +2,20 @@ package ui
 
 import "github.com/PMolina00/maku/internal/web/assets"
 
-// Solicitar es la página /solicitar: buscador de TMDB y resultados con su situación.
+// SolicitarPagina is the /solicitar page: TMDB search and results with their situation.
 templ SolicitarPagina(css string, v SolicitarVista) {
-	@LayoutNuevoEn("Solicitar", css, "solicitar") {
+	@LayoutNuevoEn("Request", css, "solicitar") {
 		<link rel="stylesheet" href={ assets.URLSolicitarCSS }/>
 		<div class="mk-resultados mk-buscar">
-			<h1 class="mk-solo-lectores">Solicitar</h1>
+			<h1 class="mk-solo-lectores">Request</h1>
 			<div class="mk-buscar-cab">
 				<form class="mk-busca grande" method="get" role="search">
 					<label class="dp-field" for="q">
 						@iconoLupa()
-						<span class="mk-solo-lectores">Buscar para solicitar</span>
-						<input id="q" type="search" name="q" value={ v.Q } placeholder="Buscar para solicitar" maxlength="100" autocomplete="off" spellcheck="false"/>
+						<span class="mk-solo-lectores">Search to request</span>
+						<input id="q" type="search" name="q" value={ v.Q } placeholder="Search to request" maxlength="100" autocomplete="off" spellcheck="false"/>
 					</label>
-					<button class="mk-solo-lectores" type="submit">Buscar</button>
+					<button class="mk-solo-lectores" type="submit">Search</button>
 				</form>
 			</div>
 			if v.Mensaje != "" {
@@ -30,11 +30,11 @@ templ SolicitarPagina(css string, v SolicitarVista) {
 	}
 }
 
-// SolicitarResultados es el contenido de #sol-resultados y el fragmento de parcial=1: tarjetas o "Sin resultados".
+// SolicitarResultados is the content of #sol-resultados and the parcial=1 fragment: cards or "No results".
 templ SolicitarResultados(v SolicitarVista) {
 	if v.Q != "" {
 		if len(v.Resultados) == 0 {
-			@estadoVacio("Sin resultados", "No encontramos nada", "Probá con otro nombre.") {
+			@estadoVacio("No results", "Nothing found", "Try another name.") {
 			}
 		} else {
 			<ul class="mk-lista mk-sol-lista">
@@ -58,7 +58,7 @@ templ SolicitarResultados(v SolicitarVista) {
 	}
 }
 
-// tarjetaSolicitar es un resultado: portada y título enlazan al detalle; debajo, año, sinopsis y situación.
+// tarjetaSolicitar is a result: cover and title link to the details; below, year, synopsis and situation.
 templ tarjetaSolicitar(r ResultadoSolicitar) {
 	<li class="mk-tarj mk-sol-res">
 		<a class="mk-sol-enlace" href={ templ.SafeURL("/solicitar/" + r.Kind + "/" + itoa(r.TMDBID)) }>
@@ -77,7 +77,7 @@ templ tarjetaSolicitar(r ResultadoSolicitar) {
 	</li>
 }
 
-// situacionResultado pinta lo que corresponde a cada situación; solo las películas en Solicitar llevan botón.
+// situacionResultado renders each situation; only requestable movies get a button.
 templ situacionResultado(r ResultadoSolicitar) {
 	if r.Kind == "show" {
 		@situacionSerie(r)
@@ -86,35 +86,35 @@ templ situacionResultado(r ResultadoSolicitar) {
 	}
 }
 
-// situacionSerie: marca y enlace al detalle, sin formulario.
+// situacionSerie renders a badge and a link to the details, without a form.
 templ situacionSerie(r ResultadoSolicitar) {
 	switch r.Situacion {
 		case YaEsta:
-			<span class="dp-label mk-sol-situ">Ya está</span>
-			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Pedir más temporadas</a>
+			<span class="dp-label mk-sol-situ">In library</span>
+			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Request more seasons</a>
 		case YaSolicitada:
-			<span class="dp-label mk-sol-situ">Ya solicitada: { r.Estado }</span>
-			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Pedir más temporadas</a>
+			<span class="dp-label mk-sol-situ">Already requested: { EtiquetaEstadoSolicitud(r.Estado) }</span>
+			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Request more seasons</a>
 		case NoDisponible:
-			<span class="dp-label dp-muted mk-sol-situ">No disponible: falta configurar Radarr/Sonarr</span>
+			<span class="dp-label dp-muted mk-sol-situ">Not available: Radarr/Sonarr is not configured</span>
 		default:
-			<a class="dp-btn primary mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Elegir temporadas</a>
+			<a class="dp-btn primary mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Choose seasons</a>
 	}
 }
 
 templ situacionPelicula(r ResultadoSolicitar) {
 	switch r.Situacion {
 		case YaEsta:
-			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL(r.Ficha) }>Ya está</a>
+			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL(r.Ficha) }>In library</a>
 		case YaSolicitada:
-			<span class="dp-label mk-sol-situ">Ya solicitada: { r.Estado }</span>
+			<span class="dp-label mk-sol-situ">Already requested: { EtiquetaEstadoSolicitud(r.Estado) }</span>
 		case NoDisponible:
-			<span class="dp-label dp-muted mk-sol-situ">No disponible: falta configurar Radarr/Sonarr</span>
+			<span class="dp-label dp-muted mk-sol-situ">Not available: Radarr/Sonarr is not configured</span>
 		default:
 			<form method="post" action="/solicitar">
 				<input type="hidden" name="kind" value={ r.Kind }/>
 				<input type="hidden" name="tmdb_id" value={ itoa(r.TMDBID) }/>
-				<button class="dp-btn primary mk-sol-boton" type="submit">Solicitar</button>
+				<button class="dp-btn primary mk-sol-boton" type="submit">Request</button>
 			</form>
 	}
 }

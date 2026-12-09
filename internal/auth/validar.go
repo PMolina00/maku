@@ -5,22 +5,22 @@ import (
 	"unicode/utf8"
 )
 
-// Límites de las contraseñas: el mínimo se cuenta en caracteres y el máximo en bytes,
-// porque bcrypt solo usa los primeros 72 bytes.
+// Password limits: the minimum is counted in characters and the maximum in bytes,
+// because bcrypt only uses the first 72 bytes.
 const (
 	MinClave      = 8
 	MaxClaveBytes = 72
 )
 
-// Errores de ValidarClave y ValidarUsuario.
+// Errors returned by ValidarClave and ValidarUsuario.
 var (
-	ErrClaveCorta        = errors.New("la contraseña debe tener al menos 8 caracteres")
-	ErrClaveLarga        = errors.New("la contraseña puede tener como máximo 72 bytes")
-	ErrUsuarioCaracteres = errors.New("el usuario solo puede tener letras sin tildes, números, punto, guion y guion bajo")
-	ErrUsuarioLongitud   = errors.New("el usuario debe tener entre 3 y 32 caracteres")
+	ErrClaveCorta        = errors.New("the password must be at least 8 characters long")
+	ErrClaveLarga        = errors.New("the password can be at most 72 bytes long")
+	ErrUsuarioCaracteres = errors.New("the username can only contain letters without accents, digits, dots, hyphens and underscores")
+	ErrUsuarioLongitud   = errors.New("the username must be between 3 and 32 characters long")
 )
 
-// ValidarClave comprueba la longitud de una contraseña nueva (alta, cambio y restablecimiento).
+// ValidarClave checks the length of a new password (sign-up, change and reset).
 func ValidarClave(clave string) error {
 	if utf8.RuneCountInString(clave) < MinClave {
 		return ErrClaveCorta
@@ -31,8 +31,8 @@ func ValidarClave(clave string) error {
 	return nil
 }
 
-// ValidarUsuario comprueba un nombre de usuario nuevo: de 3 a 32 caracteres ASCII entre
-// letras, números, punto, guion y guion bajo.
+// ValidarUsuario checks a new username: 3 to 32 ASCII characters among
+// letters, digits, dots, hyphens and underscores.
 func ValidarUsuario(usuario string) error {
 	for _, ch := range usuario {
 		if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z' || ch >= '0' && ch <= '9' || ch == '.' || ch == '-' || ch == '_') {

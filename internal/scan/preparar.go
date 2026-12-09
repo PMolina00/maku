@@ -17,22 +17,22 @@ import (
 
 var tipos = map[probe.Tipo]string{probe.Video: "v", probe.Audio: "a", probe.Subtitulo: "s", probe.Adjunto: "att"}
 
-// Preparar es la fase rápida: sondea con ffprobe, uno a uno y los más recientes primero, los files
-// sin preparar, guarda sus streams y un índice de keyframes por saltos. Un archivo ilegible se
-// cuenta en errores y queda sin preparar. No extrae subtítulos. Respeta la cancelación de ctx.
+// Preparar is the fast phase: it probes unprepared files with ffprobe, one at a time, most recent
+// first, stores their streams and a sparse keyframe index. An unreadable file is counted in
+// errores and stays unprepared. It does not extract subtitles. It honours ctx cancellation.
 func Preparar(ctx context.Context, st *store.Store, ffprobe string) (preparados, errores int, err error) {
 	return preparar(ctx, st, ffprobe, nil)
 }
 
-// OpcionesSubs activa la extracción de subtítulos y fuentes (M-18).
+// OpcionesSubs enables subtitle and font extraction.
 type OpcionesSubs struct {
 	Ejecutor *ffrun.Ejecutor
 	FFmpeg   string
-	Dir      string // directorio base; cada archivo usa <Dir>/<fileID>
+	Dir      string // base directory; each file uses <Dir>/<fileID>
 }
 
-// PrepararConSubs es la fase rápida (Preparar) seguida, si subs no es nil, de la lenta (extracción
-// de subtítulos y fuentes). Un fallo de extracción cuenta como error pero no desprepara el archivo.
+// PrepararConSubs runs the fast phase (Preparar) followed, if subs is not nil, by the slow one
+// (subtitle and font extraction). An extraction failure counts as an error but does not unprepare the file.
 func PrepararConSubs(ctx context.Context, st *store.Store, ffprobe string, subs *OpcionesSubs) (preparados, errores int, err error) {
 	preparados, errores, err = preparar(ctx, st, ffprobe, nil)
 	if err != nil || subs == nil {
@@ -65,7 +65,7 @@ func preparar(ctx context.Context, st *store.Store, ffprobe string, rs *rastro) 
 		}
 		preparados++
 		if tieneVideo(mi.Streams) {
-			// Un fallo al indexar no impide que quede preparado: se recalculará al reproducir.
+			// An indexing failure does not stop the file from being prepared: it is recomputed on playback.
 			if kerr := indexar(ctx, st, ffprobe, f, mi.Duracion); kerr != nil {
 				errores++
 				rs.fallo(f.Path, kerr)
@@ -76,7 +76,7 @@ func preparar(ctx context.Context, st *store.Store, ffprobe string, rs *rastro) 
 	return preparados, errores, nil
 }
 
-// indexar guarda el índice de keyframes por saltos; si no es fiable usa el índice completo.
+// indexar stores the sparse keyframe index; if it is not reliable it uses the full index.
 func indexar(ctx context.Context, st *store.Store, ffprobe string, f store.File, duracion float64) error {
 	var kf []float64
 	var err error
@@ -92,8 +92,8 @@ func indexar(ctx context.Context, st *store.Store, ffprobe string, f store.File,
 	return err
 }
 
-// extraerTodos es la fase lenta: extrae subtítulos y fuentes de los archivos preparados, los más
-// recientes primero y uno a uno. Devuelve los errores por archivo; solo aborta por ctx o por la base.
+// extraerTodos is the slow phase: it extracts subtitles and fonts from prepared files, most recent
+// first, one at a time. It returns per-file errors; it only aborts on ctx or database failure.
 func extraerTodos(ctx context.Context, st *store.Store, o *OpcionesSubs, rs *rastro) (errores int, err error) {
 	files, err := st.FilesPreparados()
 	if err != nil {
@@ -102,7 +102,7 @@ func extraerTodos(ctx context.Context, st *store.Store, o *OpcionesSubs, rs *ras
 	rs.fase(FaseSubtitulos, len(files))
 	for _, f := range files {
 		if err := ctx.Err(); err != nil {
-			return errores, fmt.Errorf("extraer subtítulos: %w", err)
+			return errores, fmt.Errorf("extract subtitles: %w", err)
 		}
 		rs.actual(f.Path)
 		streams, err := st.StreamsDeFile(f.ID)
@@ -127,14 +127,14 @@ func tieneVideo(ps []probe.Stream) bool {
 	return false
 }
 
-// aStreams convierte los streams de probe a los del store. De un adjunto se guarda
-// su nombre de archivo en Title si no tiene título.
+// aStreams converts probe streams to store streams. For an attachment, its file name
+// is kept in Title when it has no title.
 func aStreams(ps []probe.Stream) []store.Stream {
 	var out []store.Stream
 	for _, p := range ps {
 		t, ok := tipos[p.Tipo]
 		if !ok {
-			continue // p. ej. "data": no interesa
+			continue // e.g. "data": not of interest
 		}
 		x := store.Stream{Idx: int64(p.Indice), Type: t, Codec: p.Codec, Profile: p.Perfil,
 			Level: p.Nivel, Height: p.Alto, BitDepth: p.Bits, Channels: p.Canales, Lang: p.Idioma,
@@ -147,7 +147,7 @@ func aStreams(ps []probe.Stream) []store.Stream {
 	return out
 }
 
-// extraerSubs extrae subtítulos y fuentes si el archivo los tiene y no están ya extraídos.
+// extraerSubs extracts subtitles and fonts if the file has them and they are not already extracted.
 func extraerSubs(ctx context.Context, f store.File, streams []store.Stream, o *OpcionesSubs) error {
 	hay := false
 	for _, s := range streams {

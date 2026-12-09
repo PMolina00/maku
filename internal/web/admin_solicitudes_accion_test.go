@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Sin servicio de solicitudes ambas rutas responden 503.
+// Without a requests service both routes answer 503.
 func TestAccionSolicitudSinServicio(t *testing.T) {
 	e := nuevoEntornoP37(t)
 	casos := []struct {
@@ -26,7 +26,7 @@ func TestAccionSolicitudSinServicio(t *testing.T) {
 		}
 		r.Body.Close()
 		if r.StatusCode != c.quiere {
-			t.Errorf("%s: estado %d, quería %d", c.ruta, r.StatusCode, c.quiere)
+			t.Errorf("%s: status %d, want %d", c.ruta, r.StatusCode, c.quiere)
 		}
 	}
 }

@@ -15,7 +15,7 @@ import (
 
 const claveAcept = "CLAVE-ACEPT"
 
-// servidorAcept imita TMDB: cada ruta tiene una función que responde; registra rutas y idiomas.
+// servidorAcept imitates TMDB: each path has a function that answers; it records paths and languages.
 type servidorAcept struct {
 	mu       sync.Mutex
 	peticion []string // "ruta?language"
@@ -58,8 +58,8 @@ func serieAcept(runtime string) string {
 	{"season_number":1,"name":"T1","episode_count":10,"air_date":"2011-04-17"}]}`
 }
 
-// CA-1: ficha de película en una sola petición.
-func TestAceptFichaPelicula_CA1(t *testing.T) {
+// movie record in a single request.
+func TestAceptFichaPelicula(t *testing.T) {
 	s := nuevoServidorAcept(t, func(w http.ResponseWriter, r *http.Request) {
 		jsonAcept(w, fmt.Sprintf(peliAcept, "Sinopsis ES"))
 	})
@@ -69,21 +69,21 @@ func TestAceptFichaPelicula_CA1(t *testing.T) {
 	}
 	if f.Kind != "movie" || f.ID != 550 || f.Titulo != "El club" || f.Original != "Fight Club" || f.Anio != 1999 ||
 		f.Sinopsis != "Sinopsis ES" || !reflect.DeepEqual(f.Generos, []string{"Drama"}) || f.Minutos != 139 {
-		t.Fatalf("ficha: %+v", f)
+		t.Fatalf("record: %+v", f)
 	}
 	if !strings.HasSuffix(f.Poster, "/p.jpg") || !strings.HasSuffix(f.Fondo, "/b.jpg") {
-		t.Fatalf("póster/fondo: %q %q", f.Poster, f.Fondo)
+		t.Fatalf("poster/backdrop: %q %q", f.Poster, f.Fondo)
 	}
 	if len(f.Temporadas) != 0 {
-		t.Fatalf("temporadas: %+v", f.Temporadas)
+		t.Fatalf("seasons: %+v", f.Temporadas)
 	}
 	if got := s.rutas(); len(got) != 1 || !strings.HasPrefix(got[0], "/3/movie/550?") {
-		t.Fatalf("peticiones: %v", got)
+		t.Fatalf("requests: %v", got)
 	}
 }
 
-// CA-2: ficha de serie con temporadas ordenadas y Minutos.
-func TestAceptFichaSerie_CA2(t *testing.T) {
+// series record with sorted seasons and Minutos.
+func TestAceptFichaSerie(t *testing.T) {
 	for _, c := range []struct {
 		runtime string
 		minutos int
@@ -95,16 +95,16 @@ func TestAceptFichaSerie_CA2(t *testing.T) {
 		}
 		want := []TemporadaFicha{{0, "Especiales", 3, 2010}, {1, "T1", 10, 2011}, {2, "T2", 10, 2012}}
 		if f.Kind != "show" || f.Anio != 2011 || f.Minutos != c.minutos || !reflect.DeepEqual(f.Temporadas, want) {
-			t.Fatalf("ficha (%s): %+v", c.runtime, f)
+			t.Fatalf("record (%s): %+v", c.runtime, f)
 		}
 		if got := s.rutas(); len(got) != 1 || !strings.HasPrefix(got[0], "/3/tv/1399?") {
-			t.Fatalf("peticiones: %v", got)
+			t.Fatalf("requests: %v", got)
 		}
 	}
 }
 
-// CA-3: sinopsis vacía se pide en en-US; con sinopsis no se hace la petición.
-func TestAceptFichaSinopsisEnUS_CA3(t *testing.T) {
+// an empty synopsis is requested in en-US; with a synopsis the request is not made.
+func TestAceptFichaSinopsisEnUS(t *testing.T) {
 	s := nuevoServidorAcept(t, func(w http.ResponseWriter, r *http.Request) {
 		ov := ""
 		if r.URL.Query().Get("language") == "en-US" {
@@ -114,34 +114,34 @@ func TestAceptFichaSinopsisEnUS_CA3(t *testing.T) {
 	})
 	f, err := s.cliente.Ficha(context.Background(), "movie", 550)
 	if err != nil || f.Sinopsis != "Plot EN" || f.Titulo != "El club" || f.Minutos != 139 {
-		t.Fatalf("ficha: %+v %v", f, err)
+		t.Fatalf("record: %+v %v", f, err)
 	}
 	got := s.rutas()
 	if len(got) != 2 || got[1] != "/3/movie/550?en-US" {
-		t.Fatalf("peticiones: %v", got)
+		t.Fatalf("requests: %v", got)
 	}
 
 	s2 := nuevoServidorAcept(t, func(w http.ResponseWriter, r *http.Request) {
 		jsonAcept(w, fmt.Sprintf(peliAcept, "Ya hay"))
 	})
 	if f, err := s2.cliente.Ficha(context.Background(), "movie", 550); err != nil || f.Sinopsis != "Ya hay" {
-		t.Fatalf("ficha: %+v %v", f, err)
+		t.Fatalf("record: %+v %v", f, err)
 	}
 	if got := s2.rutas(); len(got) != 1 {
-		t.Fatalf("peticiones: %v", got)
+		t.Fatalf("requests: %v", got)
 	}
 }
 
-// CA-4: kind inválido sin petición; 404 conserva ErrNoEncontrado.
-func TestAceptFichaKindY404_CA4(t *testing.T) {
+// invalid kind without a request; 404 keeps ErrNoEncontrado.
+func TestAceptFichaKindY404(t *testing.T) {
 	s := nuevoServidorAcept(t, func(w http.ResponseWriter, r *http.Request) { http.Error(w, "no", 404) })
 	for _, k := range []string{"season", "", "tv"} {
 		if _, err := s.cliente.Ficha(context.Background(), k, 1); err == nil {
-			t.Fatalf("kind %q sin error", k)
+			t.Fatalf("kind %q without error", k)
 		}
 	}
 	if got := s.rutas(); len(got) != 0 {
-		t.Fatalf("hubo peticiones con kind inválido: %v", got)
+		t.Fatalf("requests made with invalid kind: %v", got)
 	}
 	for _, k := range []string{"movie", "show"} {
 		if _, err := s.cliente.Ficha(context.Background(), k, 1); !errors.Is(err, ErrNoEncontrado) {
@@ -150,8 +150,8 @@ func TestAceptFichaKindY404_CA4(t *testing.T) {
 	}
 }
 
-// CA-5: reintento ante 429 y la clave no aparece en errores.
-func TestAceptFichaReintentoYClave_CA5(t *testing.T) {
+// retry on 429 and the key does not appear in errors.
+func TestAceptFichaReintentoYClave(t *testing.T) {
 	var mu sync.Mutex
 	n := 0
 	s := nuevoServidorAcept(t, func(w http.ResponseWriter, r *http.Request) {
@@ -168,10 +168,10 @@ func TestAceptFichaReintentoYClave_CA5(t *testing.T) {
 	})
 	f, err := s.cliente.Ficha(context.Background(), "movie", 550)
 	if err != nil || f.Titulo != "El club" {
-		t.Fatalf("ficha: %+v %v", f, err)
+		t.Fatalf("record: %+v %v", f, err)
 	}
 	if got := s.rutas(); len(got) != 2 {
-		t.Fatalf("peticiones: %v", got)
+		t.Fatalf("requests: %v", got)
 	}
 
 	e := nuevoServidorAcept(t, func(w http.ResponseWriter, r *http.Request) { http.Error(w, "boom", 500) })

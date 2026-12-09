@@ -15,8 +15,8 @@ import (
 	"github.com/PMolina00/maku/internal/web/assets"
 )
 
-// SolicitarDetalle es la página /solicitar/{kind}/{tmdbID}: ficha completa y estado en maku.
-// r trae la situación (Situacion, Ficha, Estado) calculada por el servidor.
+// SolicitarDetalle is the /solicitar/{kind}/{tmdbID} page: full details and status in maku.
+// r carries the situation (Situacion, Ficha, Estado) computed by the server.
 func SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -83,7 +83,7 @@ func SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) temp
 				}
 			}
 			if VisitanteDe(ctx).Solicitar {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " <a class=\"dp-btn quiet sm mk-sol-volver\" href=\"/solicitar\">&lsaquo; Volver a Solicitar</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " <a class=\"dp-btn quiet sm mk-sol-volver\" href=\"/solicitar\">&lsaquo; Back to Request</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -107,9 +107,9 @@ func SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) temp
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var6 string
-				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Póster de " + d.Titulo).Resolve(ctx)
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Poster of " + d.Titulo).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar_detalle.templ`, Line: 26, Col: 101}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar_detalle.templ`, Line: 26, Col: 100}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 				if templ_7745c5c3_Err != nil {
@@ -212,14 +212,14 @@ func SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) temp
 				}
 			}
 			if len(d.Generos) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"dp-label dp-muted\">Géneros: ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<p class=\"dp-label dp-muted\">Genres: ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var12 string
 				templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(d.Generos, ", "))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar_detalle.templ`, Line: 42, Col: 76}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar_detalle.templ`, Line: 42, Col: 74}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 				if templ_7745c5c3_Err != nil {
@@ -275,7 +275,7 @@ func SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) temp
 	})
 }
 
-// estadoDetalle: como en la búsqueda; solo las películas solicitables llevan formulario, y solo con permiso.
+// estadoDetalle works as in the search; only requestable movies get a form, and only with the permission.
 func estadoDetalle(d DetalleSolicitar, r ResultadoSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -314,19 +314,19 @@ func estadoDetalle(d DetalleSolicitar, r ResultadoSolicitar) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">Ya está</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">In library</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			case YaSolicitada:
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"dp-chip mk-estado\">Ya solicitada: ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"dp-chip mk-estado\">Already requested: ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				var templ_7745c5c3_Var16 string
-				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(r.Estado)
+				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(EtiquetaEstadoSolicitud(r.Estado))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar_detalle.templ`, Line: 65, Col: 61}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar_detalle.templ`, Line: 65, Col: 90}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
@@ -337,7 +337,7 @@ func estadoDetalle(d DetalleSolicitar, r ResultadoSolicitar) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			case NoDisponible:
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p class=\"dp-label mk-sol-nota\">No disponible: falta configurar Radarr/Sonarr</p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "<p class=\"dp-label mk-sol-nota\">Not available: Radarr/Sonarr is not configured</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -370,12 +370,12 @@ func estadoDetalle(d DetalleSolicitar, r ResultadoSolicitar) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\"> <button class=\"dp-btn primary lg\" type=\"submit\">Solicitar</button></form>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\"> <button class=\"dp-btn primary lg\" type=\"submit\">Request</button></form>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 					} else {
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<p class=\"dp-label mk-sol-nota\">Tu cuenta no puede solicitar contenido.</p>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<p class=\"dp-label mk-sol-nota\">Your account cannot request content.</p>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -387,8 +387,8 @@ func estadoDetalle(d DetalleSolicitar, r ResultadoSolicitar) templ.Component {
 	})
 }
 
-// temporadasDetalle: formulario con una casilla por temporada; si todas están cubiertas, la misma lista
-// deshabilitada con su estado y sin botón; sin permiso, solo la lista.
+// temporadasDetalle renders a form with one checkbox per season; if all are covered, the same list
+// disabled with its status and no button; without the permission, just the list.
 func temporadasDetalle(d DetalleSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -441,7 +441,7 @@ func temporadasDetalle(d DetalleSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<button class=\"dp-btn primary lg\" type=\"submit\">Solicitar temporadas</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<button class=\"dp-btn primary lg\" type=\"submit\">Request seasons</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -454,7 +454,7 @@ func temporadasDetalle(d DetalleSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<p class=\"dp-label mk-sol-nota\">No quedan temporadas por pedir.</p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<p class=\"dp-label mk-sol-nota\">No seasons left to request.</p></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -522,7 +522,7 @@ func temporadasDetalle(d DetalleSolicitar) templ.Component {
 	})
 }
 
-// casillasTemporadas: una casilla por temporada; las cubiertas, deshabilitadas y con su estado.
+// casillasTemporadas renders one checkbox per season; covered ones are disabled and show their status.
 func casillasTemporadas(d DetalleSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -540,7 +540,7 @@ func casillasTemporadas(d DetalleSolicitar) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<fieldset><legend>Temporadas</legend> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 47, "<fieldset><legend>Seasons</legend> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -631,7 +631,7 @@ func casillasTemporadas(d DetalleSolicitar) templ.Component {
 	})
 }
 
-// textoTemporada: nombre, episodios y, si está cubierta, su estado a la derecha.
+// textoTemporada renders the name, episodes and, if covered, its status on the right.
 func textoTemporada(t TemporadaDetalle) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -675,7 +675,7 @@ func textoTemporada(t TemporadaDetalle) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, " episodios</span> ")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, " episodes</span> ")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

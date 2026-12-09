@@ -9,18 +9,18 @@ import (
 	"strconv"
 )
 
-// Sonarr es un cliente de la API v3 de Sonarr.
+// Sonarr is a client of the Sonarr v3 API.
 type Sonarr struct {
 	Cliente
 }
 
-// NuevoSonarr crea un cliente de Sonarr; perfil y raiz vacíos usan los primeros disponibles.
+// NuevoSonarr creates a Sonarr client; an empty perfil or raiz uses the first available.
 func NuevoSonarr(base, clave, perfil, raiz string) *Sonarr {
 	return &Sonarr{nuevoCliente(base, clave, perfil, raiz)}
 }
 
-// buscarSerie hace el lookup por tvdbId y devuelve el resultado con coincidencia exacta,
-// o ErrNoEncontrado si no hay ninguno (también ante un 404).
+// buscarSerie does the lookup by tvdbId and returns the exact match,
+// or ErrNoEncontrado if there is none (also on a 404).
 func (s *Sonarr) buscarSerie(ctx context.Context, tvdbID int64) (map[string]any, error) {
 	var resultados []map[string]any
 	err := s.pedir(ctx, http.MethodGet, "/api/v3/series/lookup?term=tvdb:"+strconv.FormatInt(tvdbID, 10), nil, &resultados)
@@ -39,8 +39,8 @@ func (s *Sonarr) buscarSerie(ctx context.Context, tvdbID int64) (map[string]any,
 	return nil, ErrNoEncontrado
 }
 
-// Agregar añade a Sonarr la serie con ese id de TVDB y lanza la búsqueda de episodios.
-// Devuelve ErrNoEncontrado si el lookup no la halla y ErrYaExiste si ya está en Sonarr.
+// Agregar adds the series with that TVDB id to Sonarr and triggers the episode search.
+// It returns ErrNoEncontrado if the lookup does not find it and ErrYaExiste if it is already in Sonarr.
 func (s *Sonarr) Agregar(ctx context.Context, tvdbID int64) error {
 	serie, err := s.buscarSerie(ctx, tvdbID)
 	if err != nil {

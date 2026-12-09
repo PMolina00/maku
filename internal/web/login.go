@@ -18,10 +18,10 @@ func mostrarLogin(w http.ResponseWriter, r *http.Request, estado int, mensaje st
 	pintar(w, r, estado, ui.Login(assets.URLCSS, mensaje))
 }
 
-// registrarAuth añade las rutas de login/logout.
+// registrarAuth adds the login/logout routes.
 func registrarAuth(mux *http.ServeMux, a *auth.Auth) {
 	if a != nil {
-		_ = a.Sembrar() // no-op si ya hay cuentas; garantiza que admin pueda entrar
+		_ = a.Sembrar() // no-op if accounts already exist; guarantees admin can sign in
 	}
 	mux.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) { mostrarLogin(w, r, http.StatusOK, "") })
 	mux.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
@@ -30,17 +30,17 @@ func registrarAuth(mux *http.ServeMux, a *auth.Auth) {
 			ip = r.RemoteAddr
 		}
 		if !a.PermitirIntento(ip) {
-			mostrarLogin(w, r, http.StatusTooManyRequests, "Demasiados intentos; esperá un minuto.")
+			mostrarLogin(w, r, http.StatusTooManyRequests, "Too many attempts; wait a minute.")
 			return
 		}
 		cuenta, ok := a.VerificarCuenta(r.FormValue("usuario"), r.FormValue("clave"))
 		if !ok {
-			mostrarLogin(w, r, http.StatusUnauthorized, "Usuario o contraseña incorrectos.")
+			mostrarLogin(w, r, http.StatusUnauthorized, "Incorrect username or password.")
 			return
 		}
 		token, err := a.NuevaSesionDe(cuenta.ID)
 		if err != nil {
-			http.Error(w, "error interno", http.StatusInternalServerError)
+			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		fijarSiUnico(a, token, cuenta.ID, 0)
@@ -63,14 +63,14 @@ func ponerCookie(w http.ResponseWriter, r *http.Request, valor string, exp time.
 	})
 }
 
-// tieneSesion indica si la petición trae una cookie de sesión válida.
+// tieneSesion reports whether the request carries a valid session cookie.
 func tieneSesion(a *auth.Auth, r *http.Request) bool {
 	c, err := r.Cookie(cookieSesion)
 	return err == nil && a != nil && a.Valida(c.Value)
 }
 
-// fijarSiUnico devuelve los perfiles de la cuenta y el perfil activo; si no hay
-// activo y la cuenta tiene un solo perfil, lo fija en la sesión.
+// fijarSiUnico returns the account's profiles and the active profile; if there is no
+// active profile and the account has a single profile, it sets it on the session.
 func fijarSiUnico(a *auth.Auth, token string, cuentaID, activo int64) ([]store.Perfil, int64) {
 	ps, err := a.PerfilesDe(cuentaID)
 	if err != nil {
@@ -82,14 +82,14 @@ func fijarSiUnico(a *auth.Auth, token string, cuentaID, activo int64) ([]store.P
 	return ps, activo
 }
 
-// sinPerfil indica las rutas que se sirven aunque la sesión no tenga perfil activo.
+// sinPerfil lists the routes served even when the session has no active profile.
 func sinPerfil(p string) bool {
 	return p == "/perfiles" || p == "/logout" ||
 		strings.HasPrefix(p, "/perfiles/") || strings.HasPrefix(p, "/api/")
 }
 
-// exigirSesion redirige a /login toda ruta salvo /healthz, /login y /assets/*
-// si la petición no trae una sesión válida. /file/* pasa: su manejador exige sesión o token.
+// exigirSesion redirects to /login every route except /healthz, /login and /assets/*
+// if the request has no valid session. /file/* passes: its handler requires a session or token.
 func exigirSesion(a *auth.Auth, siguiente http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path

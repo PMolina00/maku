@@ -10,7 +10,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// fijarSiUnico fija el perfil solo si la cuenta tiene exactamente uno.
+// fijarSiUnico sets the profile only if the account has exactly one.
 func TestFijarSiUnico(t *testing.T) {
 	for _, extra := range []int{0, 1} {
 		st, err := store.Abrir(filepath.Join(t.TempDir(), "fu.db"))
@@ -35,12 +35,12 @@ func TestFijarSiUnico(t *testing.T) {
 		ps, activo := fijarSiUnico(a, token, id, 0)
 		_, enSesion, _ := a.Sesion(token)
 		if (activo != 0) != (extra == 0) || enSesion != activo {
-			t.Errorf("extra=%d: perfiles=%d activo=%d sesión=%d", extra, len(ps), activo, enSesion)
+			t.Errorf("extra=%d: profiles=%d active=%d session=%d", extra, len(ps), activo, enSesion)
 		}
 	}
 }
 
-// Las rutas /perfiles/* y /api/* se sirven sin perfil activo; el resto redirige.
+// The /perfiles/* and /api/* routes are served without an active profile; the rest redirect.
 func TestExigirSesionRutasSinPerfil(t *testing.T) {
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "ps.db"))
 	if err != nil {
@@ -66,7 +66,7 @@ func TestExigirSesionRutasSinPerfil(t *testing.T) {
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
 		if got := w.Header().Get("Location") == "/perfiles"; got != redirige {
-			t.Errorf("%s: redirige=%t, esperaba %t", ruta, got, redirige)
+			t.Errorf("%s: redirects=%t, want %t", ruta, got, redirige)
 		}
 	}
 }

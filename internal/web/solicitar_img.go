@@ -11,21 +11,21 @@ import (
 	"time"
 )
 
-// archivoImgTMDB es el único nombre válido de imagen de TMDB cacheada.
+// archivoImgTMDB is the only valid name of a cached TMDB image.
 var archivoImgTMDB = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}\.(jpg|png)$`)
 
-// tamsImgTMDB son los tamaños de imagen de TMDB permitidos.
+// tamsImgTMDB are the allowed TMDB image sizes.
 var tamsImgTMDB = map[string]bool{"w185": true, "w342": true, "w500": true, "w780": true, "w1280": true}
 
-// topeDescargaImg limita cada descarga de imagen de TMDB (variable para los tests).
+// topeDescargaImg limits each TMDB image download (a variable for tests).
 var topeDescargaImg = 8 * time.Second
 
-// candadosImg da exclusión por archivo: solo esperan entre sí las peticiones de la misma imagen.
+// candadosImg gives per-file exclusion: only requests for the same image wait on each other.
 var candadosImg = &candadosPorClave{m: map[string]*candadoClave{}}
 
 type candadoClave struct {
 	sync.Mutex
-	n int // peticiones que lo usan o esperan
+	n int // requests using or waiting on it
 }
 
 type candadosPorClave struct {
@@ -33,7 +33,7 @@ type candadosPorClave struct {
 	m  map[string]*candadoClave
 }
 
-// bloquear toma el candado de clave y devuelve la función que lo suelta (y lo borra si nadie más lo usa).
+// bloquear takes the lock for clave and returns the function that releases it (and deletes it if nobody else uses it).
 func (c *candadosPorClave) bloquear(clave string) func() {
 	c.mu.Lock()
 	k := c.m[clave]
@@ -63,10 +63,10 @@ func init() {
 				return
 			}
 			ruta := filepath.Join(d.DirImg, "tmdb", tam, archivo)
-			// Lo ya cacheado se sirve sin esperar a nadie; solo la descarga va en exclusión, y por archivo.
+			// Already-cached files are served without waiting on anyone; only the download is exclusive, per file.
 			if _, err := os.Stat(ruta); err != nil {
 				soltar := candadosImg.bloquear(tam + "/" + archivo)
-				if _, err = os.Stat(ruta); err != nil { // otra petición pudo bajarla mientras esperábamos
+				if _, err = os.Stat(ruta); err != nil { // another request may have downloaded it while we waited
 					if err = os.MkdirAll(filepath.Dir(ruta), 0o755); err == nil {
 						ctx, cancelar := context.WithTimeout(r.Context(), topeDescargaImg)
 						err = d.TMDB.DescargarImagen(ctx, tam, "/"+archivo, ruta)
@@ -75,8 +75,8 @@ func init() {
 				}
 				soltar()
 				if err != nil {
-					d.Logger.Warn("descarga de imagen de TMDB", "tam", tam, "archivo", archivo, "err", err)
-					http.Error(w, "imagen no disponible", http.StatusBadGateway)
+					d.Logger.Warn("TMDB image download", "tam", tam, "archivo", archivo, "err", err)
+					http.Error(w, "image not available", http.StatusBadGateway)
 					return
 				}
 			}

@@ -17,9 +17,9 @@ const (
 	acepPass    = "pwd-secreta"
 )
 
-// acepDoble implementa solo Agregador (Agregar y Comprobar), sin Version ni URLBase.
+// acepDoble implements only Agregador (Agregar and Comprobar), without Version or URLBase.
 type acepDoble struct {
-	espera time.Duration // si >0, espera hasta ese tiempo o ctx.Done
+	espera time.Duration // if >0, waits up to that time or ctx.Done
 	err    error
 }
 
@@ -35,8 +35,8 @@ func (d acepDoble) Comprobar(ctx context.Context) error {
 	return d.err
 }
 
-// acepArr levanta un servidor que responde codigo en /api/v3/system/status y devuelve un cliente
-// con credenciales en la URL base.
+// acepArr starts a server that answers codigo on /api/v3/system/status and returns a client
+// with credentials in the base URL.
 func acepArr(t *testing.T, codigo int, version string) *arr.Radarr {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,20 +58,20 @@ func acepSinSecretos(t *testing.T, cs []Conexion) {
 		for _, campo := range []string{c.Nombre, c.URL, c.Estado, c.Version, c.Error} {
 			for _, s := range []string{acepClave, acepUsuario, acepPass} {
 				if strings.Contains(campo, s) {
-					t.Errorf("el campo %q contiene %q (%+v)", campo, s, c)
+					t.Errorf("field %q contains %q (%+v)", campo, s, c)
 				}
 			}
 		}
 	}
 }
 
-// CA-3: orden, nombres, "sin configurar", "conectado" con Version y URL, y doble solo con Comprobar.
+// order, names, "not configured", "connected" with Version and URL, and a double with only Comprobar.
 func TestAceptacionConexionesEstados(t *testing.T) {
 	r := acepArr(t, 200, "5.2.6")
 	s := Nuevo(nil, nil, r, nil)
 	cs := s.Conexiones(context.Background())
 	if len(cs) != 2 || cs[0].Nombre != "Radarr" || cs[1].Nombre != "Sonarr" {
-		t.Fatalf("conexiones = %+v", cs)
+		t.Fatalf("connections = %+v", cs)
 	}
 	if cs[0].Estado != "conectado" || cs[0].Version != "5.2.6" || cs[0].URL != r.URLBase() || cs[0].Error != "" {
 		t.Errorf("Radarr = %+v", cs[0])
@@ -82,43 +82,43 @@ func TestAceptacionConexionesEstados(t *testing.T) {
 
 	cs = Nuevo(nil, nil, nil, acepDoble{}).Conexiones(context.Background())
 	if len(cs) != 2 || cs[0].Estado != "sin configurar" || cs[1].Estado != "conectado" || cs[1].Version != "" {
-		t.Errorf("con doble solo Comprobar = %+v", cs)
+		t.Errorf("with double implementing only Comprobar = %+v", cs)
 	}
 	acepSinSecretos(t, cs)
 }
 
-// CA-4: un destino lento no retrasa al otro y queda en error; un error HTTP también.
+// a slow target does not delay the other and ends in error; so does an HTTP error.
 func TestAceptacionConexionesLentoYError(t *testing.T) {
 	ini := time.Now()
 	cs := Nuevo(nil, nil, acepDoble{espera: 5 * time.Second}, acepDoble{}).Conexiones(context.Background())
 	if d := time.Since(ini); d >= 4*time.Second {
-		t.Fatalf("tardó %v", d)
+		t.Fatalf("took %v", d)
 	}
 	if len(cs) != 2 {
-		t.Fatalf("conexiones = %+v", cs)
+		t.Fatalf("connections = %+v", cs)
 	}
 	if cs[0].Estado != "error" || cs[0].Error != motivoEnvio("Radarr", context.DeadlineExceeded) {
-		t.Errorf("lento = %+v", cs[0])
+		t.Errorf("slow = %+v", cs[0])
 	}
 	if cs[1].Estado != "conectado" {
-		t.Errorf("inmediato = %+v", cs[1])
+		t.Errorf("immediate = %+v", cs[1])
 	}
-	acepSinSecretos(t, cs) // CA-5: timeout
+	acepSinSecretos(t, cs) // timeout
 
 	mal := acepArr(t, 500, "")
 	cs = Nuevo(nil, nil, mal, nil).Conexiones(context.Background())
 	quiero := motivoEnvio("Radarr", &arr.ErrorHTTP{Codigo: 500, Mensaje: "fallo", Ruta: "/api/v3/system/status"})
 	if cs[0].Estado != "error" || cs[0].Error != quiero {
-		t.Errorf("error HTTP = %+v, quería Error %q", cs[0], quiero)
+		t.Errorf("error HTTP = %+v, want Error %q", cs[0], quiero)
 	}
-	acepSinSecretos(t, cs) // CA-5: error
+	acepSinSecretos(t, cs) // error
 }
 
-// CA-5: ningún campo contiene la clave ni el usuario o contraseña de la URL base (éxito).
+// no field contains the key or the user or password of the base URL (success).
 func TestAceptacionConexionesSinSecretos(t *testing.T) {
 	cs := Nuevo(nil, nil, acepArr(t, 200, "5.2.6"), acepArr(t, 200, "4.0.1")).Conexiones(context.Background())
 	if len(cs) != 2 || cs[0].Estado != "conectado" || cs[1].Estado != "conectado" {
-		t.Fatalf("conexiones = %+v", cs)
+		t.Fatalf("connections = %+v", cs)
 	}
 	acepSinSecretos(t, cs)
 }

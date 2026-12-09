@@ -1,6 +1,6 @@
-// Package session ejecuta ffmpeg para producir los segmentos fMP4 de UNA pista (arquitectura §3):
-// el Corredor lanza el proceso, lo reinicia en los saltos (seek), lo frena si va muy adelantado y
-// entrega cada segmento listo para servir (solo moof+mdat, con el tfdt corregido).
+// Package session runs ffmpeg to produce the fMP4 segments of ONE track: the Corredor starts the
+// process, restarts it on seeks, throttles it when it runs too far ahead and hands out each
+// segment ready to serve (moof+mdat only, with the tfdt corrected).
 package session
 
 import (
@@ -22,42 +22,42 @@ import (
 	"github.com/PMolina00/maku/internal/playplan"
 )
 
-// ErrFueraDeRango se devuelve al pedir un segmento que no existe en la rendition.
-var ErrFueraDeRango = errors.New("segmento fuera de rango")
+// ErrFueraDeRango is returned when a segment that does not exist in the rendition is requested.
+var ErrFueraDeRango = errors.New("segment out of range")
 
-// Tipo es la clase de pista que produce un corredor.
+// Tipo is the kind of track a corredor produces.
 type Tipo int
 
 const (
-	Video Tipo = iota // remux con -c copy (muxer segment, cortes explícitos)
-	Audio             // copy o transcodificación según Accion (muxer hls fMP4)
+	Video Tipo = iota // remux with -c copy (segment muxer, explicit cuts)
+	Audio             // copy or transcode depending on Accion (hls fMP4 muxer)
 )
 
-// Config describe la rendition que produce un Corredor.
+// Config describes the rendition a Corredor produces.
 type Config struct {
 	Ejecutor *ffrun.Ejecutor
 	FFmpeg   string
 	Entrada  string
-	Stream   int // índice absoluto: -map 0:<Stream>
+	Stream   int // absolute index: -map 0:<Stream>
 	Tipo     Tipo
-	Accion   playplan.Accion // solo audio
-	Inicios  []float64       // inicio (s) de cada segmento
-	Total    float64         // duración total (s)
-	Dir      string          // directorio de trabajo propio (se crea y se borra en Cerrar)
-	Espera   time.Duration   // tope de espera por segmento; 0 = 30 s
-	Freno    time.Duration   // distancia máxima producida por delante de lo pedido; 0 = 60 s
+	Accion   playplan.Accion // audio only
+	Inicios  []float64       // start (s) of each segment
+	Total    float64         // total duration (s)
+	Dir      string          // own working directory (created, and removed in Cerrar)
+	Espera   time.Duration   // wait limit per segment; 0 = 30 s
+	Freno    time.Duration   // maximum distance produced ahead of what was requested; 0 = 60 s
 }
 
-// corrida es un proceso ffmpeg lanzado desde el segmento ini.
+// corrida is an ffmpeg process started at segment ini.
 type corrida struct {
 	proc    *ffrun.Proceso
 	ini     int
-	alto    int // mayor segmento visto con su siguiente en disco (ver ultimo)
+	alto    int // highest segment seen with its successor on disk (see ultimo)
 	cancel  context.CancelFunc
-	fin     chan struct{} // se cierra al terminar el proceso; err es válido después
+	fin     chan struct{} // closed when the process ends; err is valid afterwards
 	err     error
-	matada  bool  // la mató el corredor (reinicio o cierre), no es un fallo
-	delta   int64 // audio: desplazamiento de tfdt de toda la corrida (válido si deltaOk)
+	matada  bool  // killed by the corredor (restart or close), not a failure
+	delta   int64 // audio: tfdt offset of the whole run (valid if deltaOk)
 	deltaOk bool
 }
 
@@ -70,25 +70,25 @@ func (r *corrida) viva() bool {
 	}
 }
 
-// Corredor produce los segmentos de una rendition. Es seguro para uso concurrente.
+// Corredor produces the segments of a rendition. It is safe for concurrent use.
 type Corredor struct {
 	cfg       Config
-	arranques atomic.Int32 // procesos ffmpeg lanzados (los tests comprueban los reinicios)
+	arranques atomic.Int32 // ffmpeg processes started (tests check restarts)
 
 	mu        sync.Mutex
 	run       *corrida
-	listos    map[int]*corrida // segmentos completos de corridas ya terminadas o muertas
+	listos    map[int]*corrida // complete segments of runs that have finished or died
 	pedido    int
-	relativos bool // los -segment_times tras un seek son relativos (ver cortesRelativos)
+	relativos bool // -segment_times after a seek are relative (see cortesRelativos)
 	cabecera  []byte
 	escala    uint32
 	cerrado   bool
 }
 
-// Nuevo crea el corredor y su directorio de trabajo. No lanza ffmpeg hasta el primer pedido.
+// Nuevo creates the corredor and its working directory. It does not start ffmpeg until the first request.
 func Nuevo(cfg Config) (*Corredor, error) {
 	if len(cfg.Inicios) == 0 {
-		return nil, errors.New("sesión: la rendition no tiene segmentos")
+		return nil, errors.New("session: the rendition has no segments")
 	}
 	if cfg.Espera <= 0 {
 		cfg.Espera = 30 * time.Second
@@ -97,7 +97,7 @@ func Nuevo(cfg Config) (*Corredor, error) {
 		cfg.Freno = 60 * time.Second
 	}
 	if err := os.MkdirAll(cfg.Dir, 0o755); err != nil {
-		return nil, fmt.Errorf("sesión: crear directorio de trabajo: %w", err)
+		return nil, fmt.Errorf("session: create working directory: %w", err)
 	}
 	return &Corredor{cfg: cfg, listos: map[int]*corrida{}, relativos: cortesRelativos(cfg.FFmpeg)}, nil
 }
@@ -115,11 +115,11 @@ func (c *Corredor) existe(n int) bool {
 	return err == nil
 }
 
-var versiones sync.Map // ruta de ffmpeg -> bool (cortes relativos)
+var versiones sync.Map // ffmpeg path -> bool (relative cuts)
 
-// cortesRelativos indica si este ffmpeg interpreta -segment_times relativos al primer paquete tras
-// un -ss de entrada. Medido: 4.3.1 absolutos; 7.1.5 relativos. Se decide por la versión mayor
-// (>= 5, o una versión no numérica de git, relativos); 5.x y 6.x no están medidos.
+// cortesRelativos reports whether this ffmpeg interprets -segment_times relative to the first packet
+// after an input -ss. Measured: 4.3.1 absolute; 7.1.5 relative. Decided by the major version
+// (>= 5, or a non-numeric git version, relative); 5.x and 6.x are not measured.
 func cortesRelativos(ffmpeg string) bool {
 	if v, ok := versiones.Load(ffmpeg); ok {
 		return v.(bool)
@@ -138,7 +138,7 @@ func cortesRelativos(ffmpeg string) bool {
 
 func seg(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
-// args construye la línea de ffmpeg para arrancar en el segmento n (ver docs/spikes/sp3.md).
+// args builds the ffmpeg command line to start at segment n (see docs/hls-segmentation-study.md).
 func (c *Corredor) args(n int) []string {
 	cf := c.cfg
 	t := cf.Inicios[n]
@@ -148,11 +148,11 @@ func (c *Corredor) args(n int) []string {
 			a = append(a, "-ss", seg(t+0.2), "-copyts")
 		}
 		a = append(a, "-i", cf.Entrada, "-map", "0:"+strconv.Itoa(cf.Stream), "-c", "copy", "-f", "segment")
-		cortes := []string{"1000000"} // el muxer exige algún corte: uno fuera de rango
+		cortes := []string{"1000000"} // the muxer requires some cut: one out of range
 		if n+1 < len(cf.Inicios) {
 			cortes = nil
-			// Tras un -ss de entrada, ffmpeg >= 5 mide los cortes desde el primer paquete escrito
-			// (el keyframe de inicio del segmento n) aunque haya -copyts; el 4.x los toma absolutos.
+			// After an input -ss, ffmpeg >= 5 measures cuts from the first packet written
+			// (the start keyframe of segment n) even with -copyts; 4.x takes them as absolute.
 			base := 0.0
 			if n > 0 && c.relativos {
 				base = t
@@ -171,8 +171,8 @@ func (c *Corredor) args(n int) []string {
 	a = append(a, "-i", cf.Entrada, "-map", "0:"+strconv.Itoa(cf.Stream))
 	switch cf.Accion {
 	case playplan.AFLAC:
-		// s16 fijo: las fuentes de 24 bits (TrueHD, DTS-HD, PCM 24) dan un FLAC de 16 bits, el más
-		// compatible con MSE; se pierde algo de rango dinámico a cambio de no arriesgar la reproducción.
+		// Fixed s16: 24-bit sources (TrueHD, DTS-HD, PCM 24) yield a 16-bit FLAC, the most
+		// MSE-compatible; some dynamic range is lost in exchange for not risking playback.
 		a = append(a, "-c:a", "flac", "-sample_fmt", "s16", "-compression_level", "0", "-strict", "experimental", "-threads", "1")
 	case playplan.AAAC:
 		a = append(a, "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-threads", "1")
@@ -191,11 +191,11 @@ func (c *Corredor) args(n int) []string {
 		"-hls_segment_filename", filepath.Join(cf.Dir, "s%d.m4s"), filepath.Join(cf.Dir, "p.m3u8"))
 }
 
-// ultimo devuelve el último segmento completo de la corrida (ini-1 si ninguno). Un segmento está
-// completo si existe el siguiente o si el proceso terminó con éxito y existe el archivo.
+// ultimo returns the last complete segment of the run (ini-1 if none). A segment is complete
+// if the next one exists, or if the process ended successfully and the file exists.
 func (c *Corredor) ultimo(r *corrida) int {
-	// alto recuerda hasta dónde se llegó: la purga de caché puede borrar segmentos antiguos de
-	// la corrida y no por eso hay que darla por vacía.
+	// alto remembers how far the run got: the cache purge may delete old segments of the
+	// run, which does not make it empty.
 	k := max(r.ini, r.alto)
 	for k+1 < len(c.cfg.Inicios) && c.existe(k+1) {
 		k++
@@ -207,9 +207,9 @@ func (c *Corredor) ultimo(r *corrida) int {
 	return k - 1
 }
 
-// duena devuelve la corrida que produjo el segmento n si está completo en disco (o nil).
+// duena returns the run that produced segment n if it is complete on disk (or nil).
 func (c *Corredor) duena(n int) *corrida {
-	if r := c.listos[n]; r != nil && c.existe(n) { // la purga de caché puede haberlo borrado
+	if r := c.listos[n]; r != nil && c.existe(n) { // the cache purge may have deleted it
 		return r
 	}
 	if r := c.run; r != nil && n >= r.ini && n <= c.ultimo(r) {
@@ -218,8 +218,8 @@ func (c *Corredor) duena(n int) *corrida {
 	return nil
 }
 
-// matar detiene la corrida actual (reanudándola antes si está pausada), espera a que muera y
-// conserva lo completo; borra el último archivo, que puede estar a medias.
+// matar stops the current run (resuming it first if paused), waits for it to die and
+// keeps what is complete; it deletes the last file, which may be partial.
 func (c *Corredor) matar() {
 	r := c.run
 	if r == nil {
@@ -243,7 +243,7 @@ func (c *Corredor) matar() {
 	c.run = nil
 }
 
-// iniciar lanza ffmpeg en el segmento n tras limpiar los archivos que va a regenerar.
+// iniciar starts ffmpeg at segment n after cleaning the files it will regenerate.
 func (c *Corredor) iniciar(n int) error {
 	for k := n; k < len(c.cfg.Inicios); k++ {
 		delete(c.listos, k)
@@ -253,7 +253,7 @@ func (c *Corredor) iniciar(n int) error {
 	p, err := c.cfg.Ejecutor.Start(ctx, ffrun.Reproduccion, c.cfg.FFmpeg, c.args(n)...)
 	if err != nil {
 		cancel()
-		return fmt.Errorf("lanzar ffmpeg en el segmento %d: %w", n, err)
+		return fmt.Errorf("start ffmpeg at segment %d: %w", n, err)
 	}
 	r := &corrida{proc: p, ini: n, cancel: cancel, fin: make(chan struct{})}
 	go func() { r.err = p.Wait(); close(r.fin) }()
@@ -262,8 +262,8 @@ func (c *Corredor) iniciar(n int) error {
 	return nil
 }
 
-// frenar pausa el proceso si lo producido va más de Freno por delante de lo pedido y lo reanuda
-// cuando la distancia baja de la mitad. Se evalúa en cada petición y en cada sondeo.
+// frenar pauses the process if what has been produced is more than Freno ahead of what was
+// requested, and resumes it when the distance drops below half. Evaluated on every request and poll.
 func (c *Corredor) frenar() {
 	r := c.run
 	if r == nil || !r.viva() {
@@ -282,11 +282,11 @@ func (c *Corredor) frenar() {
 	}
 }
 
-// paso hace una iteración bajo c.mu: devuelve los datos si n está listo, o decide si seguir
-// esperando, reiniciar ffmpeg o fallar. primera indica la decisión inicial de la petición.
+// paso performs one iteration under c.mu: it returns the data if n is ready, or decides whether to
+// keep waiting, restart ffmpeg or fail. primera marks the initial decision of the request.
 func (c *Corredor) paso(n int, primera bool) ([]byte, *corrida, error) {
 	if c.cerrado {
-		return nil, nil, errors.New("el corredor está cerrado")
+		return nil, nil, errors.New("the corredor is closed")
 	}
 	c.pedido = n
 	c.frenar()
@@ -296,32 +296,32 @@ func (c *Corredor) paso(n int, primera bool) ([]byte, *corrida, error) {
 			return b, d, nil
 		}
 		if !errors.Is(err, os.ErrNotExist) {
-			return nil, nil, fmt.Errorf("leer segmento %d: %w", n, err)
+			return nil, nil, fmt.Errorf("read segment %d: %w", n, err)
 		}
-		// Borrado entre la comprobación y la lectura: se trata como no producido.
+		// Deleted between the check and the read: treated as not produced.
 	}
 	r := c.run
 	viva := r != nil && r.viva()
-	// Si ya existe el siguiente, ffmpeg ya pasó por n: un n ausente se perdió y hay que regenerarlo.
-	// Tras el último segmento del plan puede haber un sobrante (audio algo más largo que el
-	// vídeo): no cuenta, o se reiniciaría ffmpeg en bucle mientras termina de escribir.
+	// If the next one already exists, ffmpeg went past n: a missing n was lost and must be regenerated.
+	// After the last segment of the plan there may be a leftover (audio slightly longer than the
+	// video): it does not count, or ffmpeg would restart in a loop while it finishes writing.
 	if viva && r.ini <= n && n <= c.ultimo(r)+2 && (n+1 >= len(c.cfg.Inicios) || !c.existe(n+1)) {
 		return nil, nil, nil
 	}
 	if !primera && r != nil && !viva && !r.matada {
 		if r.err != nil {
-			return nil, nil, fmt.Errorf("ffmpeg falló produciendo el segmento %d: %w", n, r.err)
+			return nil, nil, fmt.Errorf("ffmpeg failed producing segment %d: %w", n, r.err)
 		}
-		return nil, nil, fmt.Errorf("ffmpeg terminó sin producir el segmento %d", n)
+		return nil, nil, fmt.Errorf("ffmpeg ended without producing segment %d", n)
 	}
 	c.matar()
 	return nil, nil, c.iniciar(n)
 }
 
-// crudo espera (con tope) a que el segmento n esté completo y devuelve su archivo tal cual.
+// crudo waits (with a limit) for segment n to be complete and returns its file as is.
 func (c *Corredor) crudo(ctx context.Context, n int) ([]byte, *corrida, error) {
 	if n < 0 || n >= len(c.cfg.Inicios) {
-		return nil, nil, fmt.Errorf("%w: %d de %d", ErrFueraDeRango, n, len(c.cfg.Inicios))
+		return nil, nil, fmt.Errorf("%w: %d of %d", ErrFueraDeRango, n, len(c.cfg.Inicios))
 	}
 	tick := time.NewTicker(20 * time.Millisecond)
 	defer tick.Stop()
@@ -336,15 +336,15 @@ func (c *Corredor) crudo(ctx context.Context, n int) ([]byte, *corrida, error) {
 		}
 		select {
 		case <-ctx.Done():
-			return nil, nil, fmt.Errorf("esperando el segmento %d: %w", n, ctx.Err())
+			return nil, nil, fmt.Errorf("waiting for segment %d: %w", n, ctx.Err())
 		case <-tope.C:
-			return nil, nil, fmt.Errorf("esperando el segmento %d: se agotó el tope de %v", n, c.cfg.Espera)
+			return nil, nil, fmt.Errorf("waiting for segment %d: timed out after %v", n, c.cfg.Espera)
 		case <-tick.C:
 		}
 	}
 }
 
-// guardarCabecera cachea la cabecera (ftyp+moov) y el timescale; raw es un segmento de vídeo.
+// guardarCabecera caches the header (ftyp+moov) and the timescale; raw is a video segment.
 func (c *Corredor) guardarCabecera(raw []byte) ([]byte, uint32, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -361,7 +361,7 @@ func (c *Corredor) guardarCabecera(raw []byte) ([]byte, uint32, error) {
 	} else {
 		var err error
 		if h, err = os.ReadFile(filepath.Join(c.cfg.Dir, "init.mp4")); err != nil {
-			return nil, 0, fmt.Errorf("leer init.mp4: %w", err)
+			return nil, 0, fmt.Errorf("read init.mp4: %w", err)
 		}
 	}
 	esc, err := hls.Timescale(h)
@@ -372,7 +372,7 @@ func (c *Corredor) guardarCabecera(raw []byte) ([]byte, uint32, error) {
 	return h, esc, nil
 }
 
-// Init devuelve la cabecera (ftyp+moov) de la rendition; arranca en el segmento 0 si hace falta.
+// Init returns the header (ftyp+moov) of the rendition; it starts at segment 0 if needed.
 func (c *Corredor) Init(ctx context.Context) ([]byte, error) {
 	c.mu.Lock()
 	h := c.cabecera
@@ -380,8 +380,8 @@ func (c *Corredor) Init(ctx context.Context) ([]byte, error) {
 	if h != nil {
 		return h, nil
 	}
-	// La cabecera sale de cualquier segmento: se espera al primero de la corrida que haya (la
-	// que arrancó un seek), sin forzar el 0, para no pelearse con la petición de ese segmento.
+	// The header comes from any segment: wait for the first of whatever run exists (the one
+	// a seek started), without forcing 0, so as not to fight with that segment's request.
 	tick := time.NewTicker(20 * time.Millisecond)
 	defer tick.Stop()
 	tope := time.NewTimer(c.cfg.Espera)
@@ -406,7 +406,7 @@ func (c *Corredor) Init(ctx context.Context) ([]byte, error) {
 		case <-ctx.Done():
 			return nil, fmt.Errorf("init: %w", ctx.Err())
 		case <-tope.C:
-			return nil, fmt.Errorf("init: se agotó el tope de %v", c.cfg.Espera)
+			return nil, fmt.Errorf("init: timed out after %v", c.cfg.Espera)
 		case <-tick.C:
 		}
 	}
@@ -417,7 +417,7 @@ func (c *Corredor) Init(ctx context.Context) ([]byte, error) {
 	return h, nil
 }
 
-// Segmento devuelve el segmento n listo para servir: moof+mdat con el tfdt en su valor esperado.
+// Segmento returns segment n ready to serve: moof+mdat with the tfdt at its expected value.
 func (c *Corredor) Segmento(ctx context.Context, n int) ([]byte, error) {
 	raw, run, err := c.crudo(ctx, n)
 	if err != nil {
@@ -425,27 +425,27 @@ func (c *Corredor) Segmento(ctx context.Context, n int) ([]byte, error) {
 	}
 	_, esc, err := c.guardarCabecera(raw)
 	if err != nil {
-		return nil, fmt.Errorf("segmento %d: %w", n, err)
+		return nil, fmt.Errorf("segment %d: %w", n, err)
 	}
 	frag, err := hls.SoloFragmentos(raw)
 	if err != nil {
-		return nil, fmt.Errorf("segmento %d: %w", n, err)
+		return nil, fmt.Errorf("segment %d: %w", n, err)
 	}
 	natural, err := hls.PrimerTfdt(frag)
 	if err != nil {
-		return nil, fmt.Errorf("segmento %d: %w", n, err)
+		return nil, fmt.Errorf("segment %d: %w", n, err)
 	}
 	delta, err := c.deltaDe(run, n, natural, esc)
 	if err != nil {
-		return nil, fmt.Errorf("segmento %d: %w", n, err)
+		return nil, fmt.Errorf("segment %d: %w", n, err)
 	}
 	if err := hls.DesplazarTfdt(frag, delta); err != nil {
-		return nil, fmt.Errorf("segmento %d: %w", n, err)
+		return nil, fmt.Errorf("segment %d: %w", n, err)
 	}
 	return frag, nil
 }
 
-// Cerrar mata el proceso (si existe), espera a que termine y borra el directorio. Es idempotente.
+// Cerrar kills the process (if any), waits for it to end and removes the directory. It is idempotent.
 func (c *Corredor) Cerrar() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -455,15 +455,15 @@ func (c *Corredor) Cerrar() error {
 	c.cerrado = true
 	c.matar()
 	if err := os.RemoveAll(c.cfg.Dir); err != nil {
-		return fmt.Errorf("borrar directorio de trabajo: %w", err)
+		return fmt.Errorf("remove working directory: %w", err)
 	}
 	return nil
 }
 
-// deltaDe devuelve el desplazamiento de tfdt del segmento n (primer tfdt natural = natural).
-// Vídeo: cada archivo parte de 0, así que se fija el tfdt esperado de cada segmento. Audio: un
-// único delta por corrida, calculado con su primer segmento, que conserva la temporización
-// natural entre segmentos consecutivos (sin solapes ni huecos).
+// deltaDe returns the tfdt offset of segment n (first natural tfdt = natural).
+// Video: each file starts at 0, so the expected tfdt of each segment is set. Audio: a single
+// delta per run, computed from its first segment, which preserves the natural timing between
+// consecutive segments (no overlaps or gaps).
 func (c *Corredor) deltaDe(r *corrida, n int, natural uint64, esc uint32) (int64, error) {
 	ini := n
 	if c.cfg.Tipo == Audio {
@@ -475,10 +475,10 @@ func (c *Corredor) deltaDe(r *corrida, n int, natural uint64, esc uint32) (int64
 	if c.cfg.Tipo == Audio && r.deltaOk {
 		return r.delta, nil
 	}
-	if ini != n { // audio: tfdt natural del primer segmento de la corrida
+	if ini != n { // audio: natural tfdt of the first segment of the run
 		raw, err := os.ReadFile(c.ruta(ini))
 		if err != nil {
-			return 0, fmt.Errorf("leer el primer segmento de la corrida: %w", err)
+			return 0, fmt.Errorf("read the first segment of the run: %w", err)
 		}
 		frag, err := hls.SoloFragmentos(raw)
 		if err == nil {
@@ -488,7 +488,7 @@ func (c *Corredor) deltaDe(r *corrida, n int, natural uint64, esc uint32) (int64
 			return 0, err
 		}
 	}
-	// Con signo: otra versión de ffmpeg podría escribir tfdt absolutos (natural > esperado).
+	// Signed: another ffmpeg version might write absolute tfdt (natural > expected).
 	r.delta, r.deltaOk = int64(esperado)-int64(natural), true
 	return r.delta, nil
 }

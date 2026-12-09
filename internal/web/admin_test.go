@@ -48,20 +48,20 @@ func TestAdminPagina(t *testing.T) {
 	st.MarcarNoEncontrado(perdido, time.Now())
 
 	if r, _ := pedir(t, srv.URL+"/admin", nil, ""); r.Request.URL.Path != "/login" {
-		t.Errorf("sin sesión debe redirigir a /login: %s", r.Request.URL.Path)
+		t.Errorf("without a session it must redirect to /login: %s", r.Request.URL.Path)
 	}
 	r, cuerpo := pedir(t, srv.URL+"/admin", ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d", r.StatusCode)
+		t.Fatalf("status %d", r.StatusCode)
 	}
-	for _, s := range []string{"Preparando archivos", `value="7"`, `max="20"`, "Peli/p.mkv", "mal/x.mkv", "probe falló", "Escanear ahora",
-		"Películas", "Perdida (1999)", "Títulos no encontrados", "Identificados", "Espacio libre", "127.0.0.1:8097", `href="/admin"`, "Panel", "Reproducciones activas", "Caché de segmentos", `data-med="progreso"`, "7/20", "Reproduciendo ahora", "Preparando", "Apariencia", `data-tema="neotokyo"`, "Valkyrie", "assets/tema.js"} {
+	for _, s := range []string{"Preparing files", `value="7"`, `max="20"`, "Peli/p.mkv", "mal/x.mkv", "probe falló", "Scan now",
+		"Movies", "Perdida (1999)", "Titles not found", "Identified", "Free space", "127.0.0.1:8097", `href="/admin"`, "Dashboard", "Active playbacks", "Segment cache", `data-med="progreso"`, "7/20", "Now playing", "Preparing", "Appearance", `data-tema="neotokyo"`, "Valkyrie", "assets/tema.js"} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("la página no contiene %q", s)
+			t.Errorf("the page does not contain %q", s)
 		}
 	}
 	if japones.MatchString(cuerpo) {
-		t.Error("el HTML contiene caracteres japoneses")
+		t.Error("the HTML contains Japanese characters")
 	}
 }
 
@@ -84,7 +84,7 @@ func TestAdminEstadoJSONYEscanear(t *testing.T) {
 		t.Fatalf("json = %+v (%v) %q", j, err, cuerpo)
 	}
 	if j.Lampara != "live" || j.Medidores["progreso"].Lectura != "7/20" || j.Medidores["progreso"].Pct != 35 || j.Medidores["cache"].Lectura == "" || j.Sesiones == nil {
-		t.Errorf("json sin medidores o sesiones: %q", cuerpo)
+		t.Errorf("json without gauges or sessions: %q", cuerpo)
 	}
 	cli := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	req, _ := http.NewRequest("POST", srv.URL+"/admin/escanear", nil)
@@ -95,7 +95,7 @@ func TestAdminEstadoJSONYEscanear(t *testing.T) {
 	}
 	r.Body.Close()
 	if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/admin" || pedidos != 1 {
-		t.Errorf("escanear: %d %q pedidos=%d", r.StatusCode, r.Header.Get("Location"), pedidos)
+		t.Errorf("scan: %d %q requested=%d", r.StatusCode, r.Header.Get("Location"), pedidos)
 	}
 }
 
@@ -105,11 +105,11 @@ func TestAdminNoMuestraSecretos(t *testing.T) {
 	_, cuerpo := pedir(t, srv.URL+"/admin", ck, "")
 	for _, s := range []string{"CLAVE-TMDB-SECRETA", "bcrypt", string(claveTest)} {
 		if strings.Contains(cuerpo, s) {
-			t.Errorf("la página contiene %q", s)
+			t.Errorf("the page contains %q", s)
 		}
 	}
-	if !strings.Contains(cuerpo, "Activado") {
-		t.Error("debería decir que TMDB está activado")
+	if !strings.Contains(cuerpo, "Enabled") {
+		t.Error("should say that TMDB is enabled")
 	}
 }
 
@@ -124,7 +124,7 @@ func TestTemaJSServido(t *testing.T) {
 	_, admin := pedir(t, srv.URL+"/admin", ck, "")
 	for _, h := range []string{login, admin} {
 		if !strings.Contains(h, `<script src="`+assets.URLTema+`"></script>`) {
-			t.Error("el head no enlaza tema.js de forma síncrona")
+			t.Error("the head does not link tema.js synchronously")
 		}
 	}
 }

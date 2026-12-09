@@ -10,15 +10,15 @@ import (
 
 func init() { registrarRutas(registrarUsuariosBorrar) }
 
-// registrarUsuariosBorrar añade POST /admin/usuarios/{id}/borrar (permiso "cuentas").
+// registrarUsuariosBorrar adds POST /admin/usuarios/{id}/borrar ("cuentas" permission).
 func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("POST /admin/usuarios/{id}/borrar", exigirPermiso("cuentas", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		noExiste := func() {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe esa cuenta."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
@@ -27,7 +27,7 @@ func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		c, ok, err := d.Store.CuentaPorID(id)
@@ -41,9 +41,9 @@ func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 		}
 		msg := ""
 		if yo, _ := cuentaDe(r); yo.ID == c.ID {
-			msg = "No podés borrar la cuenta con la que iniciaste sesión."
+			msg = "You cannot delete the account you are signed in with."
 		} else if r.PostForm.Get("confirmar") != c.Usuario {
-			msg = "Escribí el nombre del usuario para confirmar el borrado."
+			msg = "Type the username to confirm the deletion."
 		} else if c.Rol == "admin" && c.Activa {
 			n, err := d.Store.ContarAdmins()
 			if err != nil {
@@ -51,7 +51,7 @@ func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 				return
 			}
 			if n <= 1 {
-				msg = "No se puede borrar la última cuenta admin activa."
+				msg = "The last active admin account cannot be deleted."
 			}
 		}
 		if msg != "" {

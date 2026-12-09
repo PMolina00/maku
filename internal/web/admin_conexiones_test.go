@@ -10,7 +10,7 @@ import (
 func TestGuionPorDefecto(t *testing.T) {
 	for _, c := range [][2]string{{"", "—"}, {"5.2.6", "5.2.6"}} {
 		if got := guion(c[0]); got != c[1] {
-			t.Errorf("guion(%q) = %q, quería %q", c[0], got, c[1])
+			t.Errorf("guion(%q) = %q, want %q", c[0], got, c[1])
 		}
 	}
 }
@@ -34,7 +34,7 @@ func TestUltimoFalloFiltraPorTipo(t *testing.T) {
 	}
 	d := Deps{Store: st}
 	if got, err := d.ultimoFallo("movie"); err != nil || got != "" {
-		t.Errorf("movie = %q, %v; quería vacío", got, err)
+		t.Errorf("movie = %q, %v; want empty", got, err)
 	}
 	if got, err := d.ultimoFallo("show"); err != nil || !strings.HasPrefix(got, "motivo-serie (") {
 		t.Errorf("show = %q, %v", got, err)

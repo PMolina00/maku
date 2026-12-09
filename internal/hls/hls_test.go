@@ -16,28 +16,28 @@ import (
 
 func TestMaster(t *testing.T) {
 	p := playplan.Plan{Via: playplan.HLS, Codecs: "avc1.640028", Audios: []playplan.PlanAudio{
-		{Codecs: "mp4a.40.2", Canales: 2, Lang: "jpn", Title: "Japonés", Default: true},
+		{Codecs: "mp4a.40.2", Canales: 2, Lang: "jpn", Title: "Japanese", Default: true},
 		{Codecs: "fLaC", Canales: 6, Lang: "eng"},
 	}}
 	esperado := `#EXTM3U
 #EXT-X-VERSION:7
 #EXT-X-INDEPENDENT-SEGMENTS
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Japonés",LANGUAGE="jpn",DEFAULT=YES,AUTOSELECT=YES,CHANNELS="2",URI="a0.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Japanese",LANGUAGE="jpn",DEFAULT=YES,AUTOSELECT=YES,CHANNELS="2",URI="a0.m3u8"
 #EXT-X-STREAM-INF:BANDWIDTH=8000000,CODECS="avc1.640028,mp4a.40.2",AUDIO="aud"
 v.m3u8
 `
 	if g := Master(p, 8000000, -1); g != esperado {
-		t.Errorf("master:\n%s\nesperado:\n%s", g, esperado)
+		t.Errorf("master:\n%s\nwant:\n%s", g, esperado)
 	}
-	// Sin default marcado el primero lo es; el título se sanea.
+	// With no default marked the first one is; the title is sanitized.
 	p.Audios[0].Default, p.Audios[0].Title = false, "Dir \"cut\"\nX"
 	if g := Master(p, 0, -1); !strings.Contains(g, `NAME="Dir cut X",LANGUAGE="jpn",DEFAULT=YES`) ||
 		strings.Count(g, "DEFAULT=YES") != 1 || !strings.Contains(g, "BANDWIDTH=5000000") {
-		t.Errorf("saneado o default:\n%s", g)
+		t.Errorf("sanitizing or default:\n%s", g)
 	}
 	sin := Master(playplan.Plan{Codecs: "avc1.640028"}, 0, -1)
 	if strings.Contains(sin, "EXT-X-MEDIA") || strings.Contains(sin, "AUDIO=") || !strings.Contains(sin, `CODECS="avc1.640028"`) {
-		t.Errorf("sin audios:\n%s", sin)
+		t.Errorf("no audios:\n%s", sin)
 	}
 }
 
@@ -49,10 +49,10 @@ func TestMasterPistaElegida(t *testing.T) {
 	g := Master(p, 0, 1)
 	if strings.Count(g, "EXT-X-MEDIA") != 1 || !strings.Contains(g, `URI="a1.m3u8"`) ||
 		!strings.Contains(g, `CODECS="avc1.640028,fLaC"`) || strings.Contains(g, "mp4a") {
-		t.Errorf("pista 1:\n%s", g)
+		t.Errorf("track 1:\n%s", g)
 	}
 	if g := Master(p, 0, 0); !strings.Contains(g, `URI="a0.m3u8"`) || !strings.Contains(g, "mp4a.40.2") || strings.Contains(g, "fLaC") {
-		t.Errorf("pista 0:\n%s", g)
+		t.Errorf("track 0:\n%s", g)
 	}
 }
 
@@ -85,14 +85,14 @@ func TestIniciosAudio(t *testing.T) {
 	}
 }
 
-// mkcaja construye una caja MP4 a mano.
+// mkcaja builds an MP4 box by hand.
 func mkcaja(tipo string, cuerpo ...[]byte) []byte {
 	c := bytes.Join(cuerpo, nil)
 	b := binary.BigEndian.AppendUint32(nil, uint32(8+len(c)))
 	return append(append(b, tipo...), c...)
 }
 
-// moof construye un moof con un tfdt de la versión y valor dados.
+// moof builds a moof with a tfdt of the given version and value.
 func moof(ver byte, v uint64) []byte {
 	var t []byte
 	if ver == 1 {
@@ -111,30 +111,30 @@ func TestTfdtManual(t *testing.T) {
 			t.Fatalf("v%d: %v", ver, err)
 		}
 		if v, _ := PrimerTfdt(seg); v != 1100 {
-			t.Errorf("v%d: primer tfdt %d", ver, v)
+			t.Errorf("v%d: first tfdt %d", ver, v)
 		}
 		if ts, _ := tfdts(seg); binary.BigEndian.Uint32(ts[1][4:]) != 1500 && ver == 0 {
-			t.Errorf("segundo moof sin desplazar")
+			t.Errorf("second moof not shifted")
 		}
 	}
 	seg := moof(0, 0xfffffff0)
 	if err := DesplazarTfdt(seg, 100); err == nil {
-		t.Error("esperado error de desbordamiento v0")
+		t.Error("expected a v0 overflow error")
 	}
 	if v, _ := PrimerTfdt(seg); v != 0xfffffff0 {
-		t.Error("el desbordamiento no debe modificar el segmento")
+		t.Error("the overflow must not modify the segment")
 	}
 	if err := DesplazarTfdt(moof(1, 5)[:20], 1); err == nil {
-		t.Error("esperado error con búfer truncado")
+		t.Error("expected an error with a truncated buffer")
 	}
 	if err := DesplazarTfdt(mkcaja("mdat", nil), 1); err == nil {
-		t.Error("esperado error sin tfdt")
+		t.Error("expected an error without tfdt")
 	}
 	if _, _, err := SepararInit(mkcaja("ftyp", []byte("isom"))); err == nil {
-		t.Error("esperado error sin moov")
+		t.Error("expected an error without moov")
 	}
 	if _, _, err := SepararInit(mkcaja("moov", make([]byte, 8))[:12]); err == nil {
-		t.Error("esperado error con moov truncado")
+		t.Error("expected an error with a truncated moov")
 	}
 	mdhd := mkcaja("mdhd", append([]byte{1, 0, 0, 0}, make([]byte, 16)...), []byte{0, 0, 0x03, 0xe8})
 	init := mkcaja("moov", mkcaja("trak", mkcaja("mdia", mdhd)))
@@ -143,7 +143,7 @@ func TestTfdtManual(t *testing.T) {
 	}
 }
 
-// tipos devuelve los tipos de caja de primer nivel de b.
+// tipos returns the top-level box types of b.
 func tipos(t *testing.T, b []byte) (r []string) {
 	cs, err := cajas(b)
 	if err != nil {
@@ -155,7 +155,7 @@ func tipos(t *testing.T, b []byte) (r []string) {
 	return r
 }
 
-// segmentos lanza la línea de vídeo de SP-3 (muxer segment) y devuelve el directorio.
+// segmentos runs the video command line (segment muxer) and returns the directory.
 func segmentos(t *testing.T, ff, f string, antes []string, inicio int, cortes string) string {
 	dir := testmedia.DirTemp(t)
 	args := append([]string{"-v", "error", "-y"}, antes...)
@@ -179,17 +179,17 @@ func TestCajasReales(t *testing.T) {
 	init, resto, err := SepararInit(b0)
 	if err != nil || !bytes.HasPrefix(init, []byte{0, 0, 0}) || string(init[4:8]) != "ftyp" ||
 		bytes.Contains(resto, []byte("moov")) || !bytes.Contains(init, []byte("moov")) {
-		t.Fatalf("init mal separado: %v %v", tipos(t, init), err)
+		t.Fatalf("init split wrongly: %v %v", tipos(t, init), err)
 	}
 	if r := tipos(t, resto)[0]; r != "moof" && r != "styp" {
-		t.Errorf("el resto empieza por %s", r)
+		t.Errorf("the rest starts with %s", r)
 	}
 	if ts, err := Timescale(init); err != nil || ts == 0 {
 		t.Errorf("timescale %d, %v", ts, err)
 	}
-	t.Logf("segmento muxer segment: %v", tipos(t, b0))
+	t.Logf("segment muxer segment: %v", tipos(t, b0))
 
-	// Un moof por GOP: un segmento con varios moof (sin cortes) los desplaza todos.
+	// One moof per GOP: a segment with several moof (no cuts) shifts all of them.
 	dm := segmentos(t, ff, f, nil, 0, "1000000")
 	bm, _ := os.ReadFile(filepath.Join(dm, "s0.mp4"))
 	_, rm, _ := SepararInit(bm)
@@ -200,11 +200,11 @@ func TestCajasReales(t *testing.T) {
 	}
 	n := len(rm)
 	if err := DesplazarTfdt(rm, 90000); err != nil || len(rm) != n || len(antes) < 2 {
-		t.Fatalf("desplazar: %v (%d tfdt)", err, len(antes))
+		t.Fatalf("shift: %v (%d tfdt)", err, len(antes))
 	}
 	for i, a := range antes {
 		if a[0] == 0 && uint64(binary.BigEndian.Uint32(a[4:])) != ini[i]+90000 {
-			t.Errorf("tfdt %d sin desplazar", i)
+			t.Errorf("tfdt %d not shifted", i)
 		}
 	}
 	p0, _ := PrimerTfdt(resto)
@@ -212,10 +212,10 @@ func TestCajasReales(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p1, _ := PrimerTfdt(resto); p1 != p0+12345 {
-		t.Errorf("primer tfdt %d, esperado %d", p1, p0+12345)
+		t.Errorf("first tfdt %d, want %d", p1, p0+12345)
 	}
 
-	// Init de otro arranque de ffmpeg (reiniciado con -ss en el keyframe 3,621).
+	// Init from another ffmpeg start (restarted with -ss at keyframe 3.621).
 	d2 := segmentos(t, ff, f, []string{"-ss", "3.821", "-copyts"}, 2, "7.211,9.011")
 	b2, err := os.ReadFile(filepath.Join(d2, "s2.mp4"))
 	if err != nil {
@@ -225,9 +225,9 @@ func TestCajasReales(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("init de s0 == init de s2 (otro arranque): %v", bytes.Equal(init, init2))
+	t.Logf("init of s0 == init of s2 (another start): %v", bytes.Equal(init, init2))
 
-	// Segmento de audio del muxer hls.
+	// Audio segment from the hls muxer.
 	da := testmedia.DirTemp(t)
 	out, err := exec.Command(ff, "-v", "error", "-y", "-i", f, "-map", "0:a:0", "-c", "copy", "-f", "hls",
 		"-hls_segment_type", "fmp4", "-hls_playlist_type", "vod", "-hls_time", "6", "-hls_fmp4_init_filename",
@@ -237,7 +237,7 @@ func TestCajasReales(t *testing.T) {
 	}
 	ba, _ := os.ReadFile(filepath.Join(da, "s0.m4s"))
 	ia, _ := os.ReadFile(filepath.Join(da, "init.mp4"))
-	t.Logf("segmento muxer hls: %v; init.mp4: %v", tipos(t, ba), tipos(t, ia))
+	t.Logf("hls muxer segment: %v; init.mp4: %v", tipos(t, ba), tipos(t, ia))
 }
 
 func TestSoloFragmentos(t *testing.T) {
@@ -251,11 +251,11 @@ func TestSoloFragmentos(t *testing.T) {
 	if got := tipos(t, r); !reflect.DeepEqual(got, []string{"moof", "mdat", "moof", "mdat"}) {
 		t.Fatalf("cajas = %v", got)
 	}
-	r[len(r)-1] = 'z' // es una copia: no toca el original
+	r[len(r)-1] = 'z' // it is a copy: it does not touch the original
 	if seg[len(seg)-9] == 'z' || bytes.Contains(seg, []byte("z")) {
-		t.Fatal("SoloFragmentos debe devolver una copia")
+		t.Fatal("SoloFragmentos must return a copy")
 	}
 	if _, err := SoloFragmentos(mkcaja("ftyp")); err == nil {
-		t.Fatal("sin moof debe fallar")
+		t.Fatal("without moof it must fail")
 	}
 }

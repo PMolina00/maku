@@ -2,7 +2,7 @@ package ui
 
 import "github.com/PMolina00/maku/internal/store"
 
-// Ficha es la página de un título: cabecera, sinopsis, archivos o episodios y ficha técnica.
+// Ficha is a title's page: header, synopsis, files or episodes and technical details.
 templ Ficha(css string, f FichaVista) {
 	@LayoutNuevoEn(f.Nombre, css, "") {
 		<article class="mk-ficha">
@@ -21,7 +21,7 @@ templ Ficha(css string, f FichaVista) {
 	}
 }
 
-// cabeceraFicha tiene el fondo (o arte generativo), el nombre, los datos y el botón principal.
+// cabeceraFicha holds the backdrop (or generative art), the name, the facts and the main button.
 templ cabeceraFicha(f FichaVista) {
 	<header class="mk-heroe mk-ficha-cab" if c := estiloAmb(f.Meta.Color); c != "" {
 		style={ c }
@@ -33,7 +33,7 @@ templ cabeceraFicha(f FichaVista) {
 		}
 		<div class="mk-heroe-velo"></div>
 		<div class="mk-heroe-texto mk-ficha-texto">
-			<a class="dp-btn quiet sm mk-ficha-volver" href="/">&lsaquo; Volver</a>
+			<a class="dp-btn quiet sm mk-ficha-volver" href="/">&lsaquo; Back</a>
 			<h1 class="dp-title dp-glow mk-heroe-nombre">{ f.Nombre }</h1>
 			if f.Meta.Original != "" && f.Meta.Original != f.Nombre {
 				<p class="dp-label dp-dim">{ f.Meta.Original }</p>
@@ -42,7 +42,7 @@ templ cabeceraFicha(f FichaVista) {
 				<p class="dp-label dp-muted">{ l }</p>
 			}
 			if gs := ListaGeneros(f.Meta.Generos); len(gs) > 0 {
-				<nav aria-label="Géneros del título">
+				<nav aria-label="Title genres">
 					<ul class="mk-chips">
 						for _, g := range gs {
 							<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro("", g)) }>{ g }</a></li>
@@ -57,32 +57,32 @@ templ cabeceraFicha(f FichaVista) {
 				<form method="post" action={ templ.SafeURL(rutaTitulo(f.Title.ID) + "/lista") }>
 					<button class="dp-btn ghost lg" type="submit" aria-pressed={ aprietan(f.EnLista) }>
 						if f.EnLista {
-							En mi lista
+							In my list
 						} else {
-							Mi lista
+							My list
 						}
 					</button>
 				</form>
 			</div>
-			<a class="dp-btn quiet sm" href={ templ.SafeURL(rutaIdentificar(f.Title.ID)) }>Identificar</a>
+			<a class="dp-btn quiet sm" href={ templ.SafeURL(rutaIdentificar(f.Title.ID)) }>Identify</a>
 		</div>
 	</header>
 }
 
-// estadoArchivo muestra "Visto" o "En curso · quedan N min".
+// estadoArchivo shows "Watched" or "In progress · N min left".
 templ estadoArchivo(a ArchivoVista) {
 	if a.Visto {
-		<span class="dp-label dp-signal">Visto</span>
+		<span class="dp-label dp-signal">Watched</span>
 	} else if enCurso(a) {
 		<span class="dp-label dp-signal">{ quedan(a) }</span>
 	}
 }
 
-// archivosPelicula lista los archivos de una película con su progreso.
+// archivosPelicula lists a movie's files with their progress.
 templ archivosPelicula(as []ArchivoVista) {
 	if len(as) > 0 {
 		<section aria-labelledby="s-archivos">
-			<div class="mk-sec mk-sec-ficha"><h2 id="s-archivos">Archivos</h2></div>
+			<div class="mk-sec mk-sec-ficha"><h2 id="s-archivos">Files</h2></div>
 			<ul class="mk-ficha-lista">
 				for _, a := range as {
 					<li class="dp-ep mk-ep">
@@ -93,7 +93,7 @@ templ archivosPelicula(as []ArchivoVista) {
 								<span class="mk-ep-barra" aria-hidden="true"><i style={ "width:" + porcentaje(vistoPos(a), a.File.Duration) }></i></span>
 							}
 						</div>
-						<a class="dp-btn ghost" href={ templ.SafeURL(rutaPlay(a.File.ID)) }>Reproducir</a>
+						<a class="dp-btn ghost" href={ templ.SafeURL(rutaPlay(a.File.ID)) }>Play</a>
 					</li>
 				}
 			</ul>
@@ -101,13 +101,13 @@ templ archivosPelicula(as []ArchivoVista) {
 	}
 }
 
-// temporadas es el selector de temporada (anclas, sin JS) y la lista de episodios de cada una.
+// temporadas is the season picker (anchors, no JS) and each season's episode list.
 templ temporadas(f FichaVista) {
 	if len(f.Temporadas) > 1 {
-		<nav aria-label="Temporadas">
+		<nav aria-label="Seasons">
 			<ul class="mk-chips">
 				for _, t := range f.Temporadas {
-					<li><a class="mk-chip" href={ templ.SafeURL("#temporada-" + itoa(t.Numero)) }>Temporada { itoa(t.Numero) }</a></li>
+					<li><a class="mk-chip" href={ templ.SafeURL("#temporada-" + itoa(t.Numero)) }>Season { itoa(t.Numero) }</a></li>
 				}
 			</ul>
 		</nav>
@@ -115,8 +115,8 @@ templ temporadas(f FichaVista) {
 	for _, t := range f.Temporadas {
 		<section id={ "temporada-" + itoa(t.Numero) } aria-labelledby={ "h-temporada-" + itoa(t.Numero) }>
 			<div class="mk-sec mk-sec-ficha">
-				<h2 id={ "h-temporada-" + itoa(t.Numero) }>Temporada { itoa(t.Numero) }</h2>
-				<span class="dp-label dp-dim">{ itoa(int64(vistosDe(t))) } de { itoa(int64(len(t.Episodios))) } vistos</span>
+				<h2 id={ "h-temporada-" + itoa(t.Numero) }>Season { itoa(t.Numero) }</h2>
+				<span class="dp-label dp-dim">{ itoa(int64(vistosDe(t))) } of { itoa(int64(len(t.Episodios))) } watched</span>
 			</div>
 			<div class="dp-seg mk-ficha-seg" aria-hidden="true">
 				for i := range t.Episodios {
@@ -132,12 +132,12 @@ templ temporadas(f FichaVista) {
 	}
 }
 
-// episodio es una fila dp-ep: recuadro 16:9 (hoy generativo; luego miniatura), nombre, estado y progreso.
+// episodio is a dp-ep row: 16:9 box (thumbnail or generative art), name, status and progress.
 templ episodio(f FichaVista, t TemporadaVista, e EpisodioVista) {
 	<li class={ "dp-ep mk-ep", templ.KV("on", len(e.Archivos) > 0 && e.Archivos[0].File.ID == f.Principal.FileID) }>
 		<div class={ "dp-poster p169 mk-ep-arte", arteEp(f, t.Numero, e.Numero) }>
 			if e.Miniatura {
-				<img class="mk-ep-img" src={ rutaMiniatura(f.Title.ID, t.Numero, e.Numero) } width="300" height="169" loading="lazy" alt={ "Miniatura del episodio " + itoa(e.Numero) }/>
+				<img class="mk-ep-img" src={ rutaMiniatura(f.Title.ID, t.Numero, e.Numero) } width="300" height="169" loading="lazy" alt={ "Episode thumbnail " + itoa(e.Numero) }/>
 			}
 			<span class="k">E{ itoa(e.Numero) }</span>
 			if len(e.Archivos) > 0 && (enCurso(e.Archivos[0]) || e.Archivos[0].Visto) {
@@ -150,7 +150,7 @@ templ episodio(f FichaVista, t TemporadaVista, e EpisodioVista) {
 				if nombreEpisodio(e) != "" {
 					{ nombreEpisodio(e) }
 				} else {
-					Episodio { itoa(e.Numero) }
+					Episode { itoa(e.Numero) }
 				}
 			</h3>
 			if e.Descripcion != "" {
@@ -162,15 +162,15 @@ templ episodio(f FichaVista, t TemporadaVista, e EpisodioVista) {
 			}
 		</div>
 		for _, a := range e.Archivos {
-			<a class="dp-btn ghost" href={ templ.SafeURL(rutaPlay(a.File.ID)) } aria-label={ "Reproducir episodio " + itoa(e.Numero) }>Reproducir</a>
+			<a class="dp-btn ghost" href={ templ.SafeURL(rutaPlay(a.File.ID)) } aria-label={ "Play episode " + itoa(e.Numero) }>Play</a>
 		}
 	</li>
 }
 
-// fichaLateral agrupa la ficha técnica y el reparto en la columna lateral.
+// fichaLateral groups the technical details and the cast in the side column.
 templ fichaLateral(f FichaVista) {
 	if a, ok := tecnico(f); ok || len(f.Meta.Reparto) > 0 {
-		<aside class="mk-ficha-lateral" aria-label="Datos del título">
+		<aside class="mk-ficha-lateral" aria-label="Title details">
 			if ok {
 				@fichaTecnica(a)
 			}
@@ -179,33 +179,33 @@ templ fichaLateral(f FichaVista) {
 	}
 }
 
-// fichaTecnica resume las pistas del archivo principal en un marco.
+// fichaTecnica summarizes the main file's streams in a frame.
 templ fichaTecnica(a ArchivoVista) {
 	<section class="dp-frame" aria-labelledby="s-tecnica">
 		<div class="mk-ficha-tec">
-			<h2 id="s-tecnica" class="dp-label dp-signal">Ficha técnica</h2>
+			<h2 id="s-tecnica" class="dp-label dp-signal">Technical details</h2>
 			<dl class="mk-ficha-dl">
-				@filaTecnica("Duración", duracion(a.File.Duration))
+				@filaTecnica("Duration", duracion(a.File.Duration))
 				if a.File.Container != "" {
-					@filaTecnica("Contenedor", contenedor(a.File.Container))
+					@filaTecnica("Container", contenedor(a.File.Container))
 				}
 				if a.File.Size > 0 {
-					@filaTecnica("Tamaño", tamano(a.File.Size))
+					@filaTecnica("Size", tamano(a.File.Size))
 				}
-				@pistasTecnicas("Vídeo", pistasDe(a.Streams, "v"))
+				@pistasTecnicas("Video", pistasDe(a.Streams, "v"))
 				@pistasTecnicas("Audio", pistasDe(a.Streams, "a"))
-				@pistasTecnicas("Subtítulos", pistasDe(a.Streams, "s"))
+				@pistasTecnicas("Subtitles", pistasDe(a.Streams, "s"))
 			</dl>
 		</div>
 	</section>
 }
 
-// reparto lista los intérpretes con su personaje; no se muestra si no hay datos.
+// reparto lists the cast with their characters; hidden if there is no data.
 templ reparto(r []store.Actor) {
 	if len(r) > 0 {
 		<section class="dp-frame" aria-labelledby="s-reparto">
 			<div class="mk-ficha-tec">
-				<h2 id="s-reparto" class="dp-label dp-signal">Reparto</h2>
+				<h2 id="s-reparto" class="dp-label dp-signal">Cast</h2>
 				<dl class="mk-ficha-dl">
 					for _, a := range r {
 						<div>

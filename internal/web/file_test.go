@@ -19,7 +19,7 @@ import (
 
 var claveTest = []byte("0123456789abcdef0123456789abcdef")
 
-// entornoFile crea raíz con "video.mkv" (0123456789), un store, y devuelve servidor, cookie de sesión y la raíz.
+// entornoFile creates a root with "video.mkv" (0123456789), a store, and returns the server, session cookie and the root.
 func entornoFile(t *testing.T) (*httptest.Server, *http.Cookie, string, *store.Store) {
 	t.Helper()
 	raiz := t.TempDir()
@@ -81,10 +81,10 @@ func TestFileConSesionYRange(t *testing.T) {
 	srv, ck, raiz, st := entornoFile(t)
 	u := fmt.Sprintf("%s/file/%d", srv.URL, insertar(t, st, filepath.Join(raiz, "video.mkv")))
 	if r, b := pedir(t, u, ck, ""); r.StatusCode != 200 || b != "0123456789" || r.Header.Get("Content-Type") != "video/x-matroska" {
-		t.Fatalf("completo: %d %q %q", r.StatusCode, b, r.Header.Get("Content-Type"))
+		t.Fatalf("complete: %d %q %q", r.StatusCode, b, r.Header.Get("Content-Type"))
 	}
 	if r, b := pedir(t, u, ck, "bytes=2-5"); r.StatusCode != 206 || b != "2345" || r.Header.Get("Content-Range") != "bytes 2-5/10" {
-		t.Fatalf("rango: %d %q %q", r.StatusCode, b, r.Header.Get("Content-Range"))
+		t.Fatalf("range: %d %q %q", r.StatusCode, b, r.Header.Get("Content-Range"))
 	}
 }
 
@@ -112,12 +112,12 @@ func TestFileConTokenFirmado(t *testing.T) {
 	}
 	for _, c := range casos {
 		if r, _ := pedir(t, u+c.consulta, nil, ""); r.StatusCode != c.quiere {
-			t.Errorf("%s: obtenido %d, se esperaba %d", c.nombre, r.StatusCode, c.quiere)
+			t.Errorf("%s: got %d, want %d", c.nombre, r.StatusCode, c.quiere)
 		}
 	}
 }
 
-// Un enlace externo deja de valer en cuanto su cuenta se desactiva (y vuelve a valer si se reactiva antes de caducar).
+// An external link stops working as soon as its account is deactivated (and works again if reactivated before it expires).
 func TestFileTokenCuentaDesactivada(t *testing.T) {
 	srv, _, raiz, st := entornoFile(t)
 	id := insertar(t, st, filepath.Join(raiz, "video.mkv"))
@@ -127,7 +127,7 @@ func TestFileTokenCuentaDesactivada(t *testing.T) {
 	}
 	u := srv.URL + enlaceExterno(claveTest, id, cid, time.Now().Add(time.Hour))
 	if r, _ := pedir(t, u, nil, ""); r.StatusCode != 200 {
-		t.Fatalf("cuenta activa: %d", r.StatusCode)
+		t.Fatalf("active account: %d", r.StatusCode)
 	}
 	c, _, _ := st.CuentaPorID(cid)
 	c.Activa = false
@@ -135,7 +135,7 @@ func TestFileTokenCuentaDesactivada(t *testing.T) {
 		t.Fatal(err)
 	}
 	if r, _ := pedir(t, u, nil, ""); r.StatusCode != 401 {
-		t.Errorf("cuenta desactivada: %d, se esperaba 401", r.StatusCode)
+		t.Errorf("deactivated account: %d, want 401", r.StatusCode)
 	}
 }
 
@@ -146,17 +146,17 @@ func TestFileFueraDeRaicesYSymlink(t *testing.T) {
 		t.Fatal(err)
 	}
 	if r, _ := pedir(t, fmt.Sprintf("%s/file/%d", srv.URL, insertar(t, st, fuera)), ck, ""); r.StatusCode != 404 {
-		t.Fatalf("fuera de raíz: %d", r.StatusCode)
+		t.Fatalf("outside root: %d", r.StatusCode)
 	}
 	if r, _ := pedir(t, fmt.Sprintf("%s/file/%d", srv.URL, insertar(t, st, raiz)), ck, ""); r.StatusCode != 404 {
-		t.Fatalf("directorio: %d", r.StatusCode)
+		t.Fatalf("directory: %d", r.StatusCode)
 	}
 	enlace := filepath.Join(raiz, "enlace.mkv")
 	if err := os.Symlink(fuera, enlace); err != nil {
-		t.Skipf("no se pueden crear symlinks: %v", err)
+		t.Skipf("cannot create symlinks: %v", err)
 	}
 	if r, _ := pedir(t, fmt.Sprintf("%s/file/%d", srv.URL, insertar(t, st, enlace)), ck, ""); r.StatusCode != 404 {
-		t.Fatalf("symlink hacia fuera: %d", r.StatusCode)
+		t.Fatalf("symlink pointing outside: %d", r.StatusCode)
 	}
 }
 

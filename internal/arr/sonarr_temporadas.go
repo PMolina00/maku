@@ -8,11 +8,11 @@ import (
 	"strconv"
 )
 
-// AgregarTemporadas monitoriza y busca solo las temporadas pedidas de la serie con ese id de TVDB.
-// Devuelve ErrNoEncontrado si el lookup no la halla.
+// AgregarTemporadas monitors and searches only the requested seasons of the series with that TVDB id.
+// It returns ErrNoEncontrado if the lookup does not find it.
 func (s *Sonarr) AgregarTemporadas(ctx context.Context, tvdbID int64, temporadas []int) error {
 	if len(temporadas) == 0 {
-		return errors.New("arr: no se indicó ninguna temporada")
+		return errors.New("arr: no season given")
 	}
 	pedidas := map[int]bool{}
 	orden := []int{}
@@ -60,7 +60,7 @@ func (s *Sonarr) AgregarTemporadas(ctx context.Context, tvdbID int64, temporadas
 	err = s.pedir(ctx, http.MethodPost, "/api/v3/series", serie, nil)
 	var eh *ErrorHTTP
 	if errors.As(err, &eh) && eh.Codigo == http.StatusBadRequest && bytes.Contains(eh.Cuerpo, []byte("SeriesExistsValidator")) {
-		// La serie ya estaba en Sonarr: un segundo lookup debería traer su id.
+		// The series was already in Sonarr: a second lookup should bring its id.
 		otra, errLookup := s.buscarSerie(ctx, tvdbID)
 		if errLookup == nil {
 			if id, _ := otra["id"].(float64); id > 0 {
@@ -71,7 +71,7 @@ func (s *Sonarr) AgregarTemporadas(ctx context.Context, tvdbID int64, temporadas
 	return err
 }
 
-// ampliarSerie monitoriza las temporadas pedidas de una serie que ya está en Sonarr y lanza su búsqueda.
+// ampliarSerie monitors the requested seasons of a series already in Sonarr and triggers their search.
 func (s *Sonarr) ampliarSerie(ctx context.Context, id int64, pedidas map[int]bool, orden []int) error {
 	ruta := "/api/v3/series/" + strconv.FormatInt(id, 10)
 	var serie map[string]any

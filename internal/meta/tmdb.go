@@ -1,4 +1,4 @@
-// Package meta obtiene metadatos y pósters de TMDB para los títulos de la biblioteca.
+// Package meta fetches metadata and posters from TMDB for the library titles.
 package meta
 
 import (
@@ -18,8 +18,8 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// ErrNoEncontrado indica que TMDB no tiene ningún resultado para el título.
-var ErrNoEncontrado = errors.New("título no encontrado en TMDB")
+// ErrNoEncontrado indicates that TMDB has no result for the title.
+var ErrNoEncontrado = errors.New("title not found on TMDB")
 
 const (
 	baseTMDB     = "https://api.themoviedb.org"
@@ -27,24 +27,24 @@ const (
 	maxEspera    = 10 * time.Second
 )
 
-// Cliente es un cliente mínimo de la API v3 de TMDB.
+// Cliente is a minimal client of the TMDB v3 API.
 type Cliente struct {
-	Base, BaseImg string // configurables para los tests
+	Base, BaseImg string // configurable for tests
 	Clave, Idioma string
 	HTTP          *http.Client
-	Intervalo     time.Duration // mínimo entre peticiones (~4 por segundo)
+	Intervalo     time.Duration // minimum between requests (~4 per second)
 
 	mu      sync.Mutex
 	proxima time.Time
 }
 
-// Nuevo crea un cliente contra el TMDB real.
+// Nuevo creates a client against the real TMDB.
 func Nuevo(clave, idioma string) *Cliente {
 	return &Cliente{Base: baseTMDB, BaseImg: baseImagenes, Clave: clave, Idioma: idioma,
 		HTTP: &http.Client{Timeout: 15 * time.Second}, Intervalo: 250 * time.Millisecond}
 }
 
-// esperar duerme d respetando ctx.
+// esperar sleeps for d, respecting ctx.
 func esperar(ctx context.Context, d time.Duration) error {
 	if d <= 0 {
 		return nil
@@ -57,7 +57,7 @@ func esperar(ctx context.Context, d time.Duration) error {
 	}
 }
 
-// turno reserva el siguiente hueco para respetar el ritmo máximo de peticiones.
+// turno reserves the next slot to respect the maximum request rate.
 func (c *Cliente) turno(ctx context.Context) error {
 	c.mu.Lock()
 	ahora := time.Now()
@@ -67,7 +67,7 @@ func (c *Cliente) turno(ctx context.Context) error {
 	return esperar(ctx, espera)
 }
 
-// sinURL quita la URL (que lleva la clave) de los errores de net/http.
+// sinURL strips the URL (which carries the key) from net/http errors.
 func sinURL(err error) error {
 	var ue *url.Error
 	if errors.As(err, &ue) {
@@ -76,7 +76,7 @@ func sinURL(err error) error {
 	return err
 }
 
-// get hace GET ruta?params y devuelve el cuerpo; reintenta una vez ante 429. La clave nunca aparece en los errores.
+// get does GET ruta?params and returns the body; it retries once on 429. The key never appears in errors.
 func (c *Cliente) get(ctx context.Context, ruta string, params url.Values) ([]byte, error) {
 	params.Set("api_key", c.Clave)
 	for intento := 0; ; intento++ {
@@ -85,11 +85,11 @@ func (c *Cliente) get(ctx context.Context, ruta string, params url.Values) ([]by
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+ruta+"?"+params.Encode(), nil)
 		if err != nil {
-			return nil, fmt.Errorf("petición a TMDB %s: %w", ruta, sinURL(err))
+			return nil, fmt.Errorf("request to TMDB %s: %w", ruta, sinURL(err))
 		}
 		resp, err := c.HTTP.Do(req)
 		if err != nil {
-			return nil, fmt.Errorf("petición a TMDB %s: %w", ruta, sinURL(err))
+			return nil, fmt.Errorf("request to TMDB %s: %w", ruta, sinURL(err))
 		}
 		cuerpo, errLeer := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 		resp.Body.Close()
@@ -102,18 +102,18 @@ func (c *Cliente) get(ctx context.Context, ruta string, params url.Values) ([]by
 		}
 		if resp.StatusCode != http.StatusOK {
 			if resp.StatusCode == http.StatusNotFound {
-				return nil, fmt.Errorf("TMDB %s respondió 404: %w", ruta, ErrNoEncontrado)
+				return nil, fmt.Errorf("TMDB %s responded 404: %w", ruta, ErrNoEncontrado)
 			}
-			return nil, fmt.Errorf("TMDB %s respondió %d", ruta, resp.StatusCode)
+			return nil, fmt.Errorf("TMDB %s responded %d", ruta, resp.StatusCode)
 		}
 		if errLeer != nil {
-			return nil, fmt.Errorf("leyendo la respuesta de TMDB %s: %w", ruta, sinURL(errLeer))
+			return nil, fmt.Errorf("reading response from TMDB %s: %w", ruta, sinURL(errLeer))
 		}
 		return cuerpo, nil
 	}
 }
 
-// normalizar deja solo letras y dígitos en minúscula para comparar títulos.
+// normalizar keeps only lowercase letters and digits to compare titles.
 func normalizar(s string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(s) {
@@ -135,7 +135,7 @@ type resultado struct {
 	FirstAirDate  string `json:"first_air_date"`
 }
 
-// buscar hace una petición de búsqueda (con el año a, o sin él si a es 0) y devuelve los resultados de TMDB.
+// buscar makes a search request (with year a, or without it if a is 0) and returns the TMDB results.
 func (c *Cliente) buscar(ctx context.Context, kind, nombre string, a int) ([]resultado, error) {
 	ruta, claveAnio := "/3/search/movie", "year"
 	if kind == "show" {
@@ -153,12 +153,12 @@ func (c *Cliente) buscar(ctx context.Context, kind, nombre string, a int) ([]res
 		Results []resultado `json:"results"`
 	}
 	if err := json.Unmarshal(cuerpo, &r); err != nil {
-		return nil, fmt.Errorf("interpretando la búsqueda de TMDB: %w", err)
+		return nil, fmt.Errorf("parsing search from TMDB: %w", err)
 	}
 	return r.Results, nil
 }
 
-// Buscar devuelve el id de TMDB de la película (kind "movie") o serie ("show"); prueba con año y luego sin él.
+// Buscar returns the TMDB id of the movie (kind "movie") or series ("show"); it tries with the year and then without it.
 func (c *Cliente) Buscar(ctx context.Context, kind, nombre string, anio int) (int64, error) {
 	anios := []int{0}
 	if anio > 0 {
@@ -210,12 +210,12 @@ func (c *Cliente) detalle(ctx context.Context, ruta, idioma string) (detalle, er
 		return d, err
 	}
 	if err := json.Unmarshal(cuerpo, &d); err != nil {
-		return d, fmt.Errorf("interpretando el detalle de TMDB: %w", err)
+		return d, fmt.Errorf("parsing detail from TMDB: %w", err)
 	}
 	return d, nil
 }
 
-// Detalle obtiene los metadatos del id de TMDB; si la descripción viene vacía la pide en en-US.
+// Detalle gets the metadata for the TMDB id; if the description is empty it requests it in en-US.
 func (c *Cliente) Detalle(ctx context.Context, kind string, id int64) (store.Meta, error) {
 	ruta := "/3/movie/" + strconv.FormatInt(id, 10)
 	if kind == "show" {

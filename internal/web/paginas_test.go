@@ -48,44 +48,44 @@ func sembrar(t *testing.T, st *store.Store) (peli, serie, fileP, fileE int64) {
 func TestBibliotecaYFicha(t *testing.T) {
 	srv, ck, _, st := entornoFile(t)
 	r, cuerpo := pedir(t, srv.URL+"/", ck, "")
-	if r.StatusCode != 200 || !strings.Contains(cuerpo, "Tu biblioteca está vacía") {
-		t.Fatalf("biblioteca vacía: %d %q", r.StatusCode, cuerpo)
+	if r.StatusCode != 200 || !strings.Contains(cuerpo, "Your library is empty") {
+		t.Fatalf("empty library: %d %q", r.StatusCode, cuerpo)
 	}
 	peli, serie, fileP, fileE := sembrar(t, st)
 	_, cuerpo = pedir(t, srv.URL+"/", ck, "")
-	for _, s := range []string{"Películas", "Series", "Akira", fmt.Sprintf(`href="/title/%d"`, peli), fmt.Sprintf(`href="/title/%d"`, serie)} {
+	for _, s := range []string{"Movies", "Series", "Akira", fmt.Sprintf(`href="/title/%d"`, peli), fmt.Sprintf(`href="/title/%d"`, serie)} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("biblioteca sin %q", s)
+			t.Errorf("library without %q", s)
 		}
 	}
-	// El título con <script> sale escapado.
+	// The title with <script> is escaped.
 	if strings.Contains(cuerpo, "<script>") || !strings.Contains(cuerpo, "&lt;script&gt;") {
-		t.Error("el título no está escapado")
+		t.Error("the title is not escaped")
 	}
 	_, cuerpo = pedir(t, srv.URL+fmt.Sprintf("/title/%d", peli), ck, "")
 	for _, s := range []string{"jpn", "eac3", "spa", "subrip", "forced", "h264", "2 h 04 min", fmt.Sprintf(`href="/play/%d"`, fileP)} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("ficha de película sin %q", s)
+			t.Errorf("movie page without %q", s)
 		}
 	}
 	r, cuerpo = pedir(t, srv.URL+fmt.Sprintf("/title/%d", serie), ck, "")
-	for _, s := range []string{"Temporada 1", "Weird", "1 audio · 0 subtítulos", fmt.Sprintf(`href="/play/%d"`, fileE)} {
+	for _, s := range []string{"Season 1", "Weird", "1 audio track · 0 subtitles", fmt.Sprintf(`href="/play/%d"`, fileE)} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("ficha de serie sin %q (%d)", s, r.StatusCode)
+			t.Errorf("series page without %q (%d)", s, r.StatusCode)
 		}
 	}
 	if japones.MatchString(cuerpo) {
-		t.Error("el HTML contiene caracteres japoneses")
+		t.Error("the HTML contains Japanese characters")
 	}
 	r, cuerpo = pedir(t, srv.URL+"/title/9999", ck, "")
-	if r.StatusCode != 404 || !strings.Contains(cuerpo, ">404<") || !strings.Contains(cuerpo, "No encontramos esa página") {
-		t.Errorf("título inexistente: %d", r.StatusCode)
+	if r.StatusCode != 404 || !strings.Contains(cuerpo, ">404<") || !strings.Contains(cuerpo, "We couldn&#39;t find that page") {
+		t.Errorf("nonexistent title: %d", r.StatusCode)
 	}
-	// La ficha técnica sale del probe: pistas de audio, subtítulos y vídeo del archivo.
+	// The technical sheet comes from the probe: the file's audio, subtitle and video tracks.
 	_, cuerpo = pedir(t, srv.URL+fmt.Sprintf("/title/%d", peli), ck, "")
-	for _, s := range []string{"Ficha técnica", "Vídeo", "Audio", "Subtítulos"} {
+	for _, s := range []string{"Technical details", "Video", "Audio", "Subtitles"} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("ficha técnica sin %q", s)
+			t.Errorf("technical sheet without %q", s)
 		}
 	}
 }
@@ -99,7 +99,7 @@ func TestBibliotecaSinSesionRedirige(t *testing.T) {
 	}
 	r.Body.Close()
 	if r.StatusCode != 303 || r.Header.Get("Location") != "/login" {
-		t.Fatalf("obtenido %d -> %q", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("got %d -> %q", r.StatusCode, r.Header.Get("Location"))
 	}
 }
 
@@ -114,11 +114,11 @@ func TestCSSServidoYLigero(t *testing.T) {
 	_, _ = io.WriteString(zw, cuerpo)
 	zw.Close()
 	if b.Len() >= 24<<10 {
-		t.Fatalf("css gzip de %d bytes (>= 24 KiB)", b.Len())
+		t.Fatalf("css gzip of %d bytes (>= 24 KiB)", b.Len())
 	}
 	t.Logf("css gzip: %d bytes", b.Len())
 	if japones.MatchString(cuerpo) {
-		t.Error("el CSS contiene caracteres japoneses")
+		t.Error("the CSS contains Japanese characters")
 	}
 }
 
@@ -126,8 +126,8 @@ func TestBibliotecaSinClasificar(t *testing.T) {
 	srv, ck, _, st := entornoFile(t)
 	sembrar(t, st)
 	_, cuerpo := pedir(t, srv.URL+"/", ck, "")
-	if strings.Contains(cuerpo, "Sin clasificar") {
-		t.Error("sección Sin clasificar sin títulos")
+	if strings.Contains(cuerpo, "Unclassified") {
+		t.Error("Uncategorized section without titles")
 	}
 	lib, err := st.AsegurarLibrary("/otra", "mixta")
 	if err != nil {
@@ -138,13 +138,13 @@ func TestBibliotecaSinClasificar(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, cuerpo = pedir(t, srv.URL+"/", ck, "")
-	i, j := strings.Index(cuerpo, "Sin clasificar"), strings.Index(cuerpo, "raro_archivo")
+	i, j := strings.Index(cuerpo, "Unclassified"), strings.Index(cuerpo, "raro_archivo")
 	if i < 0 || j < i || strings.Index(cuerpo, "Akira") > i || !strings.Contains(cuerpo, fmt.Sprintf(`href="/title/%d"`, id)) {
-		t.Errorf("sección mal formada: %d %d", i, j)
+		t.Errorf("malformed section: %d %d", i, j)
 	}
 }
 
-// sembrarMeta identifica un título con metadatos; con imgs marca el póster como descargado.
+// sembrarMeta identifies a title with metadata; with imgs it marks the poster as downloaded.
 func sembrarMeta(t *testing.T, st *store.Store, id int64, m store.Meta, imgs bool) {
 	t.Helper()
 	m.TitleID = id
@@ -166,20 +166,20 @@ func TestPortadaPostersRecientesYFiltros(t *testing.T) {
 
 	_, c := pedir(t, srv.URL+"/", ck, "")
 	if !strings.Contains(c, fmt.Sprintf(`src="/img/%d/poster.jpg"`, peli)) || !strings.Contains(c, `loading="lazy"`) || !strings.Contains(c, "8.1/10") {
-		t.Error("falta el póster de la película con identificada")
+		t.Error("missing the poster of the identified movie")
 	}
 	if strings.Contains(c, fmt.Sprintf("/img/%d/", serie)) {
-		t.Error("la serie sin imágenes no debe llevar <img>")
+		t.Error("the series without images must not carry <img>")
 	}
-	// Sin fechas de archivo, ni "Continuar viendo" ni "Añadido recientemente".
-	if strings.Contains(c, "Continuar viendo") || strings.Contains(c, "Añadido recientemente") {
-		t.Error("filas que no corresponden")
+	// Without file dates, neither "Continue watching" nor "Recently added".
+	if strings.Contains(c, "Continue watching") || strings.Contains(c, "Recently added") {
+		t.Error("rows that do not match")
 	}
 	if !strings.Contains(c, "genero=Drama") {
-		t.Error("faltan los géneros como filtros")
+		t.Error("missing the genres as filters")
 	}
 
-	// Con mtime y progreso aparecen las dos filas.
+	// With mtime and progress both rows appear.
 	if err := st.ActualizarFile(fileP, 1, 500); err != nil {
 		t.Fatal(err)
 	}
@@ -187,24 +187,24 @@ func TestPortadaPostersRecientesYFiltros(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, c = pedir(t, srv.URL+"/", ck, "")
-	for _, s := range []string{"Continuar viendo", "Añadido recientemente", fmt.Sprintf(`/img/%d/fondo.jpg`, peli)} {
+	for _, s := range []string{"Continue watching", "Recently added", fmt.Sprintf(`/img/%d/fondo.jpg`, peli)} {
 		if !strings.Contains(c, s) {
-			t.Errorf("portada sin %q", s)
+			t.Errorf("home page without %q", s)
 		}
 	}
 
-	// Búsqueda por nombre original, sin acentos ni mayúsculas, y por archivo base.
+	// Search by original name, ignoring accents and case, and by base file.
 	_, c = pedir(t, srv.URL+"/buscar?q=ORIGINAL", ck, "")
-	if !strings.Contains(c, "Akira (ES)") || strings.Contains(c, "Lain") || strings.Contains(c, "Añadido recientemente") {
-		t.Error("?q= no filtra")
+	if !strings.Contains(c, "Akira (ES)") || strings.Contains(c, "Lain") || strings.Contains(c, "Recently added") {
+		t.Error("?q= does not filter")
 	}
 	_, c = pedir(t, srv.URL+"/buscar?genero=animacion", ck, "")
 	if !strings.Contains(c, "Akira (ES)") || strings.Contains(c, ">Lain") {
-		t.Error("?genero= no filtra")
+		t.Error("?genero= does not filter")
 	}
 	_, c = pedir(t, srv.URL+"/buscar?q=zzz", ck, "")
-	if !strings.Contains(c, "0 resultados") {
-		t.Error("sin resultados")
+	if !strings.Contains(c, "0 results") {
+		t.Error("no results")
 	}
 }
 
@@ -214,20 +214,20 @@ func TestFichaMetadatosYBotonPrincipal(t *testing.T) {
 	sembrarMeta(t, st, peli, store.Meta{Titulo: "Akira ES", Original: "Akira", Descripcion: "Neo-Tokio en ruinas.", Generos: "Animación, Ciencia ficción", Nota: 8.1, Anio: 1988, Minutos: 100}, true)
 
 	_, c := pedir(t, srv.URL+fmt.Sprintf("/title/%d", peli), ck, "")
-	for _, s := range []string{"Akira ES", "Neo-Tokio en ruinas.", "genero=Animaci", "1 h 40 min", "8.1/10", fmt.Sprintf(`/img/%d/fondo.jpg`, peli), ">Reproducir<"} {
+	for _, s := range []string{"Akira ES", "Neo-Tokio en ruinas.", "genero=Animaci", "1 h 40 min", "8.1/10", fmt.Sprintf(`/img/%d/fondo.jpg`, peli), ">Play<"} {
 		if !strings.Contains(c, s) {
-			t.Errorf("ficha sin %q", s)
+			t.Errorf("title page without %q", s)
 		}
 	}
 	if err := st.GuardarProgreso(perfilAdmin(t, st), fileP, 125, 7440); err != nil {
 		t.Fatal(err)
 	}
 	_, c = pedir(t, srv.URL+fmt.Sprintf("/title/%d", peli), ck, "")
-	if !strings.Contains(c, "Continuar (2:05)") {
-		t.Error("falta el botón Continuar")
+	if !strings.Contains(c, "Resume (2:05)") {
+		t.Error("missing the Continue button")
 	}
 
-	// Serie de dos temporadas: el primer episodio sin ver es el principal.
+	// Two-season series: the first unwatched episode is the main one.
 	s2 := func(id int64, err error) int64 {
 		if err != nil {
 			t.Fatal(err)
@@ -241,16 +241,16 @@ func TestFichaMetadatosYBotonPrincipal(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, c = pedir(t, srv.URL+fmt.Sprintf("/title/%d", serie), ck, "")
-	for _, s := range []string{"Temporada 1", "Temporada 2", `id="temporada-2"`, "Weird", "Lo nuevo", "Visto", fmt.Sprintf(`href="/play/%d" aria-label="Reproducir episodio 1">`, file2), "dp-seg", "1 de 1 vistos"} {
+	for _, s := range []string{"Season 1", "Season 2", `id="temporada-2"`, "Weird", "Lo nuevo", "Watched", fmt.Sprintf(`href="/play/%d" aria-label="Play episode 1">`, file2), "dp-seg", "1 of 1 watched"} {
 		if !strings.Contains(c, s) {
-			t.Errorf("ficha de serie sin %q", s)
+			t.Errorf("series page without %q", s)
 		}
 	}
 	if strings.Contains(c, "<img") {
-		t.Error("serie sin identificar con <img>")
+		t.Error("unidentified series with <img>")
 	}
 	if i := strings.Index(c, `mk-ficha-texto`); i < 0 || !strings.Contains(c[i:], fmt.Sprintf(`href="/play/%d"`, file2)) {
-		t.Error("botón principal mal elegido")
+		t.Error("main button badly chosen")
 	}
 }
 
@@ -262,17 +262,17 @@ func TestFuentesServidasSinSesion(t *testing.T) {
 			t.Errorf("%s: %d %q", f, r.StatusCode, r.Header.Get("Content-Type"))
 		}
 		if !strings.Contains(r.Header.Get("Cache-Control"), "immutable") {
-			t.Errorf("%s: sin caché larga: %q", f, r.Header.Get("Cache-Control"))
+			t.Errorf("%s: no long cache: %q", f, r.Header.Get("Cache-Control"))
 		}
 	}
 }
 
-// TestSinJaponesNiExternoEnLaUI revisa los fuentes propios de la UI (CSS, JS sin vendor, plantillas).
+// TestSinJaponesNiExternoEnLaUI checks the UI's own sources (CSS, JS without vendor, templates).
 func TestSinJaponesNiExternoEnLaUI(t *testing.T) {
 	for _, patron := range []string{"assets/static/*.css", "assets/static/*.js", "ui/*.templ"} {
 		archivos, err := filepath.Glob(patron)
 		if err != nil || len(archivos) == 0 {
-			t.Fatalf("%s: %v (%d archivos)", patron, err, len(archivos))
+			t.Fatalf("%s: %v (%d files)", patron, err, len(archivos))
 		}
 		for _, a := range archivos {
 			b, err := os.ReadFile(a)
@@ -280,7 +280,7 @@ func TestSinJaponesNiExternoEnLaUI(t *testing.T) {
 				t.Fatal(err)
 			}
 			if japones.Match(b) {
-				t.Errorf("%s contiene caracteres japoneses", a)
+				t.Errorf("%s contains Japanese characters", a)
 			}
 		}
 	}
@@ -289,7 +289,7 @@ func TestSinJaponesNiExternoEnLaUI(t *testing.T) {
 		t.Fatal(err)
 	}
 	if bytes.Contains(b, []byte("http://")) || bytes.Contains(b, []byte("https://")) {
-		t.Error("maku.css contiene URLs externas")
+		t.Error("maku.css contains external URLs")
 	}
 }
 
@@ -302,21 +302,21 @@ func TestInicioHeroeCaratulaYBuscarVacio(t *testing.T) {
 	}
 
 	_, c := pedir(t, srv.URL+"/", ck, "")
-	// Héroe desde "Continuar viendo": nombre localizado en el héroe y en la tarjeta, botón hacia el reproductor.
+	// Hero from "Continue watching": localized name in the hero and the card, button to the player.
 	if !strings.Contains(c, `id="t-heroe"`) || !strings.Contains(c, fmt.Sprintf(`href="/play/%d"`, fileP)) || !strings.Contains(c, "Akira (ES)") {
-		t.Error("falta el héroe con Continuar")
+		t.Error("missing the hero with Continue")
 	}
 	if strings.Contains(c, ">Akira<") {
-		t.Error("Continuar viendo muestra el nombre base y no el localizado")
+		t.Error("Continue watching shows the base name and not the localized one")
 	}
-	// La serie no tiene póster: carátula generativa a1..a10 determinista por ID.
+	// The series has no poster: generative cover a1..a10, deterministic by ID.
 	if !strings.Contains(c, fmt.Sprintf(`dp-poster p23 a%d`, serie%10+1)) {
-		t.Error("falta la carátula generativa")
+		t.Error("missing the generative cover")
 	}
-	// Con filtro no hay héroe; sin coincidencias, estado vacío.
+	// With a filter there is no hero; without matches, empty state.
 	_, c = pedir(t, srv.URL+"/buscar?q=zzz", ck, "")
-	if strings.Contains(c, `id="t-heroe"`) || !strings.Contains(c, "No encontramos nada") {
-		t.Error("búsqueda sin resultados mal resuelta")
+	if strings.Contains(c, `id="t-heroe"`) || !strings.Contains(c, "Nothing found") {
+		t.Error("search without results badly resolved")
 	}
 }
 
@@ -327,9 +327,9 @@ func TestFichaSerieContinuarYEnCurso(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, c := pedir(t, srv.URL+fmt.Sprintf("/title/%d", serie), ck, "")
-	for _, s := range []string{"Continuar T1:E1", "En curso · quedan 15 min", "dp-prog"} {
+	for _, s := range []string{"Resume S1:E1", "In progress · 15 min left", "dp-prog"} {
 		if !strings.Contains(c, s) {
-			t.Errorf("ficha de serie en curso sin %q", s)
+			t.Errorf("ongoing series page without %q", s)
 		}
 	}
 }
@@ -347,30 +347,30 @@ func TestFichaEpisodiosRepartoYNombresLegibles(t *testing.T) {
 	}
 
 	_, c := pedir(t, srv.URL+fmt.Sprintf("/title/%d", serie), ck, "")
-	for _, s := range []string{"Piloto TMDB", "Una descripción larga.", fmt.Sprintf(`/img/%d/ep/1x1.jpg`, serie), `loading="lazy"`, "1 audio · 0 subtítulos"} {
+	for _, s := range []string{"Piloto TMDB", "Una descripción larga.", fmt.Sprintf(`/img/%d/ep/1x1.jpg`, serie), `loading="lazy"`, "1 audio track · 0 subtitles"} {
 		if !strings.Contains(c, s) {
-			t.Errorf("ficha de serie sin %q", s)
+			t.Errorf("series page without %q", s)
 		}
 	}
-	if strings.Contains(c, "Reparto") || strings.Contains(c, "Weird") {
-		t.Error("serie sin reparto mostrando Reparto, o con el nombre viejo")
+	if strings.Contains(c, "Cast") || strings.Contains(c, "Weird") {
+		t.Error("series without cast showing Cast, or with the old name")
 	}
 	_, c = pedir(t, srv.URL+fmt.Sprintf("/title/%d", peli), ck, "")
-	for _, s := range []string{"Reparto", "Mitsuo Iwata", "Kaneda", "MKV"} {
+	for _, s := range []string{"Cast", "Mitsuo Iwata", "Kaneda", "MKV"} {
 		if !strings.Contains(c, s) {
-			t.Errorf("ficha de película sin %q", s)
+			t.Errorf("movie page without %q", s)
 		}
 	}
 	if strings.Contains(c, "matroska") {
-		t.Error("muestra el contenedor crudo")
+		t.Error("shows the raw container")
 	}
 }
 
-// El pie de las páginas lleva la atribución que exigen los términos de la API de TMDB.
+// The page footer carries the attribution required by the TMDB API terms.
 func TestPieAtribucionTMDB(t *testing.T) {
 	srv, ck, _, _ := entornoFile(t)
 	_, c := pedir(t, srv.URL+"/", ck, "")
 	if !strings.Contains(c, "This product uses the") || !strings.Contains(c, "API but is not endorsed or certified by TMDB.") {
-		t.Error("falta la atribución de TMDB en el pie")
+		t.Error("missing the TMDB attribution in the footer")
 	}
 }

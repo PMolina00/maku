@@ -2,16 +2,16 @@ package store
 
 import "fmt"
 
-// ResumenBiblioteca son los recuentos que muestra la página de administración.
+// ResumenBiblioteca holds the counts shown on the admin page.
 type ResumenBiblioteca struct {
 	Peliculas, Series, SinClasificar int64
 	Temporadas, Episodios            int64
-	Archivos, Preparados, ConSubs    int64 // ConSubs: archivos con alguna pista de subtítulos
+	Archivos, Preparados, ConSubs    int64 // ConSubs: files with at least one subtitle track
 	Duracion                         float64
 	Bytes                            int64
 }
 
-// ResumenBiblioteca cuenta títulos, temporadas, episodios y archivos de la base.
+// ResumenBiblioteca counts titles, seasons, episodes and files in the database.
 func (s *Store) ResumenBiblioteca() (r ResumenBiblioteca, err error) {
 	err = s.db.QueryRow(`SELECT
 		COALESCE(SUM(sin_clasificar=0 AND kind='movie'),0), COALESCE(SUM(sin_clasificar=0 AND kind='show'),0),
@@ -23,41 +23,41 @@ func (s *Store) ResumenBiblioteca() (r ResumenBiblioteca, err error) {
 			Scan(&r.Temporadas, &r.Episodios, &r.Archivos, &r.Preparados, &r.Duracion, &r.Bytes, &r.ConSubs)
 	}
 	if err != nil {
-		return r, fmt.Errorf("resumen de la biblioteca: %w", err)
+		return r, fmt.Errorf("library summary: %w", err)
 	}
 	return r, nil
 }
 
-// ResumenMeta son los recuentos de metadatos; NoEncontrados lista los títulos que TMDB no conoce.
+// ResumenMeta holds the metadata counts; NoEncontrados lists the titles TMDB does not know.
 type ResumenMeta struct {
 	Identificados, ConImagenes, Pendientes int64
-	SeriesCompletas, SeriesTotal           int64   // series identificadas con todos sus episodios con datos de TMDB
-	NoEncontrados                          []Title // solo ID, Name y Year
+	SeriesCompletas, SeriesTotal           int64   // identified shows whose episodes all have TMDB data
+	NoEncontrados                          []Title // ID, Name and Year only
 }
 
-// ResumenMeta cuenta los títulos por estado de identificación (sin los sin clasificar).
+// ResumenMeta counts titles by identification state (excluding unclassified ones).
 func (s *Store) ResumenMeta() (r ResumenMeta, err error) {
 	err = s.db.QueryRow(`SELECT COALESCE(SUM(meta_estado=1),0), COALESCE(SUM(meta_estado=1 AND meta_imgs=1),0),
 		COALESCE(SUM(meta_estado=0),0) FROM title WHERE sin_clasificar=0`).Scan(&r.Identificados, &r.ConImagenes, &r.Pendientes)
 	if err != nil {
-		return r, fmt.Errorf("resumen de metadatos: %w", err)
+		return r, fmt.Errorf("metadata summary: %w", err)
 	}
 	err = s.db.QueryRow(`SELECT COUNT(*), COALESCE(SUM(NOT EXISTS (SELECT 1 FROM episode e JOIN season se ON se.id=e.season_id
 		WHERE se.title_id=title.id AND e.ep_meta=0)),0) FROM title WHERE sin_clasificar=0 AND kind='show' AND meta_estado=1`).
 		Scan(&r.SeriesTotal, &r.SeriesCompletas)
 	if err != nil {
-		return r, fmt.Errorf("resumen de episodios: %w", err)
+		return r, fmt.Errorf("episode summary: %w", err)
 	}
 	filas, err := s.db.Query(`SELECT id, name, COALESCE(year,0) FROM title WHERE sin_clasificar=0 AND meta_estado=2
 		ORDER BY name COLLATE NOCASE, id`)
 	if err != nil {
-		return r, fmt.Errorf("listar títulos no encontrados: %w", err)
+		return r, fmt.Errorf("list titles not found: %w", err)
 	}
 	defer filas.Close()
 	for filas.Next() {
 		var t Title
 		if err := filas.Scan(&t.ID, &t.Name, &t.Year); err != nil {
-			return r, fmt.Errorf("leer título no encontrado: %w", err)
+			return r, fmt.Errorf("read title not found: %w", err)
 		}
 		r.NoEncontrados = append(r.NoEncontrados, t)
 	}

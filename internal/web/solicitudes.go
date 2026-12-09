@@ -7,7 +7,7 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-// GET /solicitudes lista las solicitudes de la cuenta en sesión, las más nuevas primero.
+// GET /solicitudes lists the session account's requests, newest first.
 func init() {
 	registrarRutas(func(mux *http.ServeMux, d Deps) {
 		mux.HandleFunc("GET /solicitudes", func(w http.ResponseWriter, r *http.Request) {

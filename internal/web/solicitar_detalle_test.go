@@ -10,7 +10,7 @@ import (
 	"github.com/PMolina00/maku/internal/solicitud"
 )
 
-// Un fallo de TMDB distinto de 404 da 502 con un aviso claro, no un 500 genérico ni un 404.
+// A TMDB failure other than 404 gives 502 with a clear notice, not a generic 500 or a 404.
 func TestSolicitarDetalleGETFalloDeTMDB(t *testing.T) {
 	roto := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "x", http.StatusInternalServerError)
@@ -25,7 +25,7 @@ func TestSolicitarDetalleGETFalloDeTMDB(t *testing.T) {
 	req.SetPathValue("tmdbID", "603")
 	w := httptest.NewRecorder()
 	solicitarDetalleGET(d)(w, req)
-	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "TMDB no responde ahora mismo") {
-		t.Errorf("estado %d, quería 502 con el aviso", w.Code)
+	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "TMDB is not responding right now") {
+		t.Errorf("status %d, want 502 with the notice", w.Code)
 	}
 }

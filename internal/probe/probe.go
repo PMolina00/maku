@@ -1,5 +1,5 @@
-// Package probe ejecuta ffprobe y lo convierte en MediaInfo, y genera las cadenas CODECS
-// (RFC 6381) que necesita el manifiesto HLS.
+// Package probe runs ffprobe and converts its output into MediaInfo, and generates the CODECS
+// strings (RFC 6381) the HLS manifest needs.
 package probe
 
 import (
@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Tipo de stream.
+// Tipo is the stream type.
 type Tipo string
 
 const (
@@ -21,28 +21,28 @@ const (
 	Adjunto   Tipo = "attachment"
 )
 
-// Stream describe una pista del contenedor.
+// Stream describes a track of the container.
 type Stream struct {
 	Indice   int
 	Tipo     Tipo
 	Codec    string
 	Perfil   string
 	Nivel    int
-	Bits     int // profundidad de bits (0 si se desconoce)
-	Alto     int // alto en píxeles (0 si se desconoce o no es vídeo)
+	Bits     int // bit depth (0 if unknown)
+	Alto     int // height in pixels (0 if unknown or not video)
 	Canales  int
 	Idioma   string
 	Titulo   string
 	Default  bool
 	Forced   bool
-	Archivo  string // solo adjuntos: nombre de archivo
-	Mimetype string // solo adjuntos
+	Archivo  string // attachments only: file name
+	Mimetype string // attachments only
 }
 
-// MediaInfo es el resultado de sondear un archivo.
+// MediaInfo is the result of probing a file.
 type MediaInfo struct {
 	Contenedor string
-	Duracion   float64 // segundos
+	Duracion   float64 // seconds
 	Streams    []Stream
 }
 
@@ -66,17 +66,17 @@ type jsonProbe struct {
 	} `json:"streams"`
 }
 
-// Parsear convierte la salida JSON de `ffprobe -print_format json -show_format -show_streams`.
+// Parsear converts the JSON output of `ffprobe -print_format json -show_format -show_streams`.
 func Parsear(datos []byte) (*MediaInfo, error) {
 	var j jsonProbe
 	if err := json.Unmarshal(datos, &j); err != nil {
-		return nil, fmt.Errorf("probe: JSON de ffprobe inválido: %w", err)
+		return nil, fmt.Errorf("probe: invalid ffprobe JSON: %w", err)
 	}
 	mi := &MediaInfo{Contenedor: j.Format.Nombre}
 	if j.Format.Duracion != "" {
 		d, err := strconv.ParseFloat(j.Format.Duracion, 64)
 		if err != nil {
-			return nil, fmt.Errorf("probe: duración %q inválida: %w", j.Format.Duracion, err)
+			return nil, fmt.Errorf("probe: invalid duration %q: %w", j.Format.Duracion, err)
 		}
 		mi.Duracion = d
 	}
@@ -95,7 +95,7 @@ func Parsear(datos []byte) (*MediaInfo, error) {
 	return mi, nil
 }
 
-// bitsDe usa bits_per_raw_sample y, si falta, deduce la profundidad del pix_fmt (yuv420p10le).
+// bitsDe uses bits_per_raw_sample and, if missing, infers the depth from pix_fmt (yuv420p10le).
 func bitsDe(raw, pixFmt string) int {
 	if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 		return n
@@ -111,13 +111,13 @@ func bitsDe(raw, pixFmt string) int {
 	return 0
 }
 
-// Ejecutar lanza ffprobe (ruta configurable) sobre un archivo y devuelve su MediaInfo.
+// Ejecutar runs ffprobe (configurable path) on a file and returns its MediaInfo.
 func Ejecutar(ctx context.Context, ffprobe, archivo string) (*MediaInfo, error) {
 	cmd := exec.CommandContext(ctx, ffprobe, "-v", "error", "-print_format", "json",
 		"-show_format", "-show_streams", archivo)
 	salida, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("probe: ffprobe sobre %q: %w", archivo, err)
+		return nil, fmt.Errorf("probe: ffprobe on %q: %w", archivo, err)
 	}
 	return Parsear(salida)
 }

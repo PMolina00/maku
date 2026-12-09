@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// Los keyframes reales de la muestra de GOP irregular coinciden con los forzados (±1 fotograma).
+// The real keyframes of the irregular-GOP sample match the forced ones (±1 frame).
 func TestMKVGOPKeyframes(t *testing.T) {
 	_, ffprobe := Herramientas(t)
 	ruta := MKVGOP(t)
@@ -29,11 +29,11 @@ func TestMKVGOPKeyframes(t *testing.T) {
 		}
 	}
 	if len(reales) != len(TiemposGOP) {
-		t.Fatalf("keyframes = %v, quiero %v", reales, TiemposGOP)
+		t.Fatalf("keyframes = %v, want %v", reales, TiemposGOP)
 	}
 	for i, want := range TiemposGOP {
 		if math.Abs(reales[i]-want) > 0.04 {
-			t.Errorf("keyframe %d en %.3f s, quiero %.3f s", i, reales[i], want)
+			t.Errorf("keyframe %d en %.3f s, want %.3f s", i, reales[i], want)
 		}
 	}
 }

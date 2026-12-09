@@ -12,14 +12,14 @@ func TestFallidasAbiertasYAviso(t *testing.T) {
 		{ID: 2, Estado: "fallida", Motivo: "m"},
 	}
 	if n := fallidasAbiertas(filas); n != 1 {
-		t.Fatalf("fallidasAbiertas = %d, quiero 1", n)
+		t.Fatalf("fallidasAbiertas = %d, want 1", n)
 	}
 	var sb strings.Builder
 	ctx := ConVisitante(context.Background(), Visitante{Usuario: "admin", Administrar: true})
 	if err := AdminSolicitudes("", SolicitudesVista{Abiertas: filas}).Render(ctx, &sb); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(sb.String(), "1 fallidas: revisá el motivo y reintentá") {
-		t.Errorf("falta el aviso con N=1")
+	if !strings.Contains(sb.String(), "1 failed: check the reason and retry") {
+		t.Errorf("missing notice with N=1")
 	}
 }

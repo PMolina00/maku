@@ -18,7 +18,7 @@ import (
 
 func init() { registrarRutas(registrarUsuarios) }
 
-// registrarUsuarios añade GET /admin/usuarios (permiso "cuentas").
+// registrarUsuarios adds GET /admin/usuarios ("cuentas" permission).
 func registrarUsuarios(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /admin/usuarios", exigirPermiso("cuentas", func(w http.ResponseWriter, r *http.Request) {
 		filas, err := filasUsuarios(d)
@@ -31,11 +31,11 @@ func registrarUsuarios(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("POST /admin/usuarios", exigirPermiso("cuentas", usuariosPOST(d)))
 }
 
-// filasUsuarios devuelve las cuentas ordenadas por usuario sin distinguir mayúsculas.
+// filasUsuarios returns the accounts sorted by username, case-insensitively.
 func filasUsuarios(d Deps) ([]ui.UsuarioFila, error) {
 	cuentas, err := d.Store.ListarCuentas()
 	if err != nil {
-		return nil, fmt.Errorf("listar cuentas: %w", err)
+		return nil, fmt.Errorf("listing accounts: %w", err)
 	}
 	slices.SortStableFunc(cuentas, func(a, b store.Cuenta) int {
 		return strings.Compare(strings.ToLower(a.Usuario), strings.ToLower(b.Usuario))
@@ -44,7 +44,7 @@ func filasUsuarios(d Deps) ([]ui.UsuarioFila, error) {
 	for _, c := range cuentas {
 		perfiles, err := d.Store.PerfilesDe(c.ID)
 		if err != nil {
-			return nil, fmt.Errorf("perfiles de %s: %w", c.Usuario, err)
+			return nil, fmt.Errorf("profiles of %s: %w", c.Usuario, err)
 		}
 		fila := ui.NuevaUsuarioFila(c.Usuario, c.Rol, c.Administrar, c.Solicitar, c.AutoAprobar, c.Activa, len(perfiles))
 		fila.ID = c.ID
@@ -53,36 +53,36 @@ func filasUsuarios(d Deps) ([]ui.UsuarioFila, error) {
 	return filas, nil
 }
 
-// validarAlta devuelve el mensaje de error (en voseo) del primer campo inválido, o "".
+// validarAlta returns the error message for the first invalid field, or "".
 func validarAlta(usuario, clave, rol string) string {
 	switch auth.ValidarUsuario(usuario) {
 	case auth.ErrUsuarioCaracteres:
-		return "El usuario solo puede tener letras sin tildes, números, punto, guion y guion bajo: revisalo."
+		return "The username can only contain unaccented letters, digits, dot, hyphen and underscore."
 	case auth.ErrUsuarioLongitud:
-		return "El usuario debe tener entre 3 y 32 caracteres: corregilo."
+		return "The username must be between 3 and 32 characters."
 	}
 	switch auth.ValidarClave(clave) {
 	case auth.ErrClaveCorta:
-		return "La clave debe tener al menos 8 caracteres: elegí una más larga."
+		return "The password must be at least 8 characters: choose a longer one."
 	case auth.ErrClaveLarga:
-		return "La clave puede tener como máximo 72 caracteres: elegí una más corta."
+		return "The password can be at most 72 characters: choose a shorter one."
 	}
 	if rol != "admin" && rol != "usuario" {
-		return "El rol debe ser admin o usuario: elegí uno."
+		return "The role must be admin or usuario: choose one."
 	}
 	return ""
 }
 
-// usuariosPOST crea una cuenta activa con la clave en bcrypt y vuelve a la lista.
+// usuariosPOST creates an active account with a bcrypt password and returns to the list.
 func usuariosPOST(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		rechazar := func(msg string) {
@@ -106,15 +106,15 @@ func usuariosPOST(d Deps) http.HandlerFunc {
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(r.PostForm.Get("clave")), bcrypt.DefaultCost)
 		if err != nil {
-			errorPagina(w, r, fmt.Errorf("hashear clave: %w", err))
+			errorPagina(w, r, fmt.Errorf("hashing password: %w", err))
 			return
 		}
 		c.Hash = string(hash)
 		if _, err := d.Store.CrearCuenta(c); errors.Is(err, store.ErrUsuarioRepetido) {
-			rechazar("Ese usuario ya existe: elegí otro nombre.")
+			rechazar("That username already exists: choose another one.")
 			return
 		} else if err != nil {
-			errorPagina(w, r, fmt.Errorf("crear cuenta: %w", err))
+			errorPagina(w, r, fmt.Errorf("creating account: %w", err))
 			return
 		}
 		http.Redirect(w, r, "/admin/usuarios", http.StatusSeeOther)

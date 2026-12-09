@@ -26,23 +26,23 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// ErrRendition se devuelve cuando la sesión no tiene la rendition pedida.
-var ErrRendition = errors.New("rendition inexistente")
+// ErrRendition is returned when the session does not have the requested rendition.
+var ErrRendition = errors.New("no such rendition")
 
-// ErrNoPreparado indica que el archivo aún no tiene streams (no se ha preparado).
-var ErrNoPreparado = errors.New("archivo no preparado")
+// ErrNoPreparado indicates that the file has no streams yet (it has not been prepared).
+var ErrNoPreparado = errors.New("file not prepared")
 
-// Opciones ajusta el Gestor; los valores a cero toman el valor por defecto.
+// Opciones configures the Gestor; zero values take the default.
 type Opciones struct {
-	Maximo      int              // sesiones HLS simultáneas (2)
-	Inactividad time.Duration    // sin uso: se paran los corredores (60 s)
-	Caducidad   time.Duration    // sin uso: se elimina la sesión (6 h)
-	Ahora       func() time.Time // reloj (time.Now)
-	TopeCache   int64            // bytes máximos de segmentos en disco; 0 = sin purga
-	Optim       ColaOptim        // versiones compatibles de vídeo (nil = no se usan)
+	Maximo      int              // simultaneous HLS sessions (2)
+	Inactividad time.Duration    // idle: the corredores are stopped (60 s)
+	Caducidad   time.Duration    // idle: the session is removed (6 h)
+	Ahora       func() time.Time // clock (time.Now)
+	TopeCache   int64            // maximum bytes of segments on disk; 0 = no purge
+	Optim       ColaOptim        // compatible video versions (nil = unused)
 }
 
-// ColaOptim es lo que el gestor necesita de la cola de optimización (la implementa *optim.Cola).
+// ColaOptim is what the gestor needs from the optimization queue (implemented by *optim.Cola).
 type ColaOptim interface {
 	Estado(fileID int64, entrada string) optim.Estado
 	Ruta(fileID int64) string
@@ -50,7 +50,7 @@ type ColaOptim interface {
 	Tocar(fileID int64)
 }
 
-// Gestor mantiene las sesiones de reproducción HLS y limpia las inactivas.
+// Gestor keeps the HLS playback sessions and cleans up idle ones.
 type Gestor struct {
 	st            *store.Store
 	ej            *ffrun.Ejecutor
@@ -61,7 +61,7 @@ type Gestor struct {
 	sesiones      map[string]*Sesion
 }
 
-// NuevoGestor crea el gestor; vacía base, porque los segmentos son efímeros.
+// NuevoGestor creates the gestor; it empties base, because segments are ephemeral.
 func NuevoGestor(st *store.Store, ej *ffrun.Ejecutor, ffmpeg, ffprobe, base string, op Opciones) (*Gestor, error) {
 	if op.Maximo <= 0 {
 		op.Maximo = 2
@@ -76,15 +76,15 @@ func NuevoGestor(st *store.Store, ej *ffrun.Ejecutor, ffmpeg, ffprobe, base stri
 		op.Ahora = time.Now
 	}
 	if err := os.RemoveAll(base); err != nil {
-		return nil, fmt.Errorf("sesión: vaciar %q: %w", base, err)
+		return nil, fmt.Errorf("session: empty %q: %w", base, err)
 	}
 	if err := os.MkdirAll(base, 0o755); err != nil {
-		return nil, fmt.Errorf("sesión: crear %q: %w", base, err)
+		return nil, fmt.Errorf("session: create %q: %w", base, err)
 	}
 	return &Gestor{st: st, ej: ej, ffmpeg: ffmpeg, probe: ffprobe, base: base, op: op, sesiones: map[string]*Sesion{}}, nil
 }
 
-// Sesion es una reproducción HLS: plan, inicios de segmentos y corredores perezosos.
+// Sesion is an HLS playback: plan, segment starts and lazy corredores.
 type Sesion struct {
 	g       *Gestor
 	id      string
@@ -93,7 +93,7 @@ type Sesion struct {
 	total   float64
 	vInicio []float64
 	aInicio []float64
-	vRuta   string // si no está vacío, el vídeo sale de este artefacto (stream 0) y no del original
+	vRuta   string // if not empty, the video comes from this artifact (stream 0) rather than the original
 
 	mu         sync.Mutex
 	corredores map[string]*Corredor
@@ -102,16 +102,16 @@ type Sesion struct {
 	cerrada    bool
 }
 
-// Abrir calcula el plan de fileID (ruta ya validada). Solo la vía HLS crea y registra una sesión
-// (sin lanzar ffmpeg); en Directo/Externo devuelve una sesión sin id, solo para leer el plan.
+// Abrir computes the plan for fileID (path already validated). Only the HLS route creates and
+// registers a session (without starting ffmpeg); for Directo/Externo it returns an id-less session, only to read the plan.
 func (g *Gestor) Abrir(ctx context.Context, fileID int64, ruta string, caps playplan.Caps) (*Sesion, error) {
 	f, err := g.st.ObtenerFile(fileID)
 	if err != nil {
-		return nil, fmt.Errorf("sesión: leer file %d: %w", fileID, err)
+		return nil, fmt.Errorf("session: read file %d: %w", fileID, err)
 	}
 	ss, err := g.st.StreamsDeFile(fileID)
 	if err != nil {
-		return nil, fmt.Errorf("sesión: leer streams: %w", err)
+		return nil, fmt.Errorf("session: read streams: %w", err)
 	}
 	if len(ss) == 0 {
 		return nil, ErrNoPreparado
@@ -119,7 +119,7 @@ func (g *Gestor) Abrir(ctx context.Context, fileID int64, ruta string, caps play
 	s := &Sesion{g: g, ruta: ruta, plan: playplan.Planificar(f.Container, ss, caps), total: f.Duration, corredores: map[string]*Corredor{}}
 	var kf []float64
 	if q := g.op.Optim; q != nil && s.plan.Via == playplan.Externo && s.plan.Video >= 0 && q.Estado(fileID, ruta).Fase == optim.FaseHecho {
-		// El vídeo original no se decodifica: se usa la versión compatible (solo vídeo H.264 8 bits).
+		// The original video is not decoded: the compatible version is used (H.264 8-bit video only).
 		kfa, err := q.Keyframes(fileID)
 		cod, err2 := g.codecsArtefacto(ctx, q.Ruta(fileID))
 		if err == nil && err2 == nil && len(kfa) > 0 {
@@ -129,9 +129,9 @@ func (g *Gestor) Abrir(ctx context.Context, fileID int64, ruta string, caps play
 					ss2[i].Codec, ss2[i].Profile, ss2[i].Level, ss2[i].BitDepth = "h264", cod.Perfil, cod.Nivel, 8
 				}
 			}
-			// Contenedor vacío: nunca Directo, el audio del original no está en el artefacto.
+			// Empty container: never Directo, the original's audio is not in the artifact.
 			if p := playplan.Planificar("", ss2, caps); p.Via == playplan.HLS {
-				p.Motivo = "versión compatible · " + p.Motivo
+				p.Motivo = "compatible version · " + p.Motivo
 				s.plan, s.vRuta, kf = p, q.Ruta(fileID), kfa
 				q.Tocar(fileID)
 			}
@@ -141,7 +141,7 @@ func (g *Gestor) Abrir(ctx context.Context, fileID int64, ruta string, caps play
 		return s, nil
 	}
 	if s.total <= 0 {
-		return nil, fmt.Errorf("sesión: el file %d no tiene duración", fileID)
+		return nil, fmt.Errorf("session: file %d has no duration", fileID)
 	}
 	if kf == nil {
 		if kf, err = g.keyframes(ctx, fileID, ruta); err != nil {
@@ -151,11 +151,11 @@ func (g *Gestor) Abrir(ctx context.Context, fileID int64, ruta string, caps play
 	s.vInicio = keyframes.Segmentar(kf, s.total, 4)
 	s.aInicio = hls.IniciosAudio(s.total, 6)
 	if len(s.vInicio) == 0 {
-		return nil, errors.New("sesión: el vídeo no tiene keyframes")
+		return nil, errors.New("session: the video has no keyframes")
 	}
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
-		return nil, fmt.Errorf("sesión: generar id: %w", err)
+		return nil, fmt.Errorf("session: generate id: %w", err)
 	}
 	s.id = hex.EncodeToString(b)
 	s.inicio = g.op.Ahora()
@@ -176,21 +176,21 @@ func (g *Gestor) Abrir(ctx context.Context, fileID int64, ruta string, caps play
 	return s, nil
 }
 
-// codecsArtefacto sondea el vídeo del artefacto para conocer su perfil y nivel reales.
+// codecsArtefacto probes the artifact's video to learn its actual profile and level.
 func (g *Gestor) codecsArtefacto(ctx context.Context, ruta string) (probe.Stream, error) {
 	mi, err := probe.Ejecutar(ctx, g.probe, ruta)
 	if err != nil {
-		return probe.Stream{}, fmt.Errorf("sesión: sondear la versión compatible: %w", err)
+		return probe.Stream{}, fmt.Errorf("session: probe the compatible version: %w", err)
 	}
 	for _, x := range mi.Streams {
 		if x.Tipo == probe.Video && x.Codec == "h264" {
 			return x, nil
 		}
 	}
-	return probe.Stream{}, errors.New("sesión: la versión compatible no tiene vídeo H.264")
+	return probe.Stream{}, errors.New("session: the compatible version has no H.264 video")
 }
 
-// keyframes lee el índice de la base o lo calcula y lo guarda.
+// keyframes reads the index from the database, or computes and stores it.
 func (g *Gestor) keyframes(ctx context.Context, fileID int64, ruta string) ([]float64, error) {
 	if blob, ok, err := g.st.ObtenerKeyframes(fileID); err == nil && ok {
 		if kf, err := keyframes.Decodificar(blob); err == nil {
@@ -199,15 +199,15 @@ func (g *Gestor) keyframes(ctx context.Context, fileID int64, ruta string) ([]fl
 	}
 	kf, err := keyframes.Indexar(ctx, g.probe, ruta)
 	if err != nil {
-		return nil, fmt.Errorf("sesión: indexar keyframes: %w", err)
+		return nil, fmt.Errorf("session: index keyframes: %w", err)
 	}
 	if err := g.st.GuardarKeyframes(fileID, keyframes.Codificar(kf)); err != nil {
-		return nil, fmt.Errorf("sesión: guardar keyframes: %w", err)
+		return nil, fmt.Errorf("session: save keyframes: %w", err)
 	}
 	return kf, nil
 }
 
-// Sesion devuelve la sesión registrada con ese id.
+// Sesion returns the session registered under that id.
 func (g *Gestor) Sesion(id string) (*Sesion, bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -215,7 +215,7 @@ func (g *Gestor) Sesion(id string) (*Sesion, bool) {
 	return s, ok
 }
 
-// Limpiar para los corredores de las sesiones inactivas y elimina las caducadas.
+// Limpiar stops the corredores of idle sessions and removes expired ones.
 func (g *Gestor) Limpiar() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -231,18 +231,18 @@ func (g *Gestor) Limpiar() {
 	}
 	if g.op.TopeCache > 0 {
 		if liberado, err := purgar(g.base, g.op.TopeCache, ahora); err != nil {
-			slog.Warn("caché de segmentos: error al purgar", "error", err)
+			slog.Warn("segment cache: purge failed", "error", err)
 		} else if liberado > 0 {
-			slog.Info("caché de segmentos purgada", "liberado_bytes", liberado, "tope_bytes", g.op.TopeCache)
+			slog.Info("segment cache purged", "liberado_bytes", liberado, "tope_bytes", g.op.TopeCache)
 		}
 	}
 }
 
-// margenPurga es la antigüedad mínima de un segmento para poder purgarlo.
+// margenPurga is the minimum age of a segment before it can be purged.
 const margenPurga = 30 * time.Second
 
-// purgar mide los segmentos (.mp4/.m4s, salvo init.mp4) bajo dir; si superan tope borra los más
-// antiguos por mtime hasta quedar bajo el 80 % del tope. Nunca toca los de menos de margenPurga.
+// purgar measures the segments (.mp4/.m4s, except init.mp4) under dir; if they exceed tope it deletes
+// the oldest by mtime until below 80 % of tope. It never touches those younger than margenPurga.
 func purgar(dir string, tope int64, ahora time.Time) (liberado int64, err error) {
 	type seg struct {
 		ruta string
@@ -253,7 +253,7 @@ func purgar(dir string, tope int64, ahora time.Time) (liberado int64, err error)
 	var total int64
 	err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, e error) error {
 		if e != nil || d.IsDir() {
-			return nil // un directorio que desaparece (sesión cerrada) no es un fallo
+			return nil // a directory that disappears (closed session) is not a failure
 		}
 		ext := filepath.Ext(p)
 		if d.Name() == "init.mp4" || (ext != ".mp4" && ext != ".m4s") {
@@ -272,7 +272,7 @@ func purgar(dir string, tope int64, ahora time.Time) (liberado int64, err error)
 	sort.Slice(segs, func(i, j int) bool { return segs[i].mod.Before(segs[j].mod) })
 	for _, s := range segs {
 		if total <= objetivo || ahora.Sub(s.mod) < margenPurga {
-			break // el resto es aún más reciente
+			break // the rest are even more recent
 		}
 		if os.Remove(s.ruta) == nil {
 			total -= s.tam
@@ -282,7 +282,7 @@ func purgar(dir string, tope int64, ahora time.Time) (liberado int64, err error)
 	return liberado, nil
 }
 
-// Cerrar cierra todas las sesiones (apagado ordenado).
+// Cerrar closes all sessions (orderly shutdown).
 func (g *Gestor) Cerrar() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -292,20 +292,19 @@ func (g *Gestor) Cerrar() {
 	}
 }
 
-// ID devuelve el id de la sesión ("" si la vía no es HLS).
+// ID returns the session id ("" if the route is not HLS).
 func (s *Sesion) ID() string { return s.id }
 
-// Plan devuelve el plan de reproducción.
+// Plan returns the playback plan.
 func (s *Sesion) Plan() playplan.Plan { return s.plan }
 
-// Duracion devuelve la duración total en segundos.
+// Duracion returns the total duration in seconds.
 func (s *Sesion) Duracion() float64 { return s.total }
 
-// Master devuelve la playlist maestra.
-// Master devuelve el master con la pista de audio a (posición en el plan; <0 = la default).
+// Master returns the master playlist with audio track a (position in the plan; <0 = the default).
 func (s *Sesion) Master(a int) string { s.tocar(); return hls.Master(s.plan, 0, a) }
 
-// Playlist devuelve la playlist de una rendition ("v", "a0", "a1"...).
+// Playlist returns the playlist of a rendition ("v", "a0", "a1"...).
 func (s *Sesion) Playlist(rend string) (string, error) {
 	ini, _, _, err := s.rendition(rend)
 	if err != nil {
@@ -315,7 +314,7 @@ func (s *Sesion) Playlist(rend string) (string, error) {
 	return hls.Media(ini, s.total, rend), nil
 }
 
-// Init devuelve el init.mp4 de la rendition.
+// Init returns the init.mp4 of the rendition.
 func (s *Sesion) Init(ctx context.Context, rend string) ([]byte, error) {
 	c, err := s.corredor(rend)
 	if err != nil {
@@ -324,7 +323,7 @@ func (s *Sesion) Init(ctx context.Context, rend string) ([]byte, error) {
 	return c.Init(ctx)
 }
 
-// Segmento devuelve el segmento n de la rendition (ErrFueraDeRango si no existe).
+// Segmento returns segment n of the rendition (ErrFueraDeRango if it does not exist).
 func (s *Sesion) Segmento(ctx context.Context, rend string, n int) ([]byte, error) {
 	c, err := s.corredor(rend)
 	if err != nil {
@@ -333,7 +332,7 @@ func (s *Sesion) Segmento(ctx context.Context, rend string, n int) ([]byte, erro
 	return c.Segmento(ctx, n)
 }
 
-// rendition resuelve el nombre en inicios, índice de stream y acción.
+// rendition resolves the name into starts, stream index and action.
 func (s *Sesion) rendition(rend string) (ini []float64, stream int, acc playplan.Accion, err error) {
 	if rend == "v" {
 		if s.vRuta != "" {
@@ -348,7 +347,7 @@ func (s *Sesion) rendition(rend string) (ini []float64, stream int, acc playplan
 	return nil, 0, "", fmt.Errorf("%w: %q", ErrRendition, rend)
 }
 
-// corredor devuelve (creándolo si hace falta) el corredor de la rendition y marca el uso.
+// corredor returns the rendition's corredor (creating it if needed) and marks use.
 func (s *Sesion) corredor(rend string) (*Corredor, error) {
 	ini, stream, acc, err := s.rendition(rend)
 	if err != nil {
@@ -357,7 +356,7 @@ func (s *Sesion) corredor(rend string) (*Corredor, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.cerrada {
-		return nil, errors.New("sesión cerrada")
+		return nil, errors.New("session closed")
 	}
 	s.uso = s.g.op.Ahora()
 	if c, ok := s.corredores[rend]; ok {
@@ -392,7 +391,7 @@ func (s *Sesion) ultimoUso() time.Time {
 	return s.uso
 }
 
-// soltar cierra los corredores (mata ffmpeg y borra segmentos) conservando la sesión.
+// soltar closes the corredores (kills ffmpeg and deletes segments) while keeping the session.
 func (s *Sesion) soltar() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -410,22 +409,22 @@ func (s *Sesion) cerrar() {
 	s.mu.Unlock()
 }
 
-// Activas devuelve cuántas sesiones de reproducción hay abiertas.
+// Activas returns how many playback sessions are open.
 func (g *Gestor) Activas() int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return len(g.sesiones)
 }
 
-// Resumen describe una sesión abierta para el panel de administración.
-// Vía es "remux", "audio" (hay audio transcodificado) o "version" (vídeo de la versión compatible).
+// Resumen describes an open session for the admin panel.
+// Via is "remux", "audio" (transcoded audio present) or "version" (video from the compatible version).
 type Resumen struct {
 	ID, Archivo, Via string
 	Desde            time.Time
 }
 
-// Resumenes lista las sesiones HLS abiertas, la más antigua primero. La reproducción directa
-// por Range (/file) no pasa por el gestor, así que no aparece aquí.
+// Resumenes lists the open HLS sessions, oldest first. Direct playback
+// by Range (/file) does not go through the gestor, so it does not appear here.
 func (g *Gestor) Resumenes() []Resumen {
 	g.mu.Lock()
 	defer g.mu.Unlock()

@@ -13,8 +13,8 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// aceptEntorno prepara un directorio de datos con configuración y base, y
-// devuelve la ruta de la configuración y la de la base.
+// aceptEntorno prepares a data directory with a configuration and a database, and
+// returns the configuration path and the database path.
 func aceptEntorno(t *testing.T) (cfgPath, dbPath string) {
 	t.Helper()
 	dir := t.TempDir()
@@ -26,7 +26,7 @@ func aceptEntorno(t *testing.T) (cfgPath, dbPath string) {
 	return cfgPath, filepath.Join(dir, "maku.db")
 }
 
-// aceptAbrir abre la base y la cierra al terminar el test.
+// aceptAbrir opens the database and closes it when the test ends.
 func aceptAbrir(t *testing.T, dbPath string) *store.Store {
 	t.Helper()
 	st, err := store.Abrir(dbPath)
@@ -37,7 +37,7 @@ func aceptAbrir(t *testing.T, dbPath string) *store.Store {
 	return st
 }
 
-// aceptSembrar crea una cuenta con la contraseña dada y devuelve su id.
+// aceptSembrar creates an account with the given password and returns its id and a session token.
 func aceptSembrar(t *testing.T, dbPath, usuario, pass string) (id int64, token string) {
 	t.Helper()
 	st, err := store.Abrir(dbPath)
@@ -60,116 +60,114 @@ func aceptSembrar(t *testing.T, dbPath, usuario, pass string) (id int64, token s
 	return id, token
 }
 
-// aceptEjecutar lanza «maku cuenta <args>» con la contraseña por stdin.
+// aceptEjecutar runs "maku cuenta <args>" with the password on stdin.
 func aceptEjecutar(args []string, pass string) (error, string) {
 	var stderr bytes.Buffer
 	err := cuenta(args, strings.NewReader(pass), &stderr)
 	return err, stderr.String()
 }
 
-// CA-1
-func TestAceptacionCuentaClave(t *testing.T) {
+func TestCuentaClaveCambiaContrasena(t *testing.T) {
 	cfg, db := aceptEntorno(t)
 	_, token := aceptSembrar(t, db, "u1", "claveantigua")
 
-	// Casos de error: no cambian contraseña ni sesiones.
+	// Error cases: they change neither the password nor the sessions.
 	errores := []struct {
 		nombre, usuario, pass string
 	}{
-		{"usuario inexistente", "noexiste", "nuevaclave1\n"},
-		{"7 caracteres", "u1", "corta12\n"},
-		{"vacía", "u1", "\n"},
+		{"nonexistent user", "noexiste", "nuevaclave1\n"},
+		{"7 characters", "u1", "corta12\n"},
+		{"empty", "u1", "\n"},
 	}
 	for _, c := range errores {
 		err, msg := aceptEjecutar([]string{"clave", c.usuario, "--stdin", "--config", cfg}, c.pass)
 		if err == nil {
-			t.Errorf("CA-1 %s: debía dar error", c.nombre)
+			t.Errorf("%s: expected an error", c.nombre)
 		}
 		if err != nil && strings.TrimSpace(err.Error()) == "" && strings.TrimSpace(msg) == "" {
-			t.Errorf("CA-1 %s: el error debe llevar mensaje", c.nombre)
+			t.Errorf("%s: the error must carry a message", c.nombre)
 		}
 	}
 	st := aceptAbrir(t, db)
 	a := auth.Nuevo("", st)
 	if _, ok := a.VerificarCuenta("u1", "claveantigua"); !ok {
-		t.Error("CA-1: tras los errores la contraseña anterior debía seguir valiendo")
+		t.Error("after the errors the old password should still work")
 	}
 	if !a.Valida(token) {
-		t.Error("CA-1: tras los errores la sesión debía seguir válida")
+		t.Error("after the errors the session should still be valid")
 	}
 	st.Cerrar()
 
-	// Caso feliz.
+	// Happy path.
 	if err, msg := aceptEjecutar([]string{"clave", "u1", "--stdin", "--config", cfg}, "nuevaclave1\n"); err != nil {
-		t.Fatalf("CA-1: error inesperado: %v (stderr: %s)", err, msg)
+		t.Fatalf("unexpected error: %v (stderr: %s)", err, msg)
 	}
 	st = aceptAbrir(t, db)
 	a = auth.Nuevo("", st)
 	if _, ok := a.VerificarCuenta("u1", "nuevaclave1"); !ok {
-		t.Error("CA-1: u1 debe entrar con la contraseña nueva")
+		t.Error("u1 must log in with the new password")
 	}
 	if _, ok := a.VerificarCuenta("u1", "claveantigua"); ok {
-		t.Error("CA-1: u1 no debe entrar con la contraseña anterior")
+		t.Error("u1 must not log in with the old password")
 	}
 	if a.Valida(token) {
-		t.Error("CA-1: la sesión abierta debe quedar cerrada")
+		t.Error("the open session must be closed")
 	}
 }
 
-// CA-2
-func TestAceptacionCuentaCrear(t *testing.T) {
+func TestCuentaCrearYErrores(t *testing.T) {
 	cfg, db := aceptEntorno(t)
 	args := func(extra ...string) []string {
 		return append(append([]string{"crear"}, extra...), "--stdin", "--config", cfg)
 	}
 
 	if err, msg := aceptEjecutar(args("usu2"), "clavebuena\n"); err != nil {
-		t.Fatalf("CA-2: crear u2: %v (stderr: %s)", err, msg)
+		t.Fatalf("create u2: %v (stderr: %s)", err, msg)
 	}
 	if err, msg := aceptEjecutar(args("usu3", "--admin"), "clavebuena\n"); err != nil {
-		t.Fatalf("CA-2: crear u3 --admin: %v (stderr: %s)", err, msg)
+		t.Fatalf("create u3 --admin: %v (stderr: %s)", err, msg)
 	}
 
 	st := aceptAbrir(t, db)
 	a := auth.Nuevo("", st)
 	u2, ok := a.VerificarCuenta("usu2", "clavebuena")
 	if !ok {
-		t.Fatal("CA-2: u2 debe poder iniciar sesión con clavebuena")
+		t.Fatal("u2 must be able to log in with clavebuena")
 	}
 	if u2.Rol == "admin" || u2.Administrar {
-		t.Errorf("CA-2: u2 no debe ser admin: %+v", u2)
+		t.Errorf("u2 must not be admin: %+v", u2)
 	}
 	u3, hay, err := st.CuentaPorUsuario("usu3")
 	if err != nil || !hay {
-		t.Fatalf("CA-2: u3 debe existir (hay=%v, err=%v)", hay, err)
+		t.Fatalf("u3 must exist (found=%v, err=%v)", hay, err)
 	}
 	if u3.Rol != "admin" || !u3.Administrar {
-		t.Errorf("CA-2: u3 debe ser admin: %+v", u3)
+		t.Errorf("u3 must be admin: %+v", u3)
 	}
 	antes, _ := st.ListarCuentas()
 	st.Cerrar()
 
-	// Casos de error: no crean ni modifican cuentas.
+	// Error cases: they neither create nor modify accounts.
 	errores := []struct {
 		nombre, usuario, pass string
 	}{
-		{"usuario repetido", "usu2", "otraclave99\n"},
-		{"7 caracteres", "usu4", "corta12\n"},
+		{"duplicate user", "usu2", "otraclave99\n"},
+		{"7 characters", "usu4", "corta12\n"},
 	}
 	for _, c := range errores {
 		if err, _ := aceptEjecutar(args(c.usuario), c.pass); err == nil {
-			t.Errorf("CA-2 %s: debía dar error", c.nombre)
+			t.Errorf("%s: expected an error", c.nombre)
 		}
 	}
 	st = aceptAbrir(t, db)
 	despues, _ := st.ListarCuentas()
 	if len(despues) != len(antes) {
-		t.Errorf("CA-2: las cuentas pasaron de %d a %d", len(antes), len(despues))
+		t.Errorf("accounts went from %d to %d", len(antes), len(despues))
 	}
 	if _, hay, _ := st.CuentaPorUsuario("usu4"); hay {
-		t.Error("CA-2: u4 no debe existir")
+		t.Error("u4 must not exist")
 	}
 	if _, ok := auth.Nuevo("", st).VerificarCuenta("usu2", "clavebuena"); !ok {
-		t.Error("CA-2: u2 debe conservar su contraseña")
+		t.Error("u2 must keep its password")
 	}
 }

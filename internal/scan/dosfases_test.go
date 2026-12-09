@@ -21,22 +21,22 @@ func TestDosFasesSubtitulosDespues(t *testing.T) {
 	dir := filepath.Join(testmedia.DirTemp(t), "subs")
 	ctx := context.Background()
 	if n, e, err := Preparar(ctx, st, ffprobe); err != nil || n != 1 || e != 0 {
-		t.Fatalf("fase rápida = %d, %d, %v", n, e, err)
+		t.Fatalf("fast phase = %d, %d, %v", n, e, err)
 	}
 	f, _, _ := st.FilePorPath(filepath.Join(raiz, "Peli (2020)", "Peli (2020).mkv"))
 	if ss, _ := st.StreamsDeFile(f.ID); len(ss) == 0 {
-		t.Fatal("sin streams tras la fase rápida")
+		t.Fatal("no streams after the fast phase")
 	}
 	if _, hay, _ := st.ObtenerKeyframes(f.ID); !hay {
-		t.Fatal("sin keyframes tras la fase rápida")
+		t.Fatal("no keyframes after the fast phase")
 	}
 	sub := filepath.Join(dir, strconv.FormatInt(f.ID, 10))
 	if _, err := os.Stat(sub); err == nil {
-		t.Fatal("el directorio de subtítulos no debía existir aún")
+		t.Fatal("the subtitles directory should not exist yet")
 	}
 	o := &OpcionesSubs{Ejecutor: ffrun.New(ffrun.DefaultConfig()), FFmpeg: ffmpeg, Dir: dir}
 	if e, err := extraerTodos(ctx, st, o, nil); err != nil || e != 0 {
-		t.Fatalf("fase lenta = %d, %v", e, err)
+		t.Fatalf("slow phase = %d, %v", e, err)
 	}
 	if _, err := os.Stat(filepath.Join(sub, "listo.json")); err != nil {
 		t.Fatal(err)
@@ -56,7 +56,7 @@ func TestPreparacionMasRecientesPrimero(t *testing.T) {
 		t.Fatalf("files = %v, %v", fs, err)
 	}
 	if fs[0].Path != nuevo || fs[len(fs)-1].Path == nuevo {
-		t.Fatalf("orden inesperado: %v", fs)
+		t.Fatalf("unexpected order: %v", fs)
 	}
 }
 
@@ -68,10 +68,10 @@ func TestServicioOrdenDeCallbacks(t *testing.T) {
 	metaIniciada := make(chan struct{})
 	s.escanear = func(context.Context) (Resumen, error) { return Resumen{}, nil }
 	s.preparar = func(context.Context) (int, error) {
-		select { // la preparación no acaba hasta que los metadatos han empezado
+		select { // preparation does not finish until the metadata work has started
 		case <-metaIniciada:
 		case <-time.After(5 * time.Second):
-			return 0, errors.New("TrasEscanear no corrió en paralelo")
+			return 0, errors.New("TrasEscanear did not run in parallel")
 		}
 		anotar("preparado")
 		return 0, nil
@@ -83,7 +83,7 @@ func TestServicioOrdenDeCallbacks(t *testing.T) {
 		t.Fatal(err)
 	}
 	if want := []string{"meta", "preparado", "trasPreparar", "subtitulos"}; !slices.Equal(orden, want) {
-		t.Fatalf("orden = %v, quería %v", orden, want)
+		t.Fatalf("order = %v, want %v", orden, want)
 	}
 }
 
@@ -91,7 +91,7 @@ func TestServicioEstado(t *testing.T) {
 	raiz := filepath.Join(string(filepath.Separator), "bib")
 	s := NuevoServicio(nil, []string{raiz}, "", logDescarte())
 	if e := s.Estado(); e.Fase != FaseInactivo {
-		t.Fatalf("fase inicial %q", e.Fase)
+		t.Fatalf("initial phase %q", e.Fase)
 	}
 	s.escanear = func(context.Context) (Resumen, error) { return Resumen{Nuevos: 3}, nil }
 	enMedio, sigue := make(chan Estado), make(chan struct{})
@@ -111,12 +111,12 @@ func TestServicioEstado(t *testing.T) {
 	e := <-enMedio
 	if e.Fase != FasePreparando || e.Total != 4 || e.Hechos != 1 || e.Errores != 1 || e.Resumen.Nuevos != 3 ||
 		e.ArchivoActual != filepath.Join("A", "a.mkv") || len(e.UltimosErrores) != 1 || e.UltimosErrores[0].Error != "roto" {
-		t.Fatalf("estado en curso: %+v", e)
+		t.Fatalf("running state: %+v", e)
 	}
 	close(sigue)
 	<-fin
 	s.rastro.finCiclo()
 	if e := s.Estado(); e.Fase != FaseInactivo || e.Fin.IsZero() || e.Inicio.IsZero() {
-		t.Fatalf("estado final: %+v", e)
+		t.Fatalf("final state: %+v", e)
 	}
 }

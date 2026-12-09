@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/PMolina00/maku/internal/web/assets"
 
-// Solicitar es la página /solicitar: buscador de TMDB y resultados con su situación.
+// SolicitarPagina is the /solicitar page: TMDB search and results with their situation.
 func SolicitarPagina(css string, v SolicitarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -54,7 +54,7 @@ func SolicitarPagina(css string, v SolicitarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div class=\"mk-resultados mk-buscar\"><h1 class=\"mk-solo-lectores\">Solicitar</h1><div class=\"mk-buscar-cab\"><form class=\"mk-busca grande\" method=\"get\" role=\"search\"><label class=\"dp-field\" for=\"q\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\"><div class=\"mk-resultados mk-buscar\"><h1 class=\"mk-solo-lectores\">Request</h1><div class=\"mk-buscar-cab\"><form class=\"mk-busca grande\" method=\"get\" role=\"search\"><label class=\"dp-field\" for=\"q\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -62,7 +62,7 @@ func SolicitarPagina(css string, v SolicitarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span class=\"mk-solo-lectores\">Buscar para solicitar</span> <input id=\"q\" type=\"search\" name=\"q\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span class=\"mk-solo-lectores\">Search to request</span> <input id=\"q\" type=\"search\" name=\"q\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -75,7 +75,7 @@ func SolicitarPagina(css string, v SolicitarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" placeholder=\"Buscar para solicitar\" maxlength=\"100\" autocomplete=\"off\" spellcheck=\"false\"></label> <button class=\"mk-solo-lectores\" type=\"submit\">Buscar</button></form></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" placeholder=\"Search to request\" maxlength=\"100\" autocomplete=\"off\" spellcheck=\"false\"></label> <button class=\"mk-solo-lectores\" type=\"submit\">Search</button></form></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -125,7 +125,7 @@ func SolicitarPagina(css string, v SolicitarVista) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Solicitar", css, "solicitar").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Request", css, "solicitar").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -133,7 +133,7 @@ func SolicitarPagina(css string, v SolicitarVista) templ.Component {
 	})
 }
 
-// SolicitarResultados es el contenido de #sol-resultados y el fragmento de parcial=1: tarjetas o "Sin resultados".
+// SolicitarResultados is the content of #sol-resultados and the parcial=1 fragment: cards or "No results".
 func SolicitarResultados(v SolicitarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -167,7 +167,7 @@ func SolicitarResultados(v SolicitarVista) templ.Component {
 					ctx = templ.InitializeContext(ctx)
 					return nil
 				})
-				templ_7745c5c3_Err = estadoVacio("Sin resultados", "No encontramos nada", "Probá con otro nombre.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = estadoVacio("No results", "Nothing found", "Try another name.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -223,7 +223,7 @@ func SolicitarResultados(v SolicitarVista) templ.Component {
 	})
 }
 
-// tarjetaSolicitar es un resultado: portada y título enlazan al detalle; debajo, año, sinopsis y situación.
+// tarjetaSolicitar is a result: cover and title link to the details; below, year, synopsis and situation.
 func tarjetaSolicitar(r ResultadoSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -350,7 +350,7 @@ func tarjetaSolicitar(r ResultadoSolicitar) templ.Component {
 	})
 }
 
-// situacionResultado pinta lo que corresponde a cada situación; solo las películas en Solicitar llevan botón.
+// situacionResultado renders each situation; only requestable movies get a button.
 func situacionResultado(r ResultadoSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -383,7 +383,7 @@ func situacionResultado(r ResultadoSolicitar) templ.Component {
 	})
 }
 
-// situacionSerie: marca y enlace al detalle, sin formulario.
+// situacionSerie renders a badge and a link to the details, without a form.
 func situacionSerie(r ResultadoSolicitar) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -403,7 +403,7 @@ func situacionSerie(r ResultadoSolicitar) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		switch r.Situacion {
 		case YaEsta:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<span class=\"dp-label mk-sol-situ\">Ya está</span> <a class=\"dp-btn ghost mk-sol-boton\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<span class=\"dp-label mk-sol-situ\">In library</span> <a class=\"dp-btn ghost mk-sol-boton\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -416,19 +416,19 @@ func situacionSerie(r ResultadoSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">Pedir más temporadas</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">Request more seasons</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		case YaSolicitada:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"dp-label mk-sol-situ\">Ya solicitada: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<span class=\"dp-label mk-sol-situ\">Already requested: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var20 string
-			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(r.Estado)
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(EtiquetaEstadoSolicitud(r.Estado))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar.templ`, Line: 96, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar.templ`, Line: 96, Col: 92}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 			if templ_7745c5c3_Err != nil {
@@ -447,12 +447,12 @@ func situacionSerie(r ResultadoSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\">Pedir más temporadas</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\">Request more seasons</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		case NoDisponible:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<span class=\"dp-label dp-muted mk-sol-situ\">No disponible: falta configurar Radarr/Sonarr</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<span class=\"dp-label dp-muted mk-sol-situ\">Not available: Radarr/Sonarr is not configured</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -470,7 +470,7 @@ func situacionSerie(r ResultadoSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\">Elegir temporadas</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 33, "\">Choose seasons</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -511,19 +511,19 @@ func situacionPelicula(r ResultadoSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\">Ya está</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "\">In library</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		case YaSolicitada:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<span class=\"dp-label mk-sol-situ\">Ya solicitada: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<span class=\"dp-label mk-sol-situ\">Already requested: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var25 string
-			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(r.Estado)
+			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(EtiquetaEstadoSolicitud(r.Estado))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar.templ`, Line: 110, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `solicitar.templ`, Line: 110, Col: 92}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
 			if templ_7745c5c3_Err != nil {
@@ -534,7 +534,7 @@ func situacionPelicula(r ResultadoSolicitar) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		case NoDisponible:
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<span class=\"dp-label dp-muted mk-sol-situ\">No disponible: falta configurar Radarr/Sonarr</span>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<span class=\"dp-label dp-muted mk-sol-situ\">Not available: Radarr/Sonarr is not configured</span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -565,7 +565,7 @@ func situacionPelicula(r ResultadoSolicitar) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\"> <button class=\"dp-btn primary mk-sol-boton\" type=\"submit\">Solicitar</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "\"> <button class=\"dp-btn primary mk-sol-boton\" type=\"submit\">Request</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

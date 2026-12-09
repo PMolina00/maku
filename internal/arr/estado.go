@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// Version devuelve la versión de la aplicación según GET /api/v3/system/status.
+// Version returns the application version according to GET /api/v3/system/status.
 func (c *Cliente) Version(ctx context.Context) (string, error) {
 	var estado struct {
 		Version string `json:"version"`
@@ -18,7 +18,7 @@ func (c *Cliente) Version(ctx context.Context) (string, error) {
 	return estado.Version, nil
 }
 
-// URLBase devuelve la base sin usuario, contraseña, consulta ni barra final; es apta para mostrar.
+// URLBase returns the base without user, password, query or trailing slash; it is safe to display.
 func (c *Cliente) URLBase() string {
 	u, err := url.Parse(c.Base)
 	if err != nil {

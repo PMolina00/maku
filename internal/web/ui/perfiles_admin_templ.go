@@ -11,8 +11,8 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
 
-// PerfilesAdmin lista los perfiles de la cuenta con un formulario de edición y otro de borrado por perfil,
-// y un formulario para agregar uno nuevo.
+// PerfilesAdmin lists the account profiles with an edit form and a delete form per profile,
+// plus a form to add a new one.
 func PerfilesAdmin(css string, v PerfilesAdminVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -42,7 +42,7 @@ func PerfilesAdmin(css string, v PerfilesAdminVista) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Administrar perfiles</h1></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Manage profiles</h1></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -95,7 +95,7 @@ func PerfilesAdmin(css string, v PerfilesAdminVista) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\"><label><span class=\"dp-label dp-dim\">Nombre</span> <span class=\"dp-field\"><input type=\"text\" name=\"nombre\" value=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\"><label><span class=\"dp-label dp-dim\">Name</span> <span class=\"dp-field\"><input type=\"text\" name=\"nombre\" value=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -121,7 +121,7 @@ func PerfilesAdmin(css string, v PerfilesAdminVista) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\"></span></label> <button class=\"dp-btn primary\" type=\"submit\">Guardar</button></form><form class=\"mk-form\" method=\"post\" action=\"")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\"></span></label> <button class=\"dp-btn primary\" type=\"submit\">Save</button></form><form class=\"mk-form\" method=\"post\" action=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -134,18 +134,18 @@ func PerfilesAdmin(css string, v PerfilesAdminVista) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"><button class=\"dp-btn\" type=\"submit\">Borrar</button></form></li>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\"><button class=\"dp-btn\" type=\"submit\">Delete</button></form></li>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul><form class=\"mk-form\" method=\"post\" action=\"/perfiles/crear\"><label><span class=\"dp-label dp-dim\">Nombre</span> <span class=\"dp-field\"><input type=\"text\" name=\"nombre\" required></span></label> <label><span class=\"dp-label dp-dim\">Color</span> <span class=\"dp-field\"><input type=\"color\" name=\"color\" value=\"#888888\"></span></label> <button class=\"dp-btn primary\" type=\"submit\">Agregar perfil</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</ul><form class=\"mk-form\" method=\"post\" action=\"/perfiles/crear\"><label><span class=\"dp-label dp-dim\">Name</span> <span class=\"dp-field\"><input type=\"text\" name=\"nombre\" required></span></label> <label><span class=\"dp-label dp-dim\">Color</span> <span class=\"dp-field\"><input type=\"color\" name=\"color\" value=\"#888888\"></span></label> <button class=\"dp-btn primary\" type=\"submit\">Add profile</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = marco("p-perfiles", "Tus perfiles").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = marco("p-perfiles", "Your profiles").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -155,7 +155,7 @@ func PerfilesAdmin(css string, v PerfilesAdminVista) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Administrar perfiles", css, "perfiles").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Manage profiles", css, "perfiles").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -11,10 +11,10 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/PMolina00/maku/internal/web/assets"
 
-// artesLogin son las carátulas generativas del mosaico de la pantalla de entrada.
+// artesLogin are the generative covers of the sign-in screen mosaic.
 var artesLogin = []string{"a2", "a4", "a7", "a3", "a8", "a9", "a10", "a1", "a5", "a6", "a2", "a4", "a7", "a3", "a8", "a9", "a10", "a1"}
 
-// LayoutNuevo es la estructura de las páginas con el diseño nuevo: el contenido ocupa todo el ancho.
+// LayoutNuevo is the page layout: the content takes the full width.
 func LayoutNuevo(titulo, css string, sesion bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -59,7 +59,7 @@ func LayoutNuevo(titulo, css string, sesion bool) templ.Component {
 	})
 }
 
-// LayoutNuevoEn es LayoutNuevo con la pestaña de navegación activa ("inicio", "buscar" o "admin").
+// LayoutNuevoEn is LayoutNuevo with an active navigation tab ("inicio", "buscar" or "admin").
 func LayoutNuevoEn(titulo, css, activa string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -104,8 +104,8 @@ func LayoutNuevoEn(titulo, css, activa string) templ.Component {
 	})
 }
 
-// pagina es la envoltura común: barra superior, contenido, pie y barra inferior de pestañas en móvil.
-// Sin sesión no hay navegación.
+// pagina is the common wrapper: top bar, content, footer and the bottom tab bar on mobile.
+// Without a session there is no navigation.
 func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -124,7 +124,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 		ctx = templ.InitializeContext(ctx)
 		templ_7745c5c3_Var5 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"es\" data-theme=\"sec9\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"color-scheme\" content=\"dark light\"><title>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<!doctype html><html lang=\"en\" data-theme=\"sec9\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"color-scheme\" content=\"dark light\"><title>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -226,7 +226,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 			}
 			templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "><a class=\"mk-saltar\" href=\"#contenido\">Saltar al contenido</a><header class=\"dp-bar\"><a class=\"dp-brand\" href=\"/\" aria-label=\"maku, inicio\"><svg class=\"dp-logo\" viewBox=\"0 0 190 40\" height=\"28\" style=\"display:block;flex:none\" role=\"img\" aria-label=\"MAKU\"><path d=\"M6 0H40V34L34 40H0V6Z\" style=\"fill:var(--signal)\"></path><path transform=\"translate(11.6 8) scale(.6)\" d=\"M0 40V0H8L14 12L20 0H28V40H21V16L14 28L7 16V40Z\" style=\"fill:var(--on-signal)\"></path><path transform=\"translate(54 0)\" fill-rule=\"evenodd\" d=\"M0 40V0H8L14 12L20 0H28V40H21V16L14 28L7 16V40Z\" style=\"fill:var(--ink)\"></path><path transform=\"translate(90 0)\" fill-rule=\"evenodd\" d=\"M0 40L10 0H18L28 40H21L19.5 32H8.5L7 40Z M10.5 26H17.5L14 10Z\" style=\"fill:var(--ink)\"></path><path transform=\"translate(126 0)\" fill-rule=\"evenodd\" d=\"M0 0H7V16L19 0H28L14 19L28 40H20L7 24V40H0Z\" style=\"fill:var(--ink)\"></path><path transform=\"translate(162 0)\" fill-rule=\"evenodd\" d=\"M0 0H7V30L10 33H18L21 30V0H28V34L22 40H6L0 34Z\" style=\"fill:var(--ink)\"></path></svg></a><div class=\"mk-espacio\"></div>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "><a class=\"mk-saltar\" href=\"#contenido\">Skip to content</a><header class=\"dp-bar\"><a class=\"dp-brand\" href=\"/\" aria-label=\"maku, home\"><svg class=\"dp-logo\" viewBox=\"0 0 190 40\" height=\"28\" style=\"display:block;flex:none\" role=\"img\" aria-label=\"MAKU\"><path d=\"M6 0H40V34L34 40H0V6Z\" style=\"fill:var(--signal)\"></path><path transform=\"translate(11.6 8) scale(.6)\" d=\"M0 40V0H8L14 12L20 0H28V40H21V16L14 28L7 16V40Z\" style=\"fill:var(--on-signal)\"></path><path transform=\"translate(54 0)\" fill-rule=\"evenodd\" d=\"M0 40V0H8L14 12L20 0H28V40H21V16L14 28L7 16V40Z\" style=\"fill:var(--ink)\"></path><path transform=\"translate(90 0)\" fill-rule=\"evenodd\" d=\"M0 40L10 0H18L28 40H21L19.5 32H8.5L7 40Z M10.5 26H17.5L14 10Z\" style=\"fill:var(--ink)\"></path><path transform=\"translate(126 0)\" fill-rule=\"evenodd\" d=\"M0 0H7V16L19 0H28L14 19L28 40H20L7 24V40H0Z\" style=\"fill:var(--ink)\"></path><path transform=\"translate(162 0)\" fill-rule=\"evenodd\" d=\"M0 0H7V30L10 33H18L21 30V0H28V34L22 40H6L0 34Z\" style=\"fill:var(--ink)\"></path></svg></a><div class=\"mk-espacio\"></div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -237,7 +237,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 			}
 		}
 		if sesion {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<nav class=\"dp-nav\" aria-label=\"Principal\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<nav class=\"dp-nav\" aria-label=\"Main\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -277,12 +277,12 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, ">Inicio</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, ">Home</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			if activa == "buscar" {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<a href=\"/buscar\" class=\"on\">Buscar</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<a href=\"/buscar\" class=\"on\">Search</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -324,7 +324,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, ">Administración</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, ">Admin</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -366,7 +366,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, ">Solicitar</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, ">Request</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -406,7 +406,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, ">Mis solicitudes</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, ">My requests</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -468,7 +468,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</main><footer class=\"dp-status mk-pie\"><span class=\"dp-lamp\">En línea</span> <span class=\"dp-label dp-dim\">maku</span>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "</main><footer class=\"dp-status mk-pie\"><span class=\"dp-lamp\">Online</span> <span class=\"dp-label dp-dim\">maku</span>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -481,7 +481,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 			return templ_7745c5c3_Err
 		}
 		if sesion {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<nav class=\"dp-tabbar\" aria-label=\"Principal (móvil)\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 32, "<nav class=\"dp-tabbar\" aria-label=\"Main (mobile)\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -521,7 +521,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 11l8-7 8 7v9H4z\"></path></svg> Inicio</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 35, "><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 11l8-7 8 7v9H4z\"></path></svg> Home</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -561,7 +561,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 				}
 				templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6\"></circle><path d=\"M16 16l4 4\"></path></svg> Buscar</a> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"6\"></circle><path d=\"M16 16l4 4\"></path></svg> Search</a> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -602,7 +602,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 7h16M4 17h16M9 4v6M15 14v6\"></path></svg> Administración</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 41, "><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linejoin=\"miter\" aria-hidden=\"true\"><path d=\"M4 7h16M4 17h16M9 4v6M15 14v6\"></path></svg> Admin</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -644,7 +644,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 					}
 					templ.ReleaseBuffer(templ_7745c5c3_Buffer)
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, ">Solicitar</a>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, ">Request</a>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -666,7 +666,7 @@ func pagina(titulo, css string, sesion bool, claseMain, activa string) templ.Com
 	})
 }
 
-// atribucionTMDB es el aviso que exigen los términos de la API de TMDB (metadatos, pósters y búsqueda).
+// atribucionTMDB is the notice required by the TMDB API terms (metadata, posters and search).
 func atribucionTMDB() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -692,7 +692,7 @@ func atribucionTMDB() templ.Component {
 	})
 }
 
-// nombreMenu es el nombre del perfil activo o, si no hay, el del usuario.
+// nombreMenu is the active profile name or, if none, the username.
 func nombreMenu(v Visitante) string {
 	if v.Perfil != "" {
 		return v.Perfil
@@ -700,7 +700,7 @@ func nombreMenu(v Visitante) string {
 	return v.Usuario
 }
 
-// menuUsuario agrupa Cambiar perfil, Mi cuenta y Salir; abajo lo abre hacia arriba (barra inferior).
+// menuUsuario groups Switch profile, My account and Sign out; abajo opens it upwards (bottom bar).
 func menuUsuario(abajo bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -782,9 +782,9 @@ func menuUsuario(abajo bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var35 string
-		templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Menú de usuario: " + nombreMenu(VisitanteDe(ctx))).Resolve(ctx)
+		templ_7745c5c3_Var35, templ_7745c5c3_Err = templruntime.NewAttributeExpression("User menu: " + nombreMenu(VisitanteDe(ctx))).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `plantillas.templ`, Line: 118, Col: 186}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `plantillas.templ`, Line: 118, Col: 179}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var35)
 		if templ_7745c5c3_Err != nil {
@@ -797,13 +797,13 @@ func menuUsuario(abajo bool) templ.Component {
 		var templ_7745c5c3_Var36 string
 		templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(nombreMenu(VisitanteDe(ctx)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `plantillas.templ`, Line: 118, Col: 219}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `plantillas.templ`, Line: 118, Col: 212}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</summary><div class=\"mk-menu-usuario-panel\"><a href=\"/perfiles\">Cambiar perfil</a> <a href=\"/cuenta\">Mi cuenta</a><form method=\"post\" action=\"/logout\"><button type=\"submit\">Salir</button></form></div></details>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "</summary><div class=\"mk-menu-usuario-panel\"><a href=\"/perfiles\">Switch profile</a> <a href=\"/cuenta\">My account</a><form method=\"post\" action=\"/logout\"><button type=\"submit\">Sign out</button></form></div></details>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -886,7 +886,7 @@ func Login(css, mensaje string) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "</div><div class=\"mk-login-velo\"></div><div class=\"mk-login-texto\"><div class=\"dp-label dp-dim\">Tu servidor // Tu catálogo</div><h2 class=\"dp-title dp-glow\">Se abre<br>el telón</h2></div></div><div class=\"mk-login-panel\"><div><div class=\"dp-label dp-signal\">Iniciar sesión</div><h1 class=\"dp-display\">Entrá a MAKU</h1></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "</div><div class=\"mk-login-velo\"></div><div class=\"mk-login-texto\"><div class=\"dp-label dp-dim\">Your server // Your catalog</div><h2 class=\"dp-title dp-glow\">The curtain<br>rises</h2></div></div><div class=\"mk-login-panel\"><div><div class=\"dp-label dp-signal\">Sign in</div><h1 class=\"dp-display\">Sign in to MAKU</h1></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -909,13 +909,13 @@ func Login(css, mensaje string) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<form method=\"post\" action=\"/login\"><label for=\"usuario\"><span class=\"dp-label dp-dim\">Usuario</span> <span class=\"dp-field\"><input id=\"usuario\" type=\"text\" name=\"usuario\" placeholder=\"Tu usuario\" autocomplete=\"username\" autofocus required></span></label> <label for=\"clave\"><span class=\"dp-label dp-dim\">Contraseña</span> <span class=\"dp-field\"><input id=\"clave\" type=\"password\" name=\"clave\" placeholder=\"Ingresá tu contraseña\" autocomplete=\"current-password\" required></span></label> <button class=\"dp-btn primary lg\" type=\"submit\">Entrar</button></form></div></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<form method=\"post\" action=\"/login\"><label for=\"usuario\"><span class=\"dp-label dp-dim\">Username</span> <span class=\"dp-field\"><input id=\"usuario\" type=\"text\" name=\"usuario\" placeholder=\"Your username\" autocomplete=\"username\" autofocus required></span></label> <label for=\"clave\"><span class=\"dp-label dp-dim\">Password</span> <span class=\"dp-field\"><input id=\"clave\" type=\"password\" name=\"clave\" placeholder=\"Enter your password\" autocomplete=\"current-password\" required></span></label> <button class=\"dp-btn primary lg\" type=\"submit\">Sign in</button></form></div></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevo("Entrar", css, false).Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevo("Sign in", css, false).Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -923,7 +923,7 @@ func Login(css, mensaje string) templ.Component {
 	})
 }
 
-// Error es la página de error con el código HTTP real; el 404 lleva su propio título.
+// Error is the error page with the real HTTP status code; 404 has its own title.
 func Error(css string, codigo int, mensaje string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -992,7 +992,7 @@ func Error(css string, codigo int, mensaje string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "</p><a class=\"dp-btn primary\" href=\"/\">Volver al inicio</a></div></section></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "</p><a class=\"dp-btn primary\" href=\"/\">Back to home</a></div></section></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1006,8 +1006,8 @@ func Error(css string, codigo int, mensaje string) templ.Component {
 	})
 }
 
-// LayoutReproductor es la página del reproductor: sin barra superior, pie ni pestañas; el vídeo ocupa la ventana.
-// No lleva la capa CRT: sobre el vídeo no hay efectos continuos.
+// LayoutReproductor is the player page: no top bar, footer or tabs; the video fills the window.
+// No CRT layer: no continuous effects over the video.
 func LayoutReproductor(titulo, css string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1026,7 +1026,7 @@ func LayoutReproductor(titulo, css string) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		templ_7745c5c3_Var47 := templ.GetChildren(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "<!doctype html><html lang=\"es\" data-theme=\"sec9\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><meta name=\"color-scheme\" content=\"dark light\"><title>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "<!doctype html><html lang=\"en\" data-theme=\"sec9\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\"><meta name=\"color-scheme\" content=\"dark light\"><title>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1081,7 +1081,7 @@ func LayoutReproductor(titulo, css string) templ.Component {
 	})
 }
 
-// Reproductor es la página /play/{id}: player.js pide el plan y carga el vídeo; controles.js maneja los controles propios.
+// Reproductor is the /play/{id} page: player.js fetches the plan and loads the video; controles.js drives the custom controls.
 func Reproductor(css, hls, player, controles, subs string, v ReproVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1163,7 +1163,7 @@ func Reproductor(css, hls, player, controles, subs string, v ReproVista) templ.C
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 77, "\"></video><div id=\"optim-caja\" class=\"dp-frame mk-rp-optim\" hidden><div class=\"mk-rp-optim-cuerpo\"><p id=\"optim-texto\">Este vídeo no se puede reproducir en el navegador tal cual. maku puede preparar una versión compatible en segundo plano; puede tardar bastante.</p><button id=\"optim-btn\" type=\"button\" class=\"dp-btn primary\">Preparar versión compatible</button><p id=\"optim-prog\" hidden><progress id=\"optim-barra\" class=\"mk-progreso\" max=\"100\" value=\"0\" aria-labelledby=\"optim-fase\"></progress> <span id=\"optim-fase\" class=\"dp-sm\" role=\"status\" aria-live=\"polite\"></span></p></div></div><div class=\"mk-rp-top\"><a class=\"mk-rp-b\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 77, "\"></video><div id=\"optim-caja\" class=\"dp-frame mk-rp-optim\" hidden><div class=\"mk-rp-optim-cuerpo\"><p id=\"optim-texto\">This video cannot be played in the browser as is. maku can prepare a compatible version in the background; it may take a while.</p><button id=\"optim-btn\" type=\"button\" class=\"dp-btn primary\">Prepare compatible version</button><p id=\"optim-prog\" hidden><progress id=\"optim-barra\" class=\"mk-progreso\" max=\"100\" value=\"0\" aria-labelledby=\"optim-fase\"></progress> <span id=\"optim-fase\" class=\"dp-sm\" role=\"status\" aria-live=\"polite\"></span></p></div></div><div class=\"mk-rp-top\"><a class=\"mk-rp-b\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1176,7 +1176,7 @@ func Reproductor(css, hls, player, controles, subs string, v ReproVista) templ.C
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "\" aria-label=\"Volver a la ficha\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"></path></svg></a><div class=\"mk-rp-tit\"><h1 class=\"dp-display\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "\" aria-label=\"Back to details\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"></path></svg></a><div class=\"mk-rp-tit\"><h1 class=\"dp-display\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1212,7 +1212,7 @@ func Reproductor(css, hls, player, controles, subs string, v ReproVista) templ.C
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "</div><span id=\"lampara\" class=\"dp-lamp idle\">En pausa</span></div><div class=\"mk-rp-bot\"><div id=\"panel\" class=\"dp-frame mk-rp-panel\" role=\"group\" aria-label=\"Audio y subtítulos\" tabindex=\"-1\" hidden><section id=\"audio-ctl\" hidden><h2 class=\"dp-label dp-dim\">Audio</h2><div id=\"audio-lista\" class=\"mk-rp-lista\"></div></section><section id=\"subs-ctl\" hidden><h2 class=\"dp-label dp-dim\">Subtítulos</h2><div id=\"subs-lista\" class=\"mk-rp-lista\"></div></section><section><h2 class=\"dp-label dp-dim\">Velocidad</h2><div id=\"vel-lista\" class=\"mk-rp-lista fila\"><button type=\"button\" class=\"mk-rp-op\" data-vel=\"0.75\" aria-pressed=\"false\">0,75×</button> <button type=\"button\" class=\"mk-rp-op\" data-vel=\"1\" aria-pressed=\"true\">1×</button> <button type=\"button\" class=\"mk-rp-op\" data-vel=\"1.25\" aria-pressed=\"false\">1,25×</button> <button type=\"button\" class=\"mk-rp-op\" data-vel=\"1.5\" aria-pressed=\"false\">1,5×</button></div></section><section id=\"externo-caja\" hidden><h2 class=\"dp-label dp-dim\">Reproductor externo</h2><div class=\"mk-rp-lista fila\"><a id=\"externo\" class=\"mk-rp-op\" href=\"#\" hidden>Abrir en reproductor externo</a> <button id=\"copiar\" type=\"button\" class=\"mk-rp-op\">Copiar enlace</button></div><input id=\"enlace-ext\" class=\"enlace-ext\" type=\"text\" readonly hidden aria-label=\"Enlace para el reproductor externo\"><p class=\"dp-sm dp-dim\">Para mpv o VLC. El enlace caduca en <span id=\"caduca-h\">12</span> horas.</p></section></div><p id=\"estado\" class=\"mk-rp-estado dp-sm\" role=\"status\" aria-live=\"polite\">Preparando la reproducción…</p><div id=\"carga\" class=\"mk-skel mk-rp-carga\" hidden></div><div class=\"mk-rp-tiempo\"><span id=\"t-act\" class=\"dp-readout\">0:00</span><div id=\"barra\" class=\"mk-rp-barra\" role=\"slider\" tabindex=\"0\" aria-label=\"Posición\" aria-valuemin=\"0\" aria-valuemax=\"0\" aria-valuenow=\"0\" aria-valuetext=\"0:00\"><i id=\"barra-buf\"></i> <i id=\"barra-pos\"></i> <b id=\"barra-tirador\"></b></div><span id=\"t-rest\" class=\"dp-readout\">-0:00</span></div><div class=\"mk-rp-fila\"><button id=\"btn-play\" type=\"button\" class=\"mk-rp-b primario\" aria-label=\"Reproducir\"><svg class=\"i-play\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"></path></svg> <svg class=\"i-pausa\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 4h4v16H6zM14 4h4v16h-4z\"></path></svg></button> <button id=\"btn-atras\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Retroceder 10 segundos\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 12a8 8 0 1 0 3-6.2M4 4v5h5\"></path></svg> <span class=\"mk-rp-n\">10</span></button> <button id=\"btn-adelante\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Adelantar 10 segundos\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-3-6.2M20 4v5h-5\"></path></svg> <span class=\"mk-rp-n\">10</span></button> <button id=\"btn-mudo\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Silenciar\" aria-pressed=\"false\"><svg class=\"i-vol\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11\"></path></svg> <svg class=\"i-mudo\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6\"></path></svg></button> <input id=\"vol\" class=\"mk-rp-vol\" type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" value=\"1\" aria-label=\"Volumen\"> <span id=\"lect\" class=\"mk-rp-lect dp-label dp-dim\" aria-hidden=\"true\"></span> <span class=\"mk-espacio\"></span> <button id=\"btn-panel\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Audio y subtítulos\" aria-expanded=\"false\" aria-controls=\"panel\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M3 5h18v12H9l-4 3v-3H3zM7 10h4M13 10h4M7 13h6\"></path></svg> <span class=\"mk-rp-txt\">Audio y subs</span></button> ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 82, "</div><span id=\"lampara\" class=\"dp-lamp idle\">Paused</span></div><div class=\"mk-rp-bot\"><div id=\"panel\" class=\"dp-frame mk-rp-panel\" role=\"group\" aria-label=\"Audio and subtitles\" tabindex=\"-1\" hidden><section id=\"audio-ctl\" hidden><h2 class=\"dp-label dp-dim\">Audio</h2><div id=\"audio-lista\" class=\"mk-rp-lista\"></div></section><section id=\"subs-ctl\" hidden><h2 class=\"dp-label dp-dim\">Subtitles</h2><div id=\"subs-lista\" class=\"mk-rp-lista\"></div></section><section><h2 class=\"dp-label dp-dim\">Speed</h2><div id=\"vel-lista\" class=\"mk-rp-lista fila\"><button type=\"button\" class=\"mk-rp-op\" data-vel=\"0.75\" aria-pressed=\"false\">0.75×</button> <button type=\"button\" class=\"mk-rp-op\" data-vel=\"1\" aria-pressed=\"true\">1×</button> <button type=\"button\" class=\"mk-rp-op\" data-vel=\"1.25\" aria-pressed=\"false\">1.25×</button> <button type=\"button\" class=\"mk-rp-op\" data-vel=\"1.5\" aria-pressed=\"false\">1.5×</button></div></section><section id=\"externo-caja\" hidden><h2 class=\"dp-label dp-dim\">External player</h2><div class=\"mk-rp-lista fila\"><a id=\"externo\" class=\"mk-rp-op\" href=\"#\" hidden>Open in external player</a> <button id=\"copiar\" type=\"button\" class=\"mk-rp-op\">Copy link</button></div><input id=\"enlace-ext\" class=\"enlace-ext\" type=\"text\" readonly hidden aria-label=\"Link for the external player\"><p class=\"dp-sm dp-dim\">For mpv or VLC. The link expires in <span id=\"caduca-h\">12</span> hours.</p></section></div><p id=\"estado\" class=\"mk-rp-estado dp-sm\" role=\"status\" aria-live=\"polite\">Preparing playback…</p><div id=\"carga\" class=\"mk-skel mk-rp-carga\" hidden></div><div class=\"mk-rp-tiempo\"><span id=\"t-act\" class=\"dp-readout\">0:00</span><div id=\"barra\" class=\"mk-rp-barra\" role=\"slider\" tabindex=\"0\" aria-label=\"Position\" aria-valuemin=\"0\" aria-valuemax=\"0\" aria-valuenow=\"0\" aria-valuetext=\"0:00\"><i id=\"barra-buf\"></i> <i id=\"barra-pos\"></i> <b id=\"barra-tirador\"></b></div><span id=\"t-rest\" class=\"dp-readout\">-0:00</span></div><div class=\"mk-rp-fila\"><button id=\"btn-play\" type=\"button\" class=\"mk-rp-b primario\" aria-label=\"Play\"><svg class=\"i-play\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7 4l13 8-13 8z\"></path></svg> <svg class=\"i-pausa\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M6 4h4v16H6zM14 4h4v16h-4z\"></path></svg></button> <button id=\"btn-atras\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Back 10 seconds\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 12a8 8 0 1 0 3-6.2M4 4v5h5\"></path></svg> <span class=\"mk-rp-n\">10</span></button> <button id=\"btn-adelante\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Forward 10 seconds\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-3-6.2M20 4v5h-5\"></path></svg> <span class=\"mk-rp-n\">10</span></button> <button id=\"btn-mudo\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Mute\" aria-pressed=\"false\"><svg class=\"i-vol\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11\"></path></svg> <svg class=\"i-mudo\" width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6\"></path></svg></button> <input id=\"vol\" class=\"mk-rp-vol\" type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" value=\"1\" aria-label=\"Volume\"> <span id=\"lect\" class=\"mk-rp-lect dp-label dp-dim\" aria-hidden=\"true\"></span> <span class=\"mk-espacio\"></span> <button id=\"btn-panel\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Audio and subtitles\" aria-expanded=\"false\" aria-controls=\"panel\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M3 5h18v12H9l-4 3v-3H3zM7 10h4M13 10h4M7 13h6\"></path></svg> <span class=\"mk-rp-txt\">Audio and subs</span></button> ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1230,12 +1230,12 @@ func Reproductor(css, hls, player, controles, subs string, v ReproVista) templ.C
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 84, "\" aria-label=\"Siguiente episodio\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5 5l10 7-10 7zM17 5h2v14h-2z\"></path></svg> <span class=\"mk-rp-txt\">Siguiente</span></a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 84, "\" aria-label=\"Next episode\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M5 5l10 7-10 7zM17 5h2v14h-2z\"></path></svg> <span class=\"mk-rp-txt\">Next</span></a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<button id=\"pantalla\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Pantalla completa\" aria-pressed=\"false\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"></path></svg></button></div></div></main><script defer src=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 85, "<button id=\"pantalla\" type=\"button\" class=\"mk-rp-b\" aria-label=\"Fullscreen\" aria-pressed=\"false\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"></path></svg></button></div></div></main><script defer src=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

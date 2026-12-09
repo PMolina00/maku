@@ -24,7 +24,7 @@ type entornoPerfiles struct {
 	fileID, title int64
 }
 
-// entornoDosPerfiles prepara admin (perfil A), un segundo perfil B de la misma cuenta y otra cuenta.
+// entornoDosPerfiles prepares admin (profile A), a second profile B of the same account and another account.
 func entornoDosPerfiles(t *testing.T) entornoPerfiles {
 	t.Helper()
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "t.db"))
@@ -59,7 +59,7 @@ func entornoDosPerfiles(t *testing.T) entornoPerfiles {
 	}
 	ps, err := st.PerfilesDe(otra)
 	if err != nil || len(ps) == 0 {
-		t.Fatalf("perfiles de otra: %v %v", ps, err)
+		t.Fatalf("profiles of the other account: %v %v", ps, err)
 	}
 	tokO, err := a.NuevaSesionDe(otra)
 	if err != nil {
@@ -98,11 +98,11 @@ func guardarPosicion(t *testing.T, e entornoPerfiles, ck *http.Cookie, pos int) 
 	}
 	r.Body.Close()
 	if r.StatusCode < 200 || r.StatusCode > 299 {
-		t.Fatalf("POST progreso: %d", r.StatusCode)
+		t.Fatalf("POST progress: %d", r.StatusCode)
 	}
 }
 
-// CA-2: inicio y ficha muestran el progreso solo del perfil activo que lo guardó.
+// Home and title page show progress only for the active profile that saved it.
 func TestAceptacionProgresoPorPerfilEnInicioYFicha(t *testing.T) {
 	e := entornoDosPerfiles(t)
 	guardarPosicion(t, e, e.ckA, 120)
@@ -114,19 +114,19 @@ func TestAceptacionProgresoPorPerfilEnInicioYFicha(t *testing.T) {
 	}{{"A", e.ckA, true}, {"B", e.ckB, false}, {"otra cuenta", e.ckO, false}}
 	for _, c := range casos {
 		_, inicio := pedir(t, e.srv.URL+"/", c.ck, "")
-		if got := strings.Contains(inicio, "Continuar viendo") && strings.Contains(inicio, fmt.Sprintf("/play/%d", e.fileID)); got != c.ve {
-			t.Errorf("%s: inicio con Continuar viendo = %v, quería %v", c.nombre, got, c.ve)
+		if got := strings.Contains(inicio, "Continue watching") && strings.Contains(inicio, fmt.Sprintf("/play/%d", e.fileID)); got != c.ve {
+			t.Errorf("%s: home with Continue watching = %v, want %v", c.nombre, got, c.ve)
 		}
 		_, cuerpo := pedir(t, ficha, c.ck, "")
-		if got := strings.Contains(cuerpo, "Continuar ("); got != c.ve {
-			t.Errorf("%s: ficha con progreso = %v, quería %v", c.nombre, got, c.ve)
+		if got := strings.Contains(cuerpo, "Resume ("); got != c.ve {
+			t.Errorf("%s: title page with progress = %v, want %v", c.nombre, got, c.ve)
 		}
 	}
 }
 
 var reDataPos = regexp.MustCompile(`data-pos="([^"]*)"`)
 
-// CA-3: el reproductor retoma los 120 s con A y empieza desde 0 con B.
+// The player resumes at 120 s with A and starts from 0 with B.
 func TestAceptacionReproductorRetomaPorPerfil(t *testing.T) {
 	e := entornoDosPerfiles(t)
 	guardarPosicion(t, e, e.ckA, 120)
@@ -134,7 +134,7 @@ func TestAceptacionReproductorRetomaPorPerfil(t *testing.T) {
 		_, cuerpo := pedir(t, fmt.Sprintf("%s/play/%d", e.srv.URL, e.fileID), ck, "")
 		m := reDataPos.FindStringSubmatch(cuerpo)
 		if m == nil {
-			t.Fatalf("el reproductor no trae data-pos")
+			t.Fatalf("the player has no data-pos")
 		}
 		if m[1] == "" {
 			return 0
@@ -146,9 +146,9 @@ func TestAceptacionReproductorRetomaPorPerfil(t *testing.T) {
 		return v
 	}
 	if p := posDe(e.ckA); p != 120 {
-		t.Errorf("A: data-pos = %v, quería 120", p)
+		t.Errorf("A: data-pos = %v, want 120", p)
 	}
 	if p := posDe(e.ckB); p != 0 {
-		t.Errorf("B: data-pos = %v, quería 0", p)
+		t.Errorf("B: data-pos = %v, want 0", p)
 	}
 }

@@ -2,8 +2,6 @@
 
 **A self-hosted web media player for your home library, built for low-resource servers.**
 
-[Leer en español](README.es.md)
-
 maku turns a folder of movies and series into a private "Netflix" for your household. It is a single Go binary with a server-rendered web UI, SQLite, and ffmpeg/ffprobe as external tools. It was designed for a modest Linux box (2 cores, ~3 GB of RAM shared with other services), so its core rule is: **the server never decodes video live.**
 
 - **Playback without live video transcoding:** direct byte-range streaming when the browser supports the file, HLS (fMP4) remux with `-c:v copy` otherwise, audio-only transcoding (to FLAC/AAC) when needed, and an H.264 version prepared in the background for video the browser cannot decode. A signed link lets you open any file in mpv or VLC.
@@ -11,68 +9,96 @@ maku turns a folder of movies and series into a private "Netflix" for your house
 - **Library:** incremental scanner (ffprobe), filename parser for movies, series and anime, metadata and posters from TMDB, manual identification.
 - **Accounts and profiles:** user/password accounts, several profiles per account, progress and "My list" per profile, per-account permissions (`administrar`, `solicitar`, `auto_aprobar`).
 - **Requests:** search TMDB and request movies (Radarr) or series by season (Sonarr), with an approval queue.
-- **Admin panel:** scan, requests, users, connection status. Five UI themes. The UI is in Spanish.
+- **Admin panel:** scan, requests, users, connection status. Five UI themes.
 
-> Screenshots: *pending.*
+## Screenshots
+
+| Home | Title page |
+|---|---|
+| ![Home page with a demo library](docs/screenshots/home.png) | ![Title page](docs/screenshots/title.png) |
+| **Admin panel** | **Sign-in** |
+| ![Admin panel](docs/screenshots/admin.png) | ![Sign-in page](docs/screenshots/login.png) |
+
+The screenshots show a demo library of dummy files named after Blender Foundation open movies, without TMDB (the covers are maku's own placeholders). They are regenerated with [`scripts/screenshots/capture.sh`](scripts/screenshots/capture.sh).
 
 ## Requirements
 
-- **Server:** Linux with systemd (tested on Debian; arm64 and amd64 build). maku also compiles on other systems, but only Linux is supported and tested.
+- **Server:** Linux with systemd (tested on Debian and Ubuntu; arm64 and amd64 build). maku also compiles on other systems, but only Linux is supported and tested.
 - **ffmpeg and ffprobe** installed (not bundled). Version 6.x or later recommended; used with 6.1 and 7.1.
 - **Go 1.26+** to build from source.
 - **Browsers:** desktop Chrome, Edge or Firefox; Chrome on Android. iOS is not supported (no Media Source Extensions on iPhone).
 - Optional: a **TMDB API key** (your own, see below) for metadata and requests; **Radarr** and/or **Sonarr** for requests.
 
-## Build
+## Install
 
-```bash
-git clone https://github.com/PMolina00/maku.git
-cd maku
-CGO_ENABLED=0 go build -trimpath -o dist/maku ./cmd/maku
-# cross-compile for another server:
-CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/maku ./cmd/maku
-```
+1. **Build** (the web assets, fonts and player libraries are embedded in the binary):
 
-The web assets (CSS, JS, fonts, player libraries) are embedded in the binary.
+   ```bash
+   git clone https://github.com/PMolina00/maku.git
+   cd maku
+   CGO_ENABLED=0 go build -trimpath -o dist/maku ./cmd/maku
+   # or cross-compile for another server:
+   CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/maku-arm64 ./cmd/maku
+   ```
 
-## Configure
+2. **Configure:** copy [`deploy/maku.example.yaml`](deploy/maku.example.yaml) to `maku.yaml` and adjust it. The configuration keys are in Spanish; the main ones:
 
-Copy [`deploy/maku.example.yaml`](deploy/maku.example.yaml) and adjust it. The main keys:
+   | Key | Meaning |
+   |---|---|
+   | `raices` | Library folders (must exist at startup). |
+   | `escuchar` | Listen addresses, e.g. `["192.0.2.10:8097"]` (your LAN IP). Default `127.0.0.1:8097`. Use your LAN/VPN IP; never expose maku directly to the Internet. |
+   | `ffmpeg`, `ffprobe` | Paths to the binaries (default: from `PATH`). |
+   | `dir_datos`, `dir_cache` | Database/keys and cache (default `/var/lib/maku`, `/var/cache/maku`). |
+   | `tmdb.api_key`, `tmdb.idioma` | TMDB key (v3) and metadata language. Empty = disabled. |
+   | `radarr.*`, `sonarr.*` | `url`, `api_key`, optional `perfil_calidad`, `carpeta_raiz`. Empty = disabled. |
+   | `scan.token` | Token for the Radarr/Sonarr webhook (`POST /api/scan`). |
 
-| Key | Meaning |
-|---|---|
-| `raices` | Library folders (must exist at startup). |
-| `escuchar` | Listen addresses, e.g. `["192.0.2.10:8097"]` (your LAN IP). Default `127.0.0.1:8097`. Use your LAN/VPN IP; never expose maku directly to the Internet. |
-| `ffmpeg`, `ffprobe` | Paths to the binaries (default: from `PATH`). |
-| `dir_datos`, `dir_cache` | Database/keys and cache (default `/var/lib/maku`, `/var/cache/maku`). |
-| `tmdb.api_key`, `tmdb.idioma` | TMDB key (v3) and metadata language. Empty = disabled. |
-| `radarr.*`, `sonarr.*` | `url`, `api_key`, optional `perfil_calidad`, `carpeta_raiz`. Empty = disabled. |
-| `scan.token` | Token for the Radarr/Sonarr webhook (`POST /api/scan`). |
+   Unknown keys are rejected at startup. For a quick local test, point `dir_datos` and `dir_cache` to folders your user can write.
 
-Unknown keys are rejected at startup. For a quick local test, point `dir_datos` and `dir_cache` to folders your user can write. Create the first account (it asks for the password twice):
+3. **Create the first account** (it asks for the password twice; `--stdin` reads it from standard input instead):
 
-```bash
-maku cuenta crear admin --admin --config maku.yaml
-```
+   ```bash
+   ./dist/maku cuenta crear admin --admin --config maku.yaml
+   ```
 
-## Run
+To run maku as a systemd service (system user, unit file with memory and CPU limits, directories, webhook), follow [`docs/deployment.md`](docs/deployment.md). Updates can be automated over SSH with [`deploy/desplegar.sh`](deploy/desplegar.sh), configured through `MAKU_DESTINO`, `MAKU_SALUD` and `MAKU_ARCH` (see [`deploy/desplegar.env.example`](deploy/desplegar.env.example)); it backs up the binary and the database and rolls back if `/healthz` does not answer.
+
+## Usage
 
 ```bash
 ./dist/maku --config maku.yaml
 # then open http://127.0.0.1:8097 (or the address in "escuchar")
 ```
 
-`/healthz` answers without a session. Change a password with `maku cuenta clave <user> --config maku.yaml`.
-
-## Deploy
-
-[`docs/despliegue.md`](docs/despliegue.md) (Spanish) walks through installing maku as a systemd service: system user, unit file ([`deploy/maku.service`](deploy/maku.service), with memory and CPU limits), directories, first account, webhook. Updates can be automated over SSH with [`deploy/desplegar.sh`](deploy/desplegar.sh), configured through `MAKU_DESTINO`, `MAKU_SALUD` and `MAKU_ARCH` (see [`deploy/desplegar.env.example`](deploy/desplegar.env.example)); it backs up the binary and the database and rolls back if `/healthz` does not answer.
+- The library is scanned at startup and then every 6 hours (`scan.intervalo`, `0` disables it); admins can also scan from the admin panel, and Radarr/Sonarr can trigger a scan through the webhook.
+- `/healthz` answers without a session.
+- Change a password with `maku cuenta clave <user> --config maku.yaml`.
 
 ## TMDB
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 maku can use [The Movie Database (TMDB)](https://www.themoviedb.org/) for metadata, images and request search. **maku does not ship an API key: every installation needs its own** ([get one here](https://www.themoviedb.org/settings/api)) and must follow the [TMDB API terms of use](https://www.themoviedb.org/api-terms-of-use). The attribution above is also shown in the footer of every page.
+
+## Project status
+
+maku is a young project maintained by one person. Known limitations:
+
+- The Radarr/Sonarr integration has only been tested against test doubles, not real instances.
+- Not yet validated on a large real library for PGS, VobSub, 10-bit H.264, or on mobile.
+- No HTTPS of its own and no Content-Security-Policy header (see `SECURITY.md`).
+- Code identifiers, configuration keys, routes and CLI subcommands are in Spanish (`raices`, `cuenta crear`, `/solicitar`); comments, messages, UI and docs are in English.
+- The test suite runs on Linux only.
+
+Documentation:
+
+- [`docs/architecture.md`](docs/architecture.md) — design: playback paths, streaming, subtitles, data model, packages, routes.
+- [`docs/deployment.md`](docs/deployment.md) — deployment as a systemd service.
+- [`docs/hls-segmentation-study.md`](docs/hls-segmentation-study.md) — HLS segmentation and A/V sync study behind `internal/session`.
+
+## Contributing
+
+Contributions are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`rules.md`](rules.md) first. In short: open an issue before large changes; every change goes through a pull request approved by the owner; one PR per change, with tests; all CI checks must pass (`gofmt`, `go vet`, tests on Linux with ffmpeg, `templ generate` with no diff, `govulncheck`, `gitleaks`); every commit is signed off (`git commit -s`, DCO). Be kind: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Legal notice
 
@@ -81,23 +107,6 @@ maku is a player and organizer for media **you** provide. It does not provide, h
 ## Security
 
 maku is designed for a home network or a VPN; it has no built-in HTTPS. Read [`SECURITY.md`](SECURITY.md) for the threat model and how to report vulnerabilities privately.
-
-## Known limitations
-
-- The Radarr/Sonarr integration has only been tested against test doubles, not real instances.
-- Not yet validated on a large real library for PGS, VobSub, 10-bit H.264, or on mobile.
-- No HTTPS of its own and no Content-Security-Policy header (see `SECURITY.md`).
-- The test suite runs on Linux only.
-
-## Documentation
-
-- [`docs/arquitectura.md`](docs/arquitectura.md) — design (Spanish): playback paths, streaming, subtitles, data model, packages, routes.
-- [`docs/despliegue.md`](docs/despliegue.md) — deployment (Spanish).
-- [`docs/spikes/sp3.md`](docs/spikes/sp3.md) — HLS segmentation and A/V sync study behind `internal/session`.
-
-## Contributing
-
-Contributions are welcome. Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`rules.md`](rules.md) first. In short: open an issue before large changes; every change goes through a pull request approved by the owner; one PR per change, with tests; all CI checks must pass (`gofmt`, `go vet`, tests on Linux with ffmpeg, `templ generate` with no diff, `govulncheck`, `gitleaks`); every commit is signed off (`git commit -s`, DCO). Be kind: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## AI policy
 

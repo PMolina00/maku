@@ -9,7 +9,7 @@ import (
 	"strconv"
 )
 
-// TemporadaFicha es una temporada de una serie en la ficha.
+// TemporadaFicha is a season of a series in the record.
 type TemporadaFicha struct {
 	Numero    int
 	Nombre    string
@@ -17,7 +17,7 @@ type TemporadaFicha struct {
 	Anio      int
 }
 
-// Ficha reúne lo que muestra el detalle de un título.
+// Ficha gathers what the title detail page shows.
 type Ficha struct {
 	Kind, Original, Titulo string
 	ID                     int64
@@ -29,7 +29,7 @@ type Ficha struct {
 	Temporadas             []TemporadaFicha
 }
 
-// detalleFicha es el detalle de TMDB más las temporadas de una serie.
+// detalleFicha is the TMDB detail plus the seasons of a series.
 type detalleFicha struct {
 	detalle
 	Seasons []struct {
@@ -47,7 +47,7 @@ func (c *Cliente) detalleFicha(ctx context.Context, ruta, idioma string) (detall
 		return d, err
 	}
 	if err := json.Unmarshal(cuerpo, &d); err != nil {
-		return d, fmt.Errorf("interpretando la ficha de TMDB: %w", err)
+		return d, fmt.Errorf("parsing record from TMDB: %w", err)
 	}
 	return d, nil
 }
@@ -60,10 +60,10 @@ func anioDe(fecha string) int {
 	return a
 }
 
-// Ficha obtiene la ficha del id de TMDB; kind "movie" o "show" hace una sola petición (más una en en-US si la sinopsis viene vacía).
+// Ficha gets the record for the TMDB id; kind "movie" or "show" makes a single request (plus one in en-US if the synopsis is empty).
 func (c *Cliente) Ficha(ctx context.Context, kind string, id int64) (Ficha, error) {
 	if kind != "movie" && kind != "show" {
-		return Ficha{}, fmt.Errorf("kind %q no válido para la ficha", kind)
+		return Ficha{}, fmt.Errorf("invalid kind %q for the record", kind)
 	}
 	ruta := "/3/movie/" + strconv.FormatInt(id, 10)
 	if kind == "show" {

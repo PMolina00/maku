@@ -16,7 +16,7 @@ const assMin = "[Script Info]\nScriptType: v4.00+\n\n[V4+ Styles]\nFormat: Name,
 	"[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" +
 	"Dialogue: 0,0:00:00.10,0:00:01.00,Default,,0,0,0,,Hola\n"
 
-// videoConExternos copia el MP4 de prueba a un directorio temporal con un .es.srt (Latin-1) y un .eng.forced.ass.
+// videoConExternos copies the test MP4 to a temporary directory with an .es.srt (Latin-1) and an .eng.forced.ass.
 func videoConExternos(t *testing.T) string {
 	t.Helper()
 	datos, err := os.ReadFile(testmedia.MP4(t))
@@ -56,28 +56,28 @@ func TestAsegurarExternos(t *testing.T) {
 	}
 	for _, n := range []string{"1000.ass", "1000.vtt", "1001.ass", "1001.vtt"} {
 		if fi, err := os.Stat(filepath.Join(dir, n)); err != nil || fi.Size() == 0 {
-			t.Errorf("%s: falta o vacío (%v)", n, err)
+			t.Errorf("%s: missing or empty (%v)", n, err)
 		}
 	}
-	// Latin-1 acaba como UTF-8 correcto.
+	// Latin-1 ends up as valid UTF-8.
 	if b, _ := os.ReadFile(filepath.Join(dir, "1001.vtt")); !strings.Contains(string(b), "Canción año") {
 		t.Errorf("vtt = %q", b)
 	}
 	fi, _ := os.Stat(v)
 	listo := func() bool { return Listo(dir, fi.Size(), fi.ModTime().UnixNano(), Externos(v)) }
 	if !listo() {
-		t.Fatal("Listo debería ser true")
+		t.Fatal("Listo should be true")
 	}
-	// Modificar un externo invalida la caché; también añadir uno.
+	// Modifying an external invalidates the cache; so does adding one.
 	srt := filepath.Join(filepath.Dir(v), "Peli (2020).es.srt")
 	_ = os.WriteFile(srt, []byte("1\n00:00:00,100 --> 00:00:01,000\nOtro\n"), 0o644)
 	_ = os.Chtimes(srt, time.Now().Add(time.Hour), time.Now().Add(time.Hour))
 	if listo() {
-		t.Error("Listo debería ser false tras modificar un externo")
+		t.Error("Listo should be false after modifying an external")
 	}
 	_ = os.WriteFile(filepath.Join(filepath.Dir(v), "Peli (2020).fr.vtt"), []byte("WEBVTT\n\n"), 0o644)
 	if listo() {
-		t.Error("Listo debería ser false tras añadir un externo")
+		t.Error("Listo should be false after adding an external")
 	}
 }
 
@@ -107,7 +107,7 @@ func TestExternosSufijosBazarr(t *testing.T) {
 		ext := Externos(filepath.Join(dir, c.video))
 		if !c.detecta {
 			if len(ext) != 0 {
-				t.Errorf("%s no debía detectarse: %+v", c.sub, ext)
+				t.Errorf("%s must not be detected: %+v", c.sub, ext)
 			}
 			continue
 		}
@@ -115,7 +115,7 @@ func TestExternosSufijosBazarr(t *testing.T) {
 			t.Errorf("%s = %+v", c.sub, ext)
 		}
 	}
-	if got := (Externo{Forzado: true, Sordos: true}).Titulo(); got != "Externo · para sordos · forzado" {
-		t.Errorf("título = %q", got)
+	if got := (Externo{Forzado: true, Sordos: true}).Titulo(); got != "External · SDH · forced" {
+		t.Errorf("title = %q", got)
 	}
 }

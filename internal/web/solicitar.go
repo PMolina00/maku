@@ -20,43 +20,43 @@ func init() {
 	})
 }
 
-// msgTMDBCaido es el aviso al usuario cuando TMDB no responde (red, clave o estado inesperado).
-const msgTMDBCaido = "TMDB no responde ahora mismo; probá de nuevo en unos minutos."
+// msgTMDBCaido is the notice shown to the user when TMDB does not respond (network, key or unexpected status).
+const msgTMDBCaido = "TMDB is not responding right now; try again in a few minutes."
 
-// solicitarPOST registra la solicitud y redirige a /solicitudes; los errores esperados de Pedir vuelven a la búsqueda con 409.
+// solicitarPOST records the request and redirects to /solicitudes; expected Pedir errors go back to the search with 409.
 func solicitarPOST(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		if d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Las solicitudes no están disponibles ahora mismo"))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available right now"))
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		kind := r.PostForm.Get("kind")
 		id, err := strconv.ParseInt(r.PostForm.Get("tmdb_id"), 10, 64)
 		if (kind != "movie" && kind != "show") || err != nil || id <= 0 {
-			http.Error(w, "solicitud inválida", http.StatusBadRequest)
+			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}
 		cuenta, _ := cuentaDe(r)
 		if kind == "show" {
 			vals := r.PostForm["temporada"]
 			if len(vals) > 100 {
-				http.Error(w, "demasiadas temporadas", http.StatusBadRequest)
+				http.Error(w, "too many seasons", http.StatusBadRequest)
 				return
 			}
 			temporadas := make([]int, 0, len(vals))
 			for _, v := range vals {
 				n, err := strconv.Atoi(v)
 				if err != nil || n < 0 {
-					http.Error(w, "temporada inválida", http.StatusBadRequest)
+					http.Error(w, "invalid season", http.StatusBadRequest)
 					return
 				}
 				temporadas = append(temporadas, n)
@@ -71,24 +71,24 @@ func solicitarPOST(d Deps) http.HandlerFunc {
 			http.Redirect(w, r, "/solicitudes", http.StatusSeeOther)
 			return
 		case errors.Is(err, solicitud.ErrSinTemporadas):
-			pintar(w, r, http.StatusBadRequest, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: "Elegí al menos una temporada."}))
+			pintar(w, r, http.StatusBadRequest, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: "Choose at least one season."}))
 			return
 		case errors.Is(err, solicitud.ErrTemporadaInexistente):
-			pintar(w, r, http.StatusBadRequest, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: "Esa serie no tiene alguna de las temporadas elegidas."}))
+			pintar(w, r, http.StatusBadRequest, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: "That series does not have some of the chosen seasons."}))
 			return
 		case errors.Is(err, meta.ErrNoEncontrado):
-			pintar(w, r, http.StatusNotFound, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: "No encontramos ese título."}))
+			pintar(w, r, http.StatusNotFound, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: "We couldn't find that title."}))
 			return
 		case errors.Is(err, solicitud.ErrCatalogo):
-			slog.Warn("solicitar: TMDB no disponible", "error", err)
+			slog.Warn("solicitar: TMDB unavailable", "error", err)
 			pintar(w, r, http.StatusBadGateway, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: msgTMDBCaido}))
 			return
 		case errors.Is(err, solicitud.ErrYaDisponible):
-			msg = "Ese título ya está en la biblioteca."
+			msg = "That title is already in the library."
 		case errors.Is(err, solicitud.ErrYaSolicitada):
-			msg = "Ese título ya tiene una solicitud activa."
+			msg = "That title already has an active request."
 		case errors.Is(err, solicitud.ErrSinDestino):
-			msg = "No hay Radarr/Sonarr configurado para este tipo de título."
+			msg = "Radarr/Sonarr is not configured for this kind of title."
 		default:
 			errorPagina(w, r, err)
 			return
@@ -97,12 +97,12 @@ func solicitarPOST(d Deps) http.HandlerFunc {
 	}
 }
 
-// solicitarGET muestra el buscador de TMDB y, con q, cada resultado con su situación.
+// solicitarGET shows the TMDB search and, with q, each result with its status.
 func solicitarGET(d Deps) http.HandlerFunc {
-	dest := nuevosDestacados(d) // una caché por router: registrarRutas llama a esto una vez por router
+	dest := nuevosDestacados(d) // one cache per router: registrarRutas calls this once per router
 	return func(w http.ResponseWriter, r *http.Request) {
 		if d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Las solicitudes no están disponibles."))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available."))
 			return
 		}
 		v := ui.SolicitarVista{Q: recortar(r.URL.Query().Get("q"), consultaMax)}
@@ -111,14 +111,14 @@ func solicitarGET(d Deps) http.HandlerFunc {
 			v.Filas = dest.filas(r.Context())
 		} else {
 			if d.TMDB == nil {
-				v.Mensaje = "La búsqueda no está disponible: falta configurar la clave de TMDB (tmdb.api_key)."
+				v.Mensaje = "Search is not available: the TMDB key (tmdb.api_key) is not configured."
 				pintar(w, r, http.StatusServiceUnavailable, ui.SolicitarPagina(assets.URLCSS, v))
 				return
 			}
 			rs, err := d.TMDB.BuscarTodo(r.Context(), v.Q)
 			if err != nil {
-				// La búsqueda en vivo (parcial) navega a la página completa ante un fallo: ahí se ve el aviso.
-				slog.Warn("solicitar: TMDB no disponible", "error", err)
+				// Live search (parcial) navigates to the full page on failure: the notice is visible there.
+				slog.Warn("solicitar: TMDB unavailable", "error", err)
 				v.Mensaje = msgTMDBCaido
 				pintar(w, r, http.StatusBadGateway, ui.SolicitarPagina(assets.URLCSS, v))
 				return
@@ -142,7 +142,7 @@ func solicitarGET(d Deps) http.HandlerFunc {
 	}
 }
 
-// situacionSolicitar devuelve el resultado con su situación: en la biblioteca, solicitada, sin destino o solicitable.
+// situacionSolicitar returns the result with its status: in the library, requested, no destination or requestable.
 func situacionSolicitar(d Deps, kind string, id int64) (ui.ResultadoSolicitar, error) {
 	res := ui.ResultadoSolicitar{TMDBID: id, Kind: kind}
 	ficha, esta, err := d.Store.TituloPorTMDB(kind, id)
