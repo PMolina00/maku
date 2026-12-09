@@ -60,12 +60,12 @@ type Externo struct {
 
 // Titulo is the text shown in the selector.
 func (e Externo) Titulo() string {
-	t := "Externo"
+	t := "External"
 	if e.Sordos {
-		t += " · para sordos"
+		t += " · SDH"
 	}
 	if e.Forzado {
-		t += " · forzado"
+		t += " · forced"
 	}
 	return t
 }

@@ -321,7 +321,7 @@ func (c *Corredor) paso(n int, primera bool) ([]byte, *corrida, error) {
 // crudo waits (with a limit) for segment n to be complete and returns its file as is.
 func (c *Corredor) crudo(ctx context.Context, n int) ([]byte, *corrida, error) {
 	if n < 0 || n >= len(c.cfg.Inicios) {
-		return nil, nil, fmt.Errorf("%w: %d de %d", ErrFueraDeRango, n, len(c.cfg.Inicios))
+		return nil, nil, fmt.Errorf("%w: %d of %d", ErrFueraDeRango, n, len(c.cfg.Inicios))
 	}
 	tick := time.NewTicker(20 * time.Millisecond)
 	defer tick.Stop()

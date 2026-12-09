@@ -94,7 +94,7 @@ func TestRutasSubs(t *testing.T) {
 	if err := json.Unmarshal(b, &out); err != nil || len(out.Subs) != 4 || out.Subs[0].Formato != "ass" || out.Subs[1].Formato != "ass" || out.Subs[2].Formato != "vob" || out.Subs[2].Idx != 50 {
 		t.Fatalf("subs in play: %s", b)
 	}
-	if e := out.Subs[3]; e.Idx != 1000 || e.Idioma != "spa" || e.Titulo != "Externo" {
+	if e := out.Subs[3]; e.Idx != 1000 || e.Idioma != "spa" || e.Titulo != "External" {
 		t.Fatalf("external: %+v", e)
 	}
 	if r, b := pedir("GET", base+"1000.vtt", "", true); r.StatusCode != 200 || !strings.Contains(string(b), "Hola") {

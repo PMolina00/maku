@@ -60,7 +60,7 @@ func (s *Servicio) ciclo(ctx context.Context) (Resumen, int, error) {
 	}
 	prep, err := s.preparar(ctx)
 	if err != nil {
-		return r, prep, fmt.Errorf("preparando archivos: %w", err)
+		return r, prep, fmt.Errorf("preparing files: %w", err)
 	}
 	if s.trasPrep != nil {
 		s.trasPrep(ctx)

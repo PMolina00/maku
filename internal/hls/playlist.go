@@ -45,7 +45,7 @@ func Master(p playplan.Plan, bps, sel int) string {
 			nombre = strings.ToUpper(saneo(a.Lang))
 		}
 		if nombre == "" {
-			nombre = "Pista " + strconv.Itoa(sel+1)
+			nombre = "Track " + strconv.Itoa(sel+1)
 		}
 		fmt.Fprintf(&b, "#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aud\",NAME=\"%s\"", nombre)
 		if l := saneo(a.Lang); l != "" {

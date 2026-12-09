@@ -219,7 +219,7 @@ func (c *Cola) fin(t Trabajo, e *entrada) {
 func (c *Cola) ejecutar(ctx context.Context, t Trabajo) {
 	fi, err := os.Stat(t.Entrada)
 	if err != nil {
-		c.fin(t, &entrada{fase: FaseError, err: "no se encuentra el archivo original"})
+		c.fin(t, &entrada{fase: FaseError, err: "the original file cannot be found"})
 		return
 	}
 	if err := c.transcodificar(ctx, t, fi); err != nil {
@@ -302,7 +302,7 @@ func ultimaLinea(b []byte) string {
 	l := strings.Split(strings.TrimSpace(string(b)), "\n")
 	s := strings.TrimSpace(l[len(l)-1])
 	if s == "" {
-		return "error desconocido"
+		return "unknown error"
 	}
 	return s[:min(len(s), 200)]
 }

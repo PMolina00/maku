@@ -115,7 +115,7 @@ func TestExternosSufijosBazarr(t *testing.T) {
 			t.Errorf("%s = %+v", c.sub, ext)
 		}
 	}
-	if got := (Externo{Forzado: true, Sordos: true}).Titulo(); got != "Externo · para sordos · forzado" {
+	if got := (Externo{Forzado: true, Sordos: true}).Titulo(); got != "External · SDH · forced" {
 		t.Errorf("title = %q", got)
 	}
 }
