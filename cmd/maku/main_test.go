@@ -254,3 +254,25 @@ func TestApagadoCompletaPeticionesEnCurso(t *testing.T) {
 	}
 	esperarFin(t, fin)
 }
+
+// "version" and --version print the injected version and do not start the server.
+func TestVersion(t *testing.T) {
+	old := version
+	version = "1.2.3"
+	t.Cleanup(func() { version = old })
+	for _, arg := range []string{"version", "--version", "-version"} {
+		stdout := os.Stdout
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.Stdout = w
+		err = run(context.Background(), []string{arg})
+		w.Close()
+		os.Stdout = stdout
+		out, _ := io.ReadAll(r)
+		if err != nil || string(out) != "maku 1.2.3\n" {
+			t.Fatalf("%s: out = %q, err = %v", arg, out, err)
+		}
+	}
+}
