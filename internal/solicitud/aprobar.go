@@ -88,7 +88,7 @@ func (s *Servicio) Aprobar(ctx context.Context, id int64) error {
 		destinoID = tvdb
 	}
 	if destino == nil {
-		return s.fallar(id, ErrSinDestino, "No hay destino configurado para este tipo")
+		return s.fallar(id, ErrSinDestino, "No Radarr/Sonarr target is configured for this type")
 	}
 	if x.Kind == "show" && len(x.Temporadas) > 0 {
 		dt, ok := destino.(AgregadorTemporadas)

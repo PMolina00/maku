@@ -99,10 +99,10 @@ func (s *Servicio) Iniciar(ctx context.Context) {
 			r, prep, err := s.correr(ctx)
 			s.rastro.finCiclo()
 			if err != nil {
-				s.log.Error("escaneo fallido", "error", err)
+				s.log.Error("scan failed", "error", err)
 				continue
 			}
-			s.log.Info("escaneo terminado", "nuevos", r.Nuevos, "actualizados", r.Actualizados,
+			s.log.Info("scan finished", "nuevos", r.Nuevos, "actualizados", r.Actualizados,
 				"borrados", r.Borrados, "errores", r.Errores, "sin_clasificar", r.SinClasificar, "preparados", prep)
 		}
 	}()

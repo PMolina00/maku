@@ -95,7 +95,7 @@ func (c *destacados) filas(ctx context.Context) []ui.FilaSolicitar {
 	}
 	rs, err := c.tendencias(ctx)
 	if err != nil {
-		c.d.Logger.Error("destacados: trending", "err", err)
+		c.d.Logger.Error("featured: trending", "err", err)
 		if rs == nil {
 			return nil
 		}
@@ -114,7 +114,7 @@ func (c *destacados) filas(ctx context.Context) []ui.FilaSolicitar {
 		}
 		s, err := situacionSolicitar(c.d, x.Kind, x.ID)
 		if err != nil {
-			c.d.Logger.Error("destacados: exclusions", "err", err)
+			c.d.Logger.Error("featured: exclusions", "err", err)
 			return nil
 		}
 		if s.Situacion == ui.YaEsta || s.Situacion == ui.YaSolicitada {
