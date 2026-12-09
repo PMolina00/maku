@@ -1,5 +1,16 @@
 package ui
 
+// idsSeccionesAdmin are the stable ids of the dashboard sections, in display order; the heading
+// is translated but the id must not depend on the locale.
+var idsSeccionesAdmin = []string{"s-library", "s-metadata", "s-compatible-versions", "s-storage", "s-system"}
+
+func idSeccionAdmin(i int, titulo string) string {
+	if i < len(idsSeccionesAdmin) {
+		return idsSeccionesAdmin[i]
+	}
+	return idSeccion(titulo)
+}
+
 // marco is a dashboard frame: header with title, ruler and body.
 templ marco(id, titulo string) {
 	<section class="dp-frame mk-marco" aria-labelledby={ id }>
@@ -22,20 +33,20 @@ templ sesionItem(s SesionVista) {
 
 // Admin is the dashboard: meters, active playbacks, sections and appearance.
 templ Admin(css string, v AdminVista) {
-	@LayoutNuevoEn("Admin", css, "admin") {
+	@LayoutNuevoEn(tr(ctx, "admin.dash.title"), css, "admin") {
 		<noscript><meta http-equiv="refresh" content="30"/></noscript>
 		<div class="mk-admin">
 			<div class="mk-admin-cab">
-				<h1 class="dp-display">Dashboard</h1>
+				<h1 class="dp-display">{ tr(ctx, "admin.dash.heading") }</h1>
 				if v.Escaneo != nil {
 					<span data-lampara class={ "dp-lamp", v.Escaneo.Lampara } role="status">{ v.Escaneo.LamparaTexto }</span>
 					if v.Escaneo.PuedeEscanear {
-						<form method="post" action="/admin/escanear"><button class="dp-btn primary" type="submit">Scan now</button></form>
+						<form method="post" action="/admin/escanear"><button class="dp-btn primary" type="submit">{ tr(ctx, "admin.dash.scan_now") }</button></form>
 					}
 				}
 			</div>
 			@AdminSecciones("/admin")
-			<ul class="mk-medidores" aria-label="Meters">
+			<ul class="mk-medidores" aria-label={ tr(ctx, "admin.dash.meters") }>
 				for _, m := range v.Medidores {
 					<li class={ "dp-frame mk-med", templ.KV("caution", m.Precaucion) } data-med={ m.Clave }>
 						<span class="dp-label dp-dim">{ m.Etiqueta }</span>
@@ -50,29 +61,29 @@ templ Admin(css string, v AdminVista) {
 					</li>
 				}
 			</ul>
-			@marco("s-reproduciendo", "Now playing") {
-				<p class="dp-muted" data-sin-sesiones if len(v.Sesiones) > 0 { hidden }>Nobody is watching anything over HLS right now.</p>
+			@marco("s-reproduciendo", tr(ctx, "admin.dash.now_playing")) {
+				<p class="dp-muted" data-sin-sesiones if len(v.Sesiones) > 0 { hidden }>{ tr(ctx, "admin.dash.nobody") }</p>
 				<ul class="mk-lista" data-sesiones>
 					for _, s := range v.Sesiones {
 						@sesionItem(s)
 					}
 				</ul>
-				<p class="dp-label dp-dim">Only HLS sessions are counted (remux and transcoded audio); direct playback via Range requests bypasses the session manager.</p>
+				<p class="dp-label dp-dim">{ tr(ctx, "admin.dash.hls_note") }</p>
 			}
 			<div class="mk-admin-grilla">
-				@marco("s-escaneo", "Scan") {
+				@marco("s-escaneo", tr(ctx, "admin.dash.scan")) {
 					if v.Escaneo == nil {
-						<p class="dp-muted">Not available.</p>
+						<p class="dp-muted">{ tr(ctx, "admin.common.not_available_dot") }</p>
 					} else {
 						<p>
 							<strong data-k="fase_texto" role="status">{ v.Escaneo.FaseTexto }</strong>
-							<progress class="mk-progreso" data-k="hechos" max={ itoa(int64(v.Escaneo.Total)) } if v.Escaneo.Total > 0 { value={ itoa(int64(v.Escaneo.Hechos)) } } aria-label="Scan progress"></progress>
+							<progress class="mk-progreso" data-k="hechos" max={ itoa(int64(v.Escaneo.Total)) } if v.Escaneo.Total > 0 { value={ itoa(int64(v.Escaneo.Hechos)) } } aria-label={ tr(ctx, "admin.dash.scan_progress") }></progress>
 						</p>
-						<p>Current file: <span data-k="archivo">{ v.Escaneo.Archivo }</span></p>
+						<p>{ tr(ctx, "admin.dash.current_file") } <span data-k="archivo">{ v.Escaneo.Archivo }</span></p>
 						@filas(v.Escaneo.Filas)
-						<h3 class="dp-label dp-dim">Latest errors</h3>
+						<h3 class="dp-label dp-dim">{ tr(ctx, "admin.dash.latest_errors") }</h3>
 						if len(v.Escaneo.Errores) == 0 {
-							<p>No errors.</p>
+							<p>{ tr(ctx, "admin.dash.no_errors") }</p>
 						} else {
 							<ul class="errores">
 								for _, e := range v.Escaneo.Errores {
@@ -82,10 +93,10 @@ templ Admin(css string, v AdminVista) {
 						}
 					}
 				}
-				for _, s := range v.Secciones {
-					@marco(idSeccion(s.Titulo), s.Titulo) {
+				for i, s := range v.Secciones {
+					@marco(idSeccionAdmin(i, s.Titulo), s.Titulo) {
 						if s.Filas == nil {
-							<p class="dp-muted">Not available.</p>
+							<p class="dp-muted">{ tr(ctx, "admin.common.not_available_dot") }</p>
 						} else {
 							@filas(s.Filas)
 						}
@@ -99,12 +110,12 @@ templ Admin(css string, v AdminVista) {
 						}
 					}
 				}
-				@marco("s-apariencia", "Appearance") {
-					<div class="mk-temas" role="group" aria-label="Color theme">
+				@marco("s-apariencia", tr(ctx, "admin.dash.appearance")) {
+					<div class="mk-temas" role="group" aria-label={ tr(ctx, "admin.dash.color_theme") }>
 						for _, t := range temas {
 							<button type="button" class="dp-btn ghost mk-tema" data-tema={ t[0] } aria-pressed="false">
 								<span class="mk-muestra" data-theme={ t[0] } aria-hidden="true"></span>
-								{ t[1] }
+								{ nombreTema(ctx, t) }
 							</button>
 						}
 					</div>

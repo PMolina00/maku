@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"testing"
 
 	"github.com/PMolina00/maku/internal/meta"
@@ -8,7 +9,7 @@ import (
 
 func TestTextoDuracionYTemporadas(t *testing.T) {
 	for min, quiere := range map[int]string{136: "Runtime: 2 h 16 min", 45: "Runtime: 45 min", 0: ""} {
-		if got := TextoDuracion(min); got != quiere {
+		if got := TextoDuracion(context.Background(), min); got != quiere {
 			t.Errorf("TextoDuracion(%d) = %q, want %q", min, got, quiere)
 		}
 	}
@@ -26,7 +27,7 @@ func TestTextoDuracionYTemporadas(t *testing.T) {
 		for _, n := range c.numeros {
 			ts = append(ts, meta.TemporadaFicha{Numero: n})
 		}
-		if got := TextoTemporadasFicha(ts); got != c.quiere {
+		if got := TextoTemporadasFicha(context.Background(), ts); got != c.quiere {
 			t.Errorf("TextoTemporadasFicha(%v) = %q, want %q", c.numeros, got, c.quiere)
 		}
 	}

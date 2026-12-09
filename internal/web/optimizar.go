@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/optim"
 )
 
@@ -31,7 +32,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 	// resolver validates fileID and its path; it returns ok=false if it already responded with an error.
 	resolver := func(w http.ResponseWriter, r *http.Request) (id int64, ruta string, dur float64, ok bool) {
 		if d.Optim == nil {
-			http.Error(w, "optimization not available", http.StatusServiceUnavailable)
+			http.Error(w, i18n.T(r.Context(), "browse.http.optim_unavailable"), http.StatusServiceUnavailable)
 			return
 		}
 		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
@@ -63,7 +64,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 	}))
 	mux.HandleFunc("POST /api/optimizar/{fileID}", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "browse.http.origin"), http.StatusForbidden)
 			return
 		}
 		id, ruta, dur, ok := resolver(w, r)
@@ -73,7 +74,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 		ss, err := d.Store.StreamsDeFile(id)
 		if err != nil {
 			d.Logger.Error("optimize", "id", id, "error", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			http.Error(w, i18n.T(r.Context(), "browse.http.internal"), http.StatusInternalServerError)
 			return
 		}
 		hayVideo := false
@@ -81,7 +82,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 			hayVideo = hayVideo || (s.Type == "v" && s.Codec != "mjpeg" && s.Codec != "png")
 		}
 		if !hayVideo {
-			http.Error(w, "the file has no video to prepare", http.StatusConflict)
+			http.Error(w, i18n.T(r.Context(), "browse.http.no_video"), http.StatusConflict)
 			return
 		}
 		d.Optim.Encolar(optim.Trabajo{FileID: id, Entrada: ruta, Duracion: dur})

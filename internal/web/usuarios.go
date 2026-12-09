@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/PMolina00/maku/internal/auth"
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -54,21 +56,21 @@ func filasUsuarios(d Deps) ([]ui.UsuarioFila, error) {
 }
 
 // validarAlta returns the error message for the first invalid field, or "".
-func validarAlta(usuario, clave, rol string) string {
+func validarAlta(ctx context.Context, usuario, clave, rol string) string {
 	switch auth.ValidarUsuario(usuario) {
 	case auth.ErrUsuarioCaracteres:
-		return "The username can only contain unaccented letters, digits, dot, hyphen and underscore."
+		return i18n.T(ctx, "admin.err.username_chars")
 	case auth.ErrUsuarioLongitud:
-		return "The username must be between 3 and 32 characters."
+		return i18n.T(ctx, "admin.err.username_length")
 	}
 	switch auth.ValidarClave(clave) {
 	case auth.ErrClaveCorta:
-		return "The password must be at least 8 characters: choose a longer one."
+		return i18n.T(ctx, "admin.err.signup_password_short")
 	case auth.ErrClaveLarga:
-		return "The password can be at most 72 characters: choose a shorter one."
+		return i18n.T(ctx, "admin.err.signup_password_long")
 	}
 	if rol != "admin" && rol != "usuario" {
-		return "The role must be admin or usuario: choose one."
+		return i18n.T(ctx, "admin.err.role_invalid")
 	}
 	return ""
 }
@@ -77,18 +79,18 @@ func validarAlta(usuario, clave, rol string) string {
 func usuariosPOST(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.origin"), http.StatusForbidden)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.form"), http.StatusBadRequest)
 			return
 		}
 		rechazar := func(msg string) {
 			pintar(w, r, http.StatusBadRequest, ui.AdminUsuarioNuevo(assets.URLCSS, msg, r.PostForm.Get("usuario"), r.PostForm.Get("rol")))
 		}
-		if msg := validarAlta(r.PostForm.Get("usuario"), r.PostForm.Get("clave"), r.PostForm.Get("rol")); msg != "" {
+		if msg := validarAlta(r.Context(), r.PostForm.Get("usuario"), r.PostForm.Get("clave"), r.PostForm.Get("rol")); msg != "" {
 			rechazar(msg)
 			return
 		}
@@ -111,7 +113,7 @@ func usuariosPOST(d Deps) http.HandlerFunc {
 		}
 		c.Hash = string(hash)
 		if _, err := d.Store.CrearCuenta(c); errors.Is(err, store.ErrUsuarioRepetido) {
-			rechazar("That username already exists: choose another one.")
+			rechazar(i18n.T(r.Context(), "admin.err.username_exists"))
 			return
 		} else if err != nil {
 			errorPagina(w, r, fmt.Errorf("creating account: %w", err))

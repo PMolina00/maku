@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/meta"
 	"github.com/PMolina00/maku/internal/solicitud"
 	"github.com/PMolina00/maku/internal/web/assets"
@@ -25,21 +26,21 @@ func solicitarDetalleGET(d Deps) http.HandlerFunc {
 		kind := r.PathValue("kind")
 		id, err := strconv.ParseInt(r.PathValue("tmdbID"), 10, 64)
 		if (kind != "movie" && kind != "show") || err != nil || id <= 0 {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "We couldn't find that title."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "requests.err.title_not_found")))
 			return
 		}
 		if d.TMDB == nil || d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available."))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, i18n.T(r.Context(), "requests.err.unavailable")))
 			return
 		}
 		f, err := d.TMDB.Ficha(r.Context(), kind, id)
 		if errors.Is(err, meta.ErrNoEncontrado) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "We couldn't find that title."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "requests.err.title_not_found")))
 			return
 		}
 		if err != nil {
 			slog.Warn("solicitar detail: TMDB unavailable", "error", err)
-			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, msgTMDBCaido))
+			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, i18n.T(r.Context(), "requests.err.tmdb_down")))
 			return
 		}
 		s, err := situacionSolicitar(d, kind, id)
@@ -57,9 +58,9 @@ func solicitarDetalleGET(d Deps) http.HandlerFunc {
 		}
 		det.Completa = len(f.Temporadas) > 0
 		for _, t := range f.Temporadas {
-			nombre := "Season " + strconv.Itoa(t.Numero)
+			nombre := i18n.T(r.Context(), "requests.seasons.one", strconv.Itoa(t.Numero))
 			if t.Numero == 0 {
-				nombre = "Specials"
+				nombre = i18n.T(r.Context(), "requests.seasons.specials")
 			}
 			estado, cubierta := cob.Temporadas[t.Numero]
 			if cob.SerieEntera && !cubierta {
@@ -67,9 +68,9 @@ func solicitarDetalleGET(d Deps) http.HandlerFunc {
 			}
 			etiqueta := ""
 			if cubierta {
-				etiqueta = "Requested: " + ui.EtiquetaEstadoSolicitud(estado)
+				etiqueta = i18n.T(r.Context(), "requests.detail.season_requested", ui.EtiquetaEstadoSolicitud(r.Context(), estado))
 				if estado == "biblioteca" {
-					etiqueta = "In library"
+					etiqueta = i18n.T(r.Context(), "requests.detail.season_in_library")
 				}
 			} else {
 				det.Completa = false

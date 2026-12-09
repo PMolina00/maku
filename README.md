@@ -2,6 +2,8 @@
 
 **A self-hosted web media player for your home library, built for low-resource servers.**
 
+[Leer en español](README.es.md)
+
 maku turns a folder of movies and series into a private "Netflix" for your household. It is a single Go binary with a server-rendered web UI, SQLite, and ffmpeg/ffprobe as external tools. It was designed for a modest Linux box (2 cores, ~3 GB of RAM shared with other services), so its core rule is: **the server never decodes video live.**
 
 - **Playback without live video transcoding:** direct byte-range streaming when the browser supports the file, HLS (fMP4) remux with `-c:v copy` otherwise, audio-only transcoding (to FLAC/AAC) when needed, and an H.264 version prepared in the background for video the browser cannot decode. A signed link lets you open any file in mpv or VLC.
@@ -10,6 +12,7 @@ maku turns a folder of movies and series into a private "Netflix" for your house
 - **Accounts and profiles:** user/password accounts, several profiles per account, progress and "My list" per profile, per-account permissions (`administrar`, `solicitar`, `auto_aprobar`).
 - **Requests:** search TMDB and request movies (Radarr) or series by season (Sonarr), with an approval queue.
 - **Admin panel:** scan, requests, users, connection status. Five UI themes.
+- **Languages:** the web UI is in English by default and also in Spanish. It follows the browser language (`Accept-Language`) and can be switched from the user menu or the sign-in page; the choice is kept in a cookie.
 
 ## Screenshots
 
@@ -19,7 +22,7 @@ maku turns a folder of movies and series into a private "Netflix" for your house
 | **Admin panel** | **Sign-in** |
 | ![Admin panel](docs/screenshots/admin.png) | ![Sign-in page](docs/screenshots/login.png) |
 
-The screenshots show a demo library of dummy files named after Blender Foundation open movies, without TMDB (the covers are maku's own placeholders). They are regenerated with [`scripts/screenshots/capture.sh`](scripts/screenshots/capture.sh).
+The screenshots show a demo library of dummy files named after Blender Foundation open movies, without TMDB (the covers are maku's own placeholders); the host readings of the admin panel (disk, CPU, memory, network) are masked. They are regenerated with [`scripts/screenshots/capture.sh`](scripts/screenshots/capture.sh).
 
 ## Requirements
 
@@ -87,7 +90,7 @@ maku is a young project maintained by one person. Known limitations:
 - The Radarr/Sonarr integration has only been tested against test doubles, not real instances.
 - Not yet validated on a large real library for PGS, VobSub, 10-bit H.264, or on mobile.
 - No HTTPS of its own and no Content-Security-Policy header (see `SECURITY.md`).
-- Code identifiers, configuration keys, routes and CLI subcommands are in Spanish (`raices`, `cuenta crear`, `/solicitar`); comments, messages, UI and docs are in English.
+- Code identifiers, configuration keys, routes and CLI subcommands are in Spanish (`raices`, `cuenta crear`, `/solicitar`); comments, logs, CLI output and docs are in English.
 - The test suite runs on Linux only.
 
 Documentation:

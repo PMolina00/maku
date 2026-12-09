@@ -19,3 +19,13 @@
   });
   document.addEventListener('DOMContentLoaded', marcar);
 })();
+
+// mkT(key, ...args) translates a "js.*" key with the strings the server rendered into the page
+// (#mk-i18n, in the locale of the request); %s and %d are replaced by args in order.
+window.mkT = (clave, ...args) => {
+  if (!window.mkT.textos) {
+    try { window.mkT.textos = JSON.parse(document.getElementById('mk-i18n').textContent); } catch (e) { window.mkT.textos = {}; }
+  }
+  let i = 0;
+  return (window.mkT.textos[clave] ?? clave).replace(/%[sd]/g, () => String(args[i++]));
+};

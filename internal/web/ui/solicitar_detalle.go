@@ -1,7 +1,7 @@
 package ui
 
 import (
-	"fmt"
+	"context"
 
 	"github.com/PMolina00/maku/internal/meta"
 )
@@ -39,26 +39,23 @@ func NuevoDetalleSolicitar(f meta.Ficha, s Situacion) DetalleSolicitar {
 }
 
 // TextoDuracion returns "Runtime: 2 h 16 min", "Runtime: 45 min" or "" if there are no minutes.
-func TextoDuracion(min int) string {
+func TextoDuracion(ctx context.Context, min int) string {
 	switch {
 	case min <= 0:
 		return ""
 	case min < 60:
-		return fmt.Sprintf("Runtime: %d min", min)
+		return tr(ctx, "requests.detail.runtime_min", min)
 	}
-	return fmt.Sprintf("Runtime: %d h %d min", min/60, min%60)
+	return tr(ctx, "requests.detail.runtime_h", min/60, min%60)
 }
 
 // TextoTemporadasFicha counts only the seasons with Numero > 0.
-func TextoTemporadasFicha(ts []meta.TemporadaFicha) string {
+func TextoTemporadasFicha(ctx context.Context, ts []meta.TemporadaFicha) string {
 	n := 0
 	for _, t := range ts {
 		if t.Numero > 0 {
 			n++
 		}
 	}
-	if n == 1 {
-		return "1 season"
-	}
-	return fmt.Sprintf("%d seasons", n)
+	return trN(ctx, "requests.detail.seasons_count", n)
 }

@@ -3,6 +3,7 @@ package web
 import (
 	"net/http"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -35,7 +36,7 @@ func exigirPermiso(permiso string, h http.HandlerFunc) http.HandlerFunc {
 			ok = v.Cuentas
 		}
 		if !ok {
-			pintar(w, r, http.StatusForbidden, ui.Error(assets.URLCSS, http.StatusForbidden, "You do not have permission to access this page."))
+			pintar(w, r, http.StatusForbidden, ui.Error(assets.URLCSS, http.StatusForbidden, i18n.T(r.Context(), "browse.err.forbidden")))
 			return
 		}
 		h(w, r)

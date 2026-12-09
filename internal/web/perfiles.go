@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
 )
@@ -32,7 +33,7 @@ func registrarPerfiles(mux *http.ServeMux, d Deps) {
 	})
 	mux.HandleFunc("POST /perfiles/elegir", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.origin"), http.StatusForbidden)
 			return
 		}
 		c, err := r.Cookie(cookieSesion)
@@ -42,16 +43,16 @@ func registrarPerfiles(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.form"), http.StatusBadRequest)
 			return
 		}
 		id, err := strconv.ParseInt(r.PostForm.Get("perfil"), 10, 64)
 		if err != nil {
-			http.Error(w, "invalid profile", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.profile_invalid"), http.StatusBadRequest)
 			return
 		}
 		if err := d.Auth.FijarPerfil(c.Value, id); err != nil {
-			http.Error(w, "that profile does not belong to your account", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.profile_foreign"), http.StatusForbidden)
 			return
 		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)

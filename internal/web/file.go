@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/PMolina00/maku/internal/auth"
+	"github.com/PMolina00/maku/internal/i18n"
 )
 
 // tiposVideo sets the Content-Type by extension (the system one may be missing).
@@ -71,7 +72,7 @@ func registrarFile(mux *http.ServeMux, d Deps) {
 			return
 		}
 		if !tieneSesion(d.Auth, r) && !tokenExternoValido(d, r, id) {
-			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			http.Error(w, i18n.T(r.Context(), "browse.http.unauthorized"), http.StatusUnauthorized)
 			return
 		}
 		f, err := d.Store.ObtenerFile(id)

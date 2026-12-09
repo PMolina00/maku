@@ -203,7 +203,7 @@ The maintainer MAY close without detailed review any PR or issue that looks like
 - [ ] New logic has tests; bug fixes have a regression test.
 - [ ] Authorization and input validation are enforced server-side for any new route.
 - [ ] New dependencies are justified, exist, are maintained, have compatible licenses and are added to `THIRD-PARTY-LICENSES`.
-- [ ] Docs (`README.md`, `docs/`) are updated when behavior or configuration changes.
+- [ ] Docs (`README.md`, `README.es.md`, `docs/`) are updated when behavior or configuration changes; new UI strings exist in both locales.
 - [ ] The PR template is complete, including the AI-usage declaration.
 - [ ] Commits are signed off (DCO).
 
@@ -212,7 +212,8 @@ The maintainer MAY close without detailed review any PR or issue that looks like
 ## 9. Language policy
 
 - **Code identifiers** keep their existing (mostly Spanish) names. Keep naming consistent within a file.
-- **Comments, error and log messages, UI text and documentation** are in **English**.
+- **Comments, error and log messages, CLI output and documentation** are in **English**. The main README has a Spanish translation (`README.es.md`) that is updated in the same PR as `README.md`.
+- **Web UI:** English by default, with a Spanish locale. User-visible text never goes straight into templates, handlers or scripts: it is a key in `internal/i18n/locales/en/*.json` **and** `internal/i18n/locales/es/*.json` (both locales in the same PR; the tests require identical keys). Scripts get their strings from the server (`js.*` keys, `window.mkT`).
 - **Issues, PRs and discussions** are in English (Spanish is welcome).
 
 ---

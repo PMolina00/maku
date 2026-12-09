@@ -18,7 +18,7 @@
       res.innerHTML = await r.text();
       history.replaceState(null, '', destino);
       const n = res.querySelectorAll('.mk-sol-res').length;
-      aviso.textContent = !texto ? '' : n ? (n === 1 ? '1 result found' : n + ' results found') : 'No results found';
+      aviso.textContent = !texto ? '' : n ? (n === 1 ? window.mkT('js.requests.found.one') : window.mkT('js.requests.found.other', n)) : window.mkT('js.requests.found.none');
     } catch (e) {
       if (e.name !== 'AbortError') location.href = destino;
     }

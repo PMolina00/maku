@@ -48,30 +48,27 @@ document.getElementById('copiar').addEventListener('click', async () => {
   const abs = new URL(externo.getAttribute('href'), location.href).href;
   try {
     await navigator.clipboard.writeText(abs);
-    estado.textContent = 'Link copied';
+    estado.textContent = window.mkT('js.browse.link_copied');
   } catch (e) {
     const inp = document.getElementById('enlace-ext');
     inp.value = abs;
     inp.hidden = false;
     inp.focus();
     inp.select();
-    estado.textContent = 'Copy the link manually';
+    estado.textContent = window.mkT('js.browse.copy_manually');
   }
 });
 
-const IDIOMAS = {
-  jpn: 'Japanese', eng: 'English', spa: 'Spanish', fre: 'French', fra: 'French', ger: 'German', deu: 'German',
-  ita: 'Italian', por: 'Portuguese', kor: 'Korean', chi: 'Chinese', zho: 'Chinese', rus: 'Russian', und: 'Unknown',
-  'es-419': 'Spanish (Latin America)', 'pt-br': 'Portuguese (Brazil)',
-  es: 'Spanish', en: 'English', ja: 'Japanese', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese',
-  ko: 'Korean', zh: 'Chinese', ru: 'Russian',
-};
 const CLAVE_IDIOMA = 'maku.audio.idioma';
 
-// IDIOMAS keys are lowercase; the code is normalized the same way (pt-BR -> pt-br).
+// Language names are the js.browse.lang.<code> messages (lowercase codes); the code is
+// normalized the same way (pt-BR -> pt-br). Unknown codes are shown uppercased.
 function nombreIdioma(c) {
   c = (c || '').toLowerCase().replace('_', '-');
-  return IDIOMAS[c] || (c ? c.toUpperCase() : 'Unknown');
+  const clave = `js.browse.lang.${c}`;
+  const nombre = c ? window.mkT(clave) : clave;
+  if (nombre !== clave) return nombre;
+  return c ? c.toUpperCase() : window.mkT('js.browse.lang.und');
 }
 
 // Base language for comparing preferences: es-419 and spa are both Spanish.
@@ -134,7 +131,7 @@ function cargarFuente(plan, a, t) {
         return;
       }
       h.destroy();
-      mostrarError(`Playback error (${data.type}: ${data.details}).`, plan);
+      mostrarError(window.mkT('js.browse.playback_error', data.type, data.details), plan);
     });
     h.loadSource(url);
     h.attachMedia(video);
@@ -142,7 +139,7 @@ function cargarFuente(plan, a, t) {
     video.src = url;
     if (t > 0) video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true });
   } else {
-    mostrarError('This browser cannot play HLS.', plan);
+    mostrarError(window.mkT('js.browse.no_hls'), plan);
     return false;
   }
   return true;
@@ -175,7 +172,7 @@ function pintarOptim(o) {
   const pct = Math.round(o.porcentaje || 0);
   barra.hidden = false;
   barra.value = pct;
-  fase.textContent = o.fase === 'pendiente' ? 'Queued' : `Preparing… ${pct}%`;
+  fase.textContent = o.fase === 'pendiente' ? window.mkT('js.browse.queued') : window.mkT('js.browse.preparing_pct', pct);
 }
 
 function sondearOptim(id) {
@@ -198,7 +195,7 @@ function errorOptim(o) {
   btn.disabled = false;
   document.getElementById('optim-barra').hidden = true;
   document.getElementById('optim-prog').hidden = false;
-  document.getElementById('optim-fase').textContent = `Could not prepare the version: ${o.error || 'unknown error'}`;
+  document.getElementById('optim-fase').textContent = window.mkT('js.browse.optim_failed', o.error || window.mkT('js.browse.unknown_error'));
 }
 
 function ofrecerOptim(id, o) {
@@ -229,11 +226,11 @@ async function iniciar() {
       body: JSON.stringify(capacidades()),
     });
   } catch (e) {
-    mostrarError('Could not reach the server.');
+    mostrarError(window.mkT('js.browse.no_server'));
     return;
   }
   if (resp.status === 409) {
-    mostrarError('The file is not ready yet; try again in a few minutes.');
+    mostrarError(window.mkT('js.browse.not_ready'));
     return;
   }
   if (!resp.ok) {
@@ -246,19 +243,19 @@ async function iniciar() {
     if (plan.externo_caduca_h) document.getElementById('caduca-h').textContent = plan.externo_caduca_h;
   }
   if (plan.via === 'externo') {
-    mostrarError(`External · ${plan.motivo}`, plan);
+    mostrarError(window.mkT('js.browse.via_external', plan.motivo), plan);
     if (plan.optim) ofrecerOptim(id, plan.optim);
     return;
   }
   const ok = plan.via === 'hls' ? cargarHls(plan, prepararAudio(plan)) : cargarDirecto(plan);
-  if (ok) estado.textContent = `${plan.via === 'hls' ? 'HLS' : 'Direct'} · ${plan.motivo}`;
-  if (ok && posIni() > 0) estado.textContent += ` · Resuming at ${mmss(posIni())}`;
+  if (ok) estado.textContent = `${plan.via === 'hls' ? 'HLS' : window.mkT('js.browse.via_direct')} · ${plan.motivo}`;
+  if (ok && posIni() > 0) estado.textContent += window.mkT('js.browse.resuming_at', mmss(posIni()));
   if (ok && (plan.subs || []).length) {
     try {
       const m = await import(video.dataset.subs);
       m.iniciarSubs({ video, fileID: id, subs: plan.subs, nombreIdioma, idiomaBase, estado });
     } catch (e) {
-      estado.textContent += ' · Could not load the subtitles module.';
+      estado.textContent += window.mkT('js.browse.subs_module');
     }
   }
 }
@@ -267,7 +264,7 @@ async function iniciar() {
 
 // Failure of the element itself (direct or native HLS): offer the external player.
 video.addEventListener('error', () => {
-  estado.textContent = 'The browser could not play this file.';
+  estado.textContent = window.mkT('js.browse.cannot_play');
   if (externo.getAttribute('href') !== '#') mostrarExterno(externo.href, true);
 });
 
@@ -312,6 +309,6 @@ video.addEventListener('ended', () => {
   if (sig) {
     const b = document.getElementById('siguiente');
     if (b) b.classList.add('destacado');
-    estado.textContent = 'End of episode';
+    estado.textContent = window.mkT('js.browse.end_episode');
   }
 });

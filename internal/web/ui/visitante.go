@@ -20,3 +20,19 @@ func VisitanteDe(ctx context.Context) Visitante {
 	v, _ := ctx.Value(claveVisitante{}).(Visitante)
 	return v
 }
+
+type claveRuta struct{}
+
+// ConRuta returns a derived context that stores the path of the current page (for the
+// language switcher's way back).
+func ConRuta(ctx context.Context, ruta string) context.Context {
+	return context.WithValue(ctx, claveRuta{}, ruta)
+}
+
+// RutaDe returns the path of the current page, or "/" if none was stored.
+func RutaDe(ctx context.Context) string {
+	if r, ok := ctx.Value(claveRuta{}).(string); ok && r != "" {
+		return r
+	}
+	return "/"
+}

@@ -13,23 +13,23 @@ templ iconoLupa() {
 
 // Buscar is the /buscar page: large field, genre chips and results (buscar.js updates them while typing).
 templ Buscar(css string, v BuscarVista) {
-	@LayoutNuevoEn("Search", css, "buscar") {
+	@LayoutNuevoEn(tr(ctx, "browse.search.title"), css, "buscar") {
 		<div class="mk-resultados mk-buscar">
-			<h1 class="mk-solo-lectores">Search</h1>
+			<h1 class="mk-solo-lectores">{ tr(ctx, "browse.search.title") }</h1>
 			<div class="mk-buscar-cab">
 				<form id="buscar" class="mk-busca grande" method="get" action="/buscar" role="search">
 					<label class="dp-field" for="q">
 						@iconoLupa()
-						<span class="mk-solo-lectores">Search titles</span>
-						<input id="q" type="search" name="q" value={ v.Q } placeholder="Search titles" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search" if v.Q == "" {
+						<span class="mk-solo-lectores">{ tr(ctx, "browse.search.label") }</span>
+						<input id="q" type="search" name="q" value={ v.Q } placeholder={ tr(ctx, "browse.search.label") } maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search" if v.Q == "" {
 							autofocus
 						}/>
-						<button id="q-borrar" class="mk-borrar" type="button" aria-label="Clear text" hidden>
+						<button id="q-borrar" class="mk-borrar" type="button" aria-label={ tr(ctx, "browse.search.clear_text") } hidden>
 							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
 						</button>
 					</label>
 					<input type="hidden" name="genero" value={ v.Genero }/>
-					<button class="mk-solo-lectores" type="submit">Search</button>
+					<button class="mk-solo-lectores" type="submit">{ tr(ctx, "browse.search.title") }</button>
 				</form>
 			</div>
 			<p id="anuncio" class="mk-solo-lectores" role="status" aria-live="polite"></p>
@@ -44,17 +44,17 @@ templ Buscar(css string, v BuscarVista) {
 templ ResultadosBuscar(v BuscarVista) {
 	<div class="mk-res" data-total={ itoa(int64(len(v.Titulos))) }>
 		if v.Vacia {
-			@estadoVacio("No titles", "Your library is empty", "Nothing has been scanned yet. Your titles will show up here when the scan finishes.") {
+			@estadoVacio(tr(ctx, "browse.empty.lamp"), tr(ctx, "browse.empty.title"), tr(ctx, "browse.empty.text")) {
 			}
 		} else {
 			if v.Explorando() {
-				<h2 class="dp-label dp-muted">Browse by genre</h2>
+				<h2 class="dp-label dp-muted">{ tr(ctx, "browse.home.by_genre") }</h2>
 			}
-			<nav aria-label="Genres">
+			<nav aria-label={ tr(ctx, "browse.search.genres") }>
 				<ul class="mk-chips">
 					<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro(v.Q, "")) } if v.Genero == "" {
  aria-current="true"
-}>All</a></li>
+}>{ tr(ctx, "browse.search.all") }</a></li>
 					for _, g := range v.Generos {
 						<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro(v.Q, g)) } if v.Genero == g {
  aria-current="true"
@@ -62,10 +62,10 @@ templ ResultadosBuscar(v BuscarVista) {
 					}
 				</ul>
 			</nav>
-			<p class="mk-contador"><span class="dp-label dp-muted">{ v.contador() }</span></p>
+			<p class="mk-contador"><span class="dp-label dp-muted">{ v.contador(ctx) }</span></p>
 			if len(v.Titulos) == 0 {
-				@estadoVacio("No results", "Nothing found", "Try another name or remove the genre filter.") {
-					<div><a class="dp-btn ghost" href="/buscar">Clear search</a></div>
+				@estadoVacio(tr(ctx, "browse.search.no_results"), tr(ctx, "browse.search.nothing_found"), tr(ctx, "browse.search.try_another")) {
+					<div><a class="dp-btn ghost" href="/buscar">{ tr(ctx, "browse.search.clear") }</a></div>
 				}
 			} else {
 				<ul class="mk-rejilla">
@@ -76,7 +76,7 @@ templ ResultadosBuscar(v BuscarVista) {
 			}
 		}
 		if v.Q != "" && VisitanteDe(ctx).Solicitar {
-			<p class="mk-solicitar"><a href={ templ.SafeURL("/solicitar?q=" + url.QueryEscape(v.Q)) }>Not here? Request it</a></p>
+			<p class="mk-solicitar"><a href={ templ.SafeURL("/solicitar?q=" + url.QueryEscape(v.Q)) }>{ tr(ctx, "browse.search.request_it") }</a></p>
 		}
 	</div>
 }
@@ -84,12 +84,12 @@ templ ResultadosBuscar(v BuscarVista) {
 // Sugerencias is the search bar dropdown fragment: options of a listbox.
 templ Sugerencias(v SugerenciasVista) {
 	if len(v.Titulos) == 0 {
-		<div class="mk-sug-vacio" role="option" aria-disabled="true">No results</div>
+		<div class="mk-sug-vacio" role="option" aria-disabled="true">{ tr(ctx, "browse.search.no_results") }</div>
 	}
 	for i, t := range v.Titulos {
 		@sugerencia(i, t)
 	}
-	<a id="sug-todos" class="mk-sug-todos" role="option" href={ templ.SafeURL(rutaFiltro(v.Q, "")) }>See all results</a>
+	<a id="sug-todos" class="mk-sug-todos" role="option" href={ templ.SafeURL(rutaFiltro(v.Q, "")) }>{ tr(ctx, "browse.search.see_all") }</a>
 }
 
 // sugerencia is a compact row: thumbnail, name and "year · type".
@@ -102,7 +102,7 @@ templ sugerencia(i int, t store.TituloLista) {
 		}
 		<span class="mk-sug-txt">
 			<span class="mk-tarj-nombre">{ t.Nombre }</span>
-			<span class="dp-label dp-dim">{ lineaSugerencia(t) }</span>
+			<span class="dp-label dp-dim">{ lineaSugerencia(ctx, t) }</span>
 		</span>
 	</a>
 }
@@ -112,9 +112,9 @@ templ campoBarra() {
 	<form class="mk-bar-busca" method="get" action="/buscar" role="search">
 		<label class="dp-field" for="q-bar">
 			@iconoLupa()
-			<span class="mk-solo-lectores">Search titles</span>
-			<input id="q-bar" type="search" name="q" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder="Search titles  ( / )" maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
+			<span class="mk-solo-lectores">{ tr(ctx, "browse.search.label") }</span>
+			<input id="q-bar" type="search" name="q" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" placeholder={ tr(ctx, "browse.search.bar_placeholder") } maxlength="100" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="search" enterkeyhint="search"/>
 		</label>
-		<div id="sug" class="dp-frame mk-sug" role="listbox" aria-label="Suggestions" hidden></div>
+		<div id="sug" class="dp-frame mk-sug" role="listbox" aria-label={ tr(ctx, "browse.search.suggestions") } hidden></div>
 	</form>
 }

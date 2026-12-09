@@ -7,7 +7,7 @@ function etiqueta(s, nombreIdioma) {
   if (s.titulo) t += ` (${s.titulo})`;
   if (s.formato === 'sup') t += ' · PGS';
   if (s.formato === 'vob') t += ' · VobSub';
-  if (s.forzado) t += ' · forced';
+  if (s.forzado) t += ` · ${window.mkT('js.browse.forced')}`;
   return t;
 }
 
@@ -30,7 +30,7 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
 
   // Panel buttons: "Off" (-1) and one per track.
   const botones = [];
-  [['Off', -1], ...subs.map((s, i) => [etiqueta(s, nombreIdioma), i])].forEach(([texto, i]) => {
+  [[window.mkT('js.browse.subs_off_button'), -1], ...subs.map((s, i) => [etiqueta(s, nombreIdioma), i])].forEach(([texto, i]) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mk-rp-op';
@@ -151,23 +151,23 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
     t.src = `${base}${s.idx}.vtt`;
     video.appendChild(t);
     t.track.mode = 'showing';
-    if (n === seq) estado.textContent = 'Subtitles in basic mode (no styling).';
+    if (n === seq) estado.textContent = window.mkT('js.browse.subs_basic');
   }
 
   async function elegir(i) {
     const n = ++seq;
     quitar();
-    if (i < 0) { estado.textContent = 'Subtitles off.'; return; }
+    if (i < 0) { estado.textContent = window.mkT('js.browse.subs_off'); return; }
     const s = subs[i];
-    estado.textContent = 'Loading subtitles…';
+    estado.textContent = window.mkT('js.browse.subs_loading');
     try {
       const a = await (s.formato === 'sup' ? pgs(s) : s.formato === 'vob' ? vob(s) : ass(s));
       if (n !== seq) { a.destruir(); return; }
       activo = a;
-      estado.textContent = `Subtitles: ${etiqueta(s, nombreIdioma)}.`;
+      estado.textContent = window.mkT('js.browse.subs_on', etiqueta(s, nombreIdioma));
     } catch (e) {
       if (n !== seq) return;
-      if (s.formato === 'sup' || s.formato === 'vob') estado.textContent = `Could not load the ${s.formato === 'vob' ? 'VobSub' : 'PGS'} subtitles.`;
+      if (s.formato === 'sup' || s.formato === 'vob') estado.textContent = window.mkT('js.browse.subs_failed', s.formato === 'vob' ? 'VobSub' : 'PGS');
       else nativo(s, n);
     }
   }

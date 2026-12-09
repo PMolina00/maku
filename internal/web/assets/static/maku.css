@@ -777,3 +777,12 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance:none; appe
 .mk-pie { height:auto; min-height:28px; flex-wrap:wrap; }
 .mk-tmdb { margin-left:auto; font-size:11px; color:var(--ink-dim); }
 .mk-tmdb a { color:inherit; }
+.mk-idioma { display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin:0; }
+.mk-idioma-titulo { font-family:var(--f-mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-dim); padding:0 8px; }
+.mk-idioma button { min-height:32px; padding:0 8px; border:1px solid transparent; background:transparent; color:var(--ink-muted); font-family:var(--f-mono); font-size:11px; letter-spacing:.08em; cursor:pointer; }
+.mk-idioma button[aria-pressed="true"] { color:var(--signal); border-color:var(--signal); }
+.mk-idioma button:hover { color:var(--ink); }
+.mk-idioma button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; }
+.mk-menu-usuario-panel .mk-idioma { display:flex; padding:8px 8px; border-bottom:1px solid var(--line); }
+.mk-menu-usuario-panel .mk-idioma button { width:auto; min-height:36px; border:1px solid transparent; border-bottom:1px solid transparent; }
+.mk-menu-usuario-panel .mk-idioma button[aria-pressed="true"] { border-color:var(--signal); }

@@ -26,10 +26,10 @@
     const cargando = esperando && !video.paused;
     const l = $('lampara');
     l.className = `dp-lamp ${cargando ? 'caution' : video.paused ? 'idle' : ''}`;
-    l.textContent = cargando ? 'Loading' : video.paused ? 'Paused' : 'Playing';
+    l.textContent = window.mkT(cargando ? 'js.browse.loading' : video.paused ? 'js.browse.paused' : 'js.browse.playing');
     $('carga').hidden = !cargando;
     lienzo.toggleAttribute('data-rep', !video.paused);
-    $('btn-play').setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
+    $('btn-play').setAttribute('aria-label', window.mkT(video.paused ? 'js.browse.play' : 'js.browse.pause'));
   }
   ['waiting', 'stalled'].forEach((e) => video.addEventListener(e, () => { esperando = true; pintarEstado(); }));
   ['playing', 'canplay', 'seeked', 'pause', 'play', 'ended'].forEach((e) => video.addEventListener(e, () => {
@@ -53,7 +53,7 @@
     $('t-rest').textContent = `-${hms(d - t)}`;
     barra.setAttribute('aria-valuemax', String(Math.floor(d)));
     barra.setAttribute('aria-valuenow', String(Math.floor(t)));
-    barra.setAttribute('aria-valuetext', `${hms(t)} of ${hms(d)}`);
+    barra.setAttribute('aria-valuetext', window.mkT('js.browse.time_of', hms(t), hms(d)));
   }
   // End of the buffered range containing the current position (seconds), or 0.
   function finBufer() {
@@ -69,9 +69,9 @@
     $('barra-buf').style.width = `${d ? limitar(fin / d, 0, 1) * 100 : 0}%`;
     // Subtle technical readout (desktop only): buffer ahead and, with hls.js, estimated bandwidth.
     const h = window.makuHls && window.makuHls();
-    let t = `Buffer ${Math.max(0, Math.round(fin - video.currentTime))} s`;
+    let t = window.mkT('js.browse.buffer', Math.max(0, Math.round(fin - video.currentTime)));
     if (h && Number.isFinite(h.bandwidthEstimate) && h.bandwidthEstimate > 0) {
-      t += ` · Net ${(h.bandwidthEstimate / 1e6).toFixed(1)} Mb/s`;
+      t += window.mkT('js.browse.net', (h.bandwidthEstimate / 1e6).toFixed(1));
     }
     $('lect').textContent = t;
   }

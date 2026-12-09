@@ -32,7 +32,7 @@ func TestEtiquetasEstadoSolicitudesYAdmin(t *testing.T) {
 	var filas []SolicitudVista
 	var abiertas []SolicitudFila
 	for i, k := range claves {
-		filas = append(filas, SolicitudVista{Titulo: "T" + k, Estado: estadosSolicitud[k]})
+		filas = append(filas, SolicitudVista{Titulo: "T" + k, Estado: EtiquetaEstadoSolicitud(context.Background(), k)})
 		abiertas = append(abiertas, SolicitudFila{ID: int64(i + 1), Usuario: "u", Titulo: "T" + k, Estado: k})
 	}
 	ctx := ConVisitante(context.Background(), Visitante{Usuario: "admin", Administrar: true})

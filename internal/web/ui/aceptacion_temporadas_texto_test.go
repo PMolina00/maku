@@ -1,6 +1,9 @@
 package ui
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // TextoTemporadas formats seasons according to the kind.
 func TestAceptacionTextoTemporadas(t *testing.T) {
@@ -20,7 +23,7 @@ func TestAceptacionTextoTemporadas(t *testing.T) {
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
-			if got := TextoTemporadas(c.kind, c.temporadas); got != c.want {
+			if got := TextoTemporadas(context.Background(), c.kind, c.temporadas); got != c.want {
 				t.Errorf("TextoTemporadas(%q, %v) = %q, want %q", c.kind, c.temporadas, got, c.want)
 			}
 		})

@@ -3,6 +3,7 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
@@ -28,41 +30,39 @@ type lecturaSis struct {
 type telemetria struct {
 	mu     sync.Mutex
 	previa *lecturaSis
-	ultima []ui.MedidorVista
+	ultima []ui.MedidorVista // unlabeled: etiquetas y carga se aplican al devolver
+	carga  string
 }
 
 var sistema telemetria
 
 // medidoresSistema reads /proc and returns the CPU, RAM and outbound network gauges.
-func medidoresSistema() []ui.MedidorVista {
+func medidoresSistema(ctx context.Context) []ui.MedidorVista {
 	leer := func(p string) string { b, _ := os.ReadFile(p); return string(b) }
-	return sistema.medir(leer("/proc/stat"), leer("/proc/meminfo"), leer("/proc/loadavg"), leer("/proc/net/dev"), time.Now())
+	return sistema.medir(ctx, leer("/proc/stat"), leer("/proc/meminfo"), leer("/proc/loadavg"), leer("/proc/net/dev"), time.Now())
 }
 
 // medir computes the gauges from the contents of the /proc files and the reading time.
-func (s *telemetria) medir(stat, mem, carga, red string, ahora time.Time) []ui.MedidorVista {
+func (s *telemetria) medir(ctx context.Context, stat, mem, carga, red string, ahora time.Time) []ui.MedidorVista {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.previa != nil && ahora.Sub(s.previa.t) < time.Second && s.ultima != nil {
-		return s.ultima // nearly simultaneous queries: reuse the computation
+		return s.etiquetado(ctx) // nearly simultaneous queries: reuse the computation
 	}
 	total, ocioso, _ := parseStat(stat)
 	iface, tx := parseNetDev(red)
 	cpu := ui.MedidorVista{Clave: "cpu", Etiqueta: "CPU", Lectura: "—", Pct: -1}
-	net := ui.MedidorVista{Clave: "red", Etiqueta: "Outbound network", Lectura: "—", Pct: -1}
+	net := ui.MedidorVista{Clave: "red", Etiqueta: "", Lectura: "—", Pct: -1}
 	if p := s.previa; p != nil {
 		if dt := total - p.cpuTotal; total > p.cpuTotal && dt > 0 {
 			pct := int(min(100, (dt-(ocioso-p.cpuI))*100/dt))
-			cpu.Lectura, cpu.Pct, cpu.Precaucion = fmt.Sprintf("%d%%", pct), pct, pct >= umbralSistema
+			cpu.Lectura, cpu.Pct, cpu.Precaucion = fmt.Sprintf("%d", pct), pct, pct >= umbralSistema
 		}
 		if seg := ahora.Sub(p.t).Seconds(); p.iface == iface && iface != "" && tx >= p.tx && seg > 0 {
 			net.Lectura = bitsTexto(float64(tx-p.tx) * 8 / seg)
 		}
 	}
-	if l := primerCampo(carga); l != "" {
-		cpu.Lectura += " · load " + l
-	}
-	ram := ui.MedidorVista{Clave: "ram", Etiqueta: "Memory", Lectura: "—", Pct: -1}
+	ram := ui.MedidorVista{Clave: "ram", Etiqueta: "", Lectura: "—", Pct: -1}
 	if tot, disp, ok := parseMeminfo(mem); ok && tot > 0 {
 		usado := tot - min(disp, tot)
 		ram.Pct = int(usado * 100 / tot)
@@ -71,7 +71,23 @@ func (s *telemetria) medir(stat, mem, carga, red string, ahora time.Time) []ui.M
 	}
 	s.previa = &lecturaSis{t: ahora, cpuTotal: total, cpuI: ocioso, iface: iface, tx: tx}
 	s.ultima = []ui.MedidorVista{cpu, ram, net}
-	return s.ultima
+	s.carga = primerCampo(carga)
+	return s.etiquetado(ctx)
+}
+
+// etiquetado returns a copy of the last readings with the labels, the CPU percentage and the
+// load in the locale of ctx. The caller holds s.mu.
+func (s *telemetria) etiquetado(ctx context.Context) []ui.MedidorVista {
+	out := append([]ui.MedidorVista(nil), s.ultima...)
+	if out[0].Pct >= 0 {
+		out[0].Lectura = i18n.T(ctx, "admin.meter.cpu_pct", out[0].Pct)
+	}
+	if s.carga != "" {
+		out[0].Lectura += i18n.T(ctx, "admin.meter.load", s.carga)
+	}
+	out[1].Etiqueta = i18n.T(ctx, "admin.meter.memory")
+	out[2].Etiqueta = i18n.T(ctx, "admin.meter.network")
+	return out
 }
 
 func primerCampo(s string) string {

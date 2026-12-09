@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -40,7 +41,7 @@ func registrarPerfilesAdmin(mux *http.ServeMux, d Deps) {
 func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, color string) error) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.origin"), http.StatusForbidden)
 			return
 		}
 		cuenta, ok := cuentaDe(r)
@@ -50,7 +51,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.form"), http.StatusBadRequest)
 			return
 		}
 		var id int64
@@ -58,7 +59,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 			var err error
 			id, err = strconv.ParseInt(r.PathValue("id"), 10, 64)
 			if err != nil {
-				http.Error(w, "profile not allowed", http.StatusForbidden)
+				http.Error(w, i18n.T(r.Context(), "admin.http.profile_denied"), http.StatusForbidden)
 				return
 			}
 			p, existe, err := d.Store.PerfilDe(id)
@@ -67,7 +68,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 				return
 			}
 			if !existe || p.CuentaID != cuenta.ID {
-				http.Error(w, "profile not allowed", http.StatusForbidden)
+				http.Error(w, i18n.T(r.Context(), "admin.http.profile_denied"), http.StatusForbidden)
 				return
 			}
 		}
@@ -77,13 +78,13 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 			var msg string
 			switch {
 			case errors.Is(err, store.ErrDemasiadosPerfiles):
-				msg = "You already have the maximum of 6 profiles. Delete one before adding another."
+				msg = i18n.T(r.Context(), "admin.err.max_profiles")
 			case errors.Is(err, store.ErrUltimoPerfil):
-				msg = "You cannot delete your only profile."
+				msg = i18n.T(r.Context(), "admin.err.last_profile")
 			case !borrar && strings.TrimSpace(nombre) == "":
-				msg = "Enter a name for the profile."
-			case !borrar && strings.Contains(err.Error(), "already exists"):
-				msg = "You already have a profile with that name. Choose another."
+				msg = i18n.T(r.Context(), "admin.err.profile_name_empty")
+			case !borrar && errors.Is(err, store.ErrNombrePerfilRepetido):
+				msg = i18n.T(r.Context(), "admin.err.profile_name_repeated")
 			default:
 				errorPagina(w, r, err)
 				return

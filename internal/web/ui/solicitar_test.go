@@ -81,7 +81,8 @@ func TestSolicitarPagina(t *testing.T) {
 			if err := SolicitarPagina("/c.css", c.v).Render(ConVisitante(context.Background(), Visitante{Usuario: "ana"}), &sb); err != nil {
 				t.Fatal(err)
 			}
-			html := sb.String()
+			// The script strings (#mk-i18n) include "No results found"; check the markup only.
+			html := sinTextosJS(sb.String())
 			for _, s := range c.contiene {
 				if !strings.Contains(html, s) {
 					t.Errorf("missing %q", s)
@@ -94,4 +95,17 @@ func TestSolicitarPagina(t *testing.T) {
 			}
 		})
 	}
+}
+
+// sinTextosJS removes the #mk-i18n JSON block (strings for the page scripts) from html.
+func sinTextosJS(html string) string {
+	i := strings.Index(html, `<script id="mk-i18n"`)
+	if i < 0 {
+		return html
+	}
+	j := strings.Index(html[i:], "</script>")
+	if j < 0 {
+		return html
+	}
+	return html[:i] + html[i+j+len("</script>"):]
 }

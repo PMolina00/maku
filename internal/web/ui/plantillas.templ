@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/PMolina00/maku/internal/web/assets"
+import (
+	"github.com/PMolina00/maku/internal/i18n"
+	"github.com/PMolina00/maku/internal/web/assets"
+)
 
 
 // artesLogin are the generative covers of the sign-in screen mosaic.
@@ -24,7 +27,7 @@ templ LayoutNuevoEn(titulo, css, activa string) {
 // Without a session there is no navigation.
 templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 	<!DOCTYPE html>
-	<html lang="en" data-theme="sec9">
+	<html lang={ idiomaDe(ctx) } data-theme="sec9">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -32,14 +35,15 @@ templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 			<title>{ titulo } - maku</title>
 			<link rel="stylesheet" href={ css }/>
 			<script src={ assets.URLTema }></script>
+			@templ.JSONScript("mk-i18n", textosJS(ctx, false))
 			if sesion {
 				<script defer src={ assets.URLBuscar }></script>
 			}
 		</head>
 		<body class={ "dp dp-crt", templ.KV("mk-con-tabs", sesion) }>
-			<a class="mk-saltar" href="#contenido">Skip to content</a>
+			<a class="mk-saltar" href="#contenido">{ tr(ctx, "browse.layout.skip") }</a>
 			<header class="dp-bar">
-				<a class="dp-brand" href="/" aria-label="maku, home">
+				<a class="dp-brand" href="/" aria-label={ tr(ctx, "browse.layout.home_aria") }>
 					<svg class="dp-logo" viewBox="0 0 190 40" height="28" style="display:block;flex:none" role="img" aria-label="MAKU"><path d="M6 0H40V34L34 40H0V6Z" style="fill:var(--signal)"></path><path transform="translate(11.6 8) scale(.6)" d="M0 40V0H8L14 12L20 0H28V40H21V16L14 28L7 16V40Z" style="fill:var(--on-signal)"></path><path transform="translate(54 0)" fill-rule="evenodd" d="M0 40V0H8L14 12L20 0H28V40H21V16L14 28L7 16V40Z" style="fill:var(--ink)"></path><path transform="translate(90 0)" fill-rule="evenodd" d="M0 40L10 0H18L28 40H21L19.5 32H8.5L7 40Z M10.5 26H17.5L14 10Z" style="fill:var(--ink)"></path><path transform="translate(126 0)" fill-rule="evenodd" d="M0 0H7V16L19 0H28L14 19L28 40H20L7 24V40H0Z" style="fill:var(--ink)"></path><path transform="translate(162 0)" fill-rule="evenodd" d="M0 0H7V30L10 33H18L21 30V0H28V34L22 40H6L0 34Z" style="fill:var(--ink)"></path></svg>
 				</a>
 				<div class="mk-espacio"></div>
@@ -47,17 +51,17 @@ templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 					@campoBarra()
 				}
 				if sesion {
-					<nav class="dp-nav" aria-label="Main">
-						<a href="/" class={ templ.KV("on", activa == "inicio") }>Home</a>
+					<nav class="dp-nav" aria-label={ tr(ctx, "browse.nav.main") }>
+						<a href="/" class={ templ.KV("on", activa == "inicio") }>{ tr(ctx, "browse.nav.home") }</a>
 						if activa == "buscar" {
-							<a href="/buscar" class="on">Search</a>
+							<a href="/buscar" class="on">{ tr(ctx, "browse.nav.search") }</a>
 						}
 						if VisitanteDe(ctx).Administrar {
-							<a href="/admin" class={ templ.KV("on", activa == "admin") }>Admin</a>
+							<a href="/admin" class={ templ.KV("on", activa == "admin") }>{ tr(ctx, "browse.nav.admin") }</a>
 						}
 						if VisitanteDe(ctx).Solicitar {
-							<a href="/solicitar" class={ templ.KV("on", activa == "solicitar") }>Request</a>
-							<a href="/solicitudes" class={ templ.KV("on", activa == "solicitudes") }>My requests</a>
+							<a href="/solicitar" class={ templ.KV("on", activa == "solicitar") }>{ tr(ctx, "browse.nav.request") }</a>
+							<a href="/solicitudes" class={ templ.KV("on", activa == "solicitudes") }>{ tr(ctx, "browse.nav.my_requests") }</a>
 						}
 						@menuUsuario(false)
 					</nav>
@@ -67,28 +71,31 @@ templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 				{ children... }
 			</main>
 			<footer class="dp-status mk-pie">
-				<span class="dp-lamp">Online</span>
+				<span class="dp-lamp">{ tr(ctx, "browse.layout.online") }</span>
 				<span class="dp-label dp-dim">maku</span>
+				if !sesion {
+					@selectorIdioma()
+				}
 				@atribucionTMDB()
 			</footer>
 			if sesion {
-				<nav class="dp-tabbar" aria-label="Main (mobile)">
+				<nav class="dp-tabbar" aria-label={ tr(ctx, "browse.nav.main_mobile") }>
 					<a href="/" class={ templ.KV("on", activa == "inicio") }>
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"></path></svg>
-						Home
+						{ tr(ctx, "browse.nav.home") }
 					</a>
 					<a href="/buscar" class={ templ.KV("on", activa == "buscar") }>
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="M16 16l4 4"></path></svg>
-						Search
+						{ tr(ctx, "browse.nav.search") }
 					</a>
 					if VisitanteDe(ctx).Administrar {
 						<a href="/admin" class={ templ.KV("on", activa == "admin") }>
 							<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"></path></svg>
-							Admin
+							{ tr(ctx, "browse.nav.admin") }
 						</a>
 					}
 					if VisitanteDe(ctx).Solicitar {
-						<a href="/solicitar" class={ templ.KV("on", activa == "solicitar") }>Request</a>
+						<a href="/solicitar" class={ templ.KV("on", activa == "solicitar") }>{ tr(ctx, "browse.nav.request") }</a>
 					}
 					@menuUsuario(true)
 				</nav>
@@ -115,17 +122,29 @@ func nombreMenu(v Visitante) string {
 // menuUsuario groups Switch profile, My account and Sign out; abajo opens it upwards (bottom bar).
 templ menuUsuario(abajo bool) {
 	<details class={ "mk-menu-usuario", templ.KV("mk-menu-usuario-abajo", abajo) }>
-		<summary class="mk-menu-usuario-chip" if VisitanteDe(ctx).Color != "" { style={ estiloColor(VisitanteDe(ctx).Color) } } aria-label={ "User menu: " + nombreMenu(VisitanteDe(ctx)) }>{ nombreMenu(VisitanteDe(ctx)) }</summary>
+		<summary class="mk-menu-usuario-chip" if VisitanteDe(ctx).Color != "" { style={ estiloColor(VisitanteDe(ctx).Color) } } aria-label={ tr(ctx, "browse.menu.aria", nombreMenu(VisitanteDe(ctx))) }>{ nombreMenu(VisitanteDe(ctx)) }</summary>
 		<div class="mk-menu-usuario-panel">
-			<a href="/perfiles">Switch profile</a>
-			<a href="/cuenta">My account</a>
-			<form method="post" action="/logout"><button type="submit">Sign out</button></form>
+			<a href="/perfiles">{ tr(ctx, "browse.menu.switch_profile") }</a>
+			<a href="/cuenta">{ tr(ctx, "browse.menu.account") }</a>
+			@selectorIdioma()
+			<form method="post" action="/logout"><button type="submit">{ tr(ctx, "browse.menu.sign_out") }</button></form>
 		</div>
 	</details>
 }
 
+// selectorIdioma switches the UI language; each option is written in its own language.
+templ selectorIdioma() {
+	<form class="mk-idioma" method="post" action="/idioma">
+		<input type="hidden" name="volver" value={ RutaDe(ctx) }/>
+		<span class="mk-idioma-titulo">{ tr(ctx, "language.switch") }</span>
+		for _, l := range i18n.Locales {
+			<button type="submit" name="lang" value={ string(l) } lang={ string(l) } aria-pressed={ aprietan(l == i18n.De(ctx)) }>{ l.Nombre() }</button>
+		}
+	</form>
+}
+
 templ Login(css, mensaje string) {
-	@LayoutNuevo("Sign in", css, false) {
+	@LayoutNuevo(tr(ctx, "browse.login.title"), css, false) {
 		<div class="mk-login">
 			<div class="mk-login-arte" aria-hidden="true">
 				<div class="mk-login-mosaico">
@@ -135,28 +154,28 @@ templ Login(css, mensaje string) {
 				</div>
 				<div class="mk-login-velo"></div>
 				<div class="mk-login-texto">
-					<div class="dp-label dp-dim">Your server // Your catalog</div>
-					<h2 class="dp-title dp-glow">The curtain<br/>rises</h2>
+					<div class="dp-label dp-dim">{ tr(ctx, "browse.login.tagline") }</div>
+					<h2 class="dp-title dp-glow">{ tr(ctx, "browse.login.curtain1") }<br/>{ tr(ctx, "browse.login.curtain2") }</h2>
 				</div>
 			</div>
 			<div class="mk-login-panel">
 				<div>
-					<div class="dp-label dp-signal">Sign in</div>
-					<h1 class="dp-display">Sign in to MAKU</h1>
+					<div class="dp-label dp-signal">{ tr(ctx, "browse.login.label") }</div>
+					<h1 class="dp-display">{ tr(ctx, "browse.login.heading") }</h1>
 				</div>
 				if mensaje != "" {
 					<p role="alert" class="mk-aviso">{ mensaje }</p>
 				}
 				<form method="post" action="/login">
 					<label for="usuario">
-						<span class="dp-label dp-dim">Username</span>
-						<span class="dp-field"><input id="usuario" type="text" name="usuario" placeholder="Your username" autocomplete="username" autofocus required/></span>
+						<span class="dp-label dp-dim">{ tr(ctx, "browse.login.username") }</span>
+						<span class="dp-field"><input id="usuario" type="text" name="usuario" placeholder={ tr(ctx, "browse.login.username_ph") } autocomplete="username" autofocus required/></span>
 					</label>
 					<label for="clave">
-						<span class="dp-label dp-dim">Password</span>
-						<span class="dp-field"><input id="clave" type="password" name="clave" placeholder="Enter your password" autocomplete="current-password" required/></span>
+						<span class="dp-label dp-dim">{ tr(ctx, "browse.login.password") }</span>
+						<span class="dp-field"><input id="clave" type="password" name="clave" placeholder={ tr(ctx, "browse.login.password_ph") } autocomplete="current-password" required/></span>
 					</label>
-					<button class="dp-btn primary lg" type="submit">Sign in</button>
+					<button class="dp-btn primary lg" type="submit">{ tr(ctx, "browse.login.submit") }</button>
 				</form>
 			</div>
 		</div>
@@ -165,19 +184,19 @@ templ Login(css, mensaje string) {
 
 // Error is the error page with the real HTTP status code; 404 has its own title.
 templ Error(css string, codigo int, mensaje string) {
-	@LayoutNuevo("Error", css, true) {
+	@LayoutNuevo(tr(ctx, "browse.error.title"), css, true) {
 		<div class="mk-error">
 			<section class="dp-frame" aria-labelledby="t-error">
 				<div class="mk-error-cabeza">
-					<span class="dp-label">Error</span>
+					<span class="dp-label">{ tr(ctx, "browse.error.title") }</span>
 				</div>
 				<div class="mk-error-codigo" aria-hidden="true">
 					<span class="dp-readout dp-signal dp-glow">{ itoa(int64(codigo)) }</span>
 				</div>
 				<div class="mk-error-cuerpo">
-					<h1 id="t-error" class="dp-display">{ tituloError(codigo) }</h1>
+					<h1 id="t-error" class="dp-display">{ tituloError(ctx, codigo) }</h1>
 					<p class="dp-muted">{ mensaje }</p>
-					<a class="dp-btn primary" href="/">Back to home</a>
+					<a class="dp-btn primary" href="/">{ tr(ctx, "browse.error.back_home") }</a>
 				</div>
 			</section>
 		</div>
@@ -189,7 +208,7 @@ templ Error(css string, codigo int, mensaje string) {
 // No CRT layer: no continuous effects over the video.
 templ LayoutReproductor(titulo, css string) {
 	<!DOCTYPE html>
-	<html lang="en" data-theme="sec9">
+	<html lang={ idiomaDe(ctx) } data-theme="sec9">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -197,6 +216,7 @@ templ LayoutReproductor(titulo, css string) {
 			<title>{ titulo } - maku</title>
 			<link rel="stylesheet" href={ css }/>
 			<script src={ assets.URLTema }></script>
+			@templ.JSONScript("mk-i18n", textosJS(ctx, true))
 		</head>
 		<body class="dp mk-repro">
 			{ children... }
@@ -211,8 +231,8 @@ templ Reproductor(css, hls, player, controles, subs string, v ReproVista) {
 			<video id="video" class="mk-rp-video" playsinline preload="metadata" data-file={ itoa(v.FileID) } data-subs={ subs } data-pos={ ftoa(v.Pos) } data-siguiente={ v.Siguiente }></video>
 			<div id="optim-caja" class="dp-frame mk-rp-optim" hidden>
 				<div class="mk-rp-optim-cuerpo">
-					<p id="optim-texto">This video cannot be played in the browser as is. maku can prepare a compatible version in the background; it may take a while.</p>
-					<button id="optim-btn" type="button" class="dp-btn primary">Prepare compatible version</button>
+					<p id="optim-texto">{ tr(ctx, "browse.player.optim_text") }</p>
+					<button id="optim-btn" type="button" class="dp-btn primary">{ tr(ctx, "browse.player.optim_button") }</button>
 					<p id="optim-prog" hidden>
 						<progress id="optim-barra" class="mk-progreso" max="100" value="0" aria-labelledby="optim-fase"></progress>
 						<span id="optim-fase" class="dp-sm" role="status" aria-live="polite"></span>
@@ -220,7 +240,7 @@ templ Reproductor(css, hls, player, controles, subs string, v ReproVista) {
 				</div>
 			</div>
 			<div class="mk-rp-top">
-				<a class="mk-rp-b" href={ templ.SafeURL(rutaTitulo(v.TitleID)) } aria-label="Back to details">
+				<a class="mk-rp-b" href={ templ.SafeURL(rutaTitulo(v.TitleID)) } aria-label={ tr(ctx, "browse.player.back") }>
 					<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
 				</a>
 				<div class="mk-rp-tit">
@@ -229,42 +249,42 @@ templ Reproductor(css, hls, player, controles, subs string, v ReproVista) {
 						<span class="dp-label dp-dim">{ v.Episodio }</span>
 					}
 				</div>
-				<span id="lampara" class="dp-lamp idle">Paused</span>
+				<span id="lampara" class="dp-lamp idle">{ tr(ctx, "browse.player.paused") }</span>
 			</div>
 			<div class="mk-rp-bot">
-				<div id="panel" class="dp-frame mk-rp-panel" role="group" aria-label="Audio and subtitles" tabindex="-1" hidden>
+				<div id="panel" class="dp-frame mk-rp-panel" role="group" aria-label={ tr(ctx, "browse.player.audio_subs") } tabindex="-1" hidden>
 					<section id="audio-ctl" hidden>
-						<h2 class="dp-label dp-dim">Audio</h2>
+						<h2 class="dp-label dp-dim">{ tr(ctx, "browse.player.audio") }</h2>
 						<div id="audio-lista" class="mk-rp-lista"></div>
 					</section>
 					<section id="subs-ctl" hidden>
-						<h2 class="dp-label dp-dim">Subtitles</h2>
+						<h2 class="dp-label dp-dim">{ tr(ctx, "browse.player.subtitles") }</h2>
 						<div id="subs-lista" class="mk-rp-lista"></div>
 					</section>
 					<section>
-						<h2 class="dp-label dp-dim">Speed</h2>
+						<h2 class="dp-label dp-dim">{ tr(ctx, "browse.player.speed") }</h2>
 						<div id="vel-lista" class="mk-rp-lista fila">
-							<button type="button" class="mk-rp-op" data-vel="0.75" aria-pressed="false">0.75×</button>
+							<button type="button" class="mk-rp-op" data-vel="0.75" aria-pressed="false">{ tr(ctx, "browse.player.speed_075") }</button>
 							<button type="button" class="mk-rp-op" data-vel="1" aria-pressed="true">1×</button>
-							<button type="button" class="mk-rp-op" data-vel="1.25" aria-pressed="false">1.25×</button>
-							<button type="button" class="mk-rp-op" data-vel="1.5" aria-pressed="false">1.5×</button>
+							<button type="button" class="mk-rp-op" data-vel="1.25" aria-pressed="false">{ tr(ctx, "browse.player.speed_125") }</button>
+							<button type="button" class="mk-rp-op" data-vel="1.5" aria-pressed="false">{ tr(ctx, "browse.player.speed_15") }</button>
 						</div>
 					</section>
 					<section id="externo-caja" hidden>
-						<h2 class="dp-label dp-dim">External player</h2>
+						<h2 class="dp-label dp-dim">{ tr(ctx, "browse.player.external") }</h2>
 						<div class="mk-rp-lista fila">
-							<a id="externo" class="mk-rp-op" href="#" hidden>Open in external player</a>
-							<button id="copiar" type="button" class="mk-rp-op">Copy link</button>
+							<a id="externo" class="mk-rp-op" href="#" hidden>{ tr(ctx, "browse.player.external_open") }</a>
+							<button id="copiar" type="button" class="mk-rp-op">{ tr(ctx, "browse.player.copy_link") }</button>
 						</div>
-						<input id="enlace-ext" class="enlace-ext" type="text" readonly hidden aria-label="Link for the external player"/>
-						<p class="dp-sm dp-dim">For mpv or VLC. The link expires in <span id="caduca-h">12</span> hours.</p>
+						<input id="enlace-ext" class="enlace-ext" type="text" readonly hidden aria-label={ tr(ctx, "browse.player.external_link") }/>
+						<p class="dp-sm dp-dim">{ tr(ctx, "browse.player.expires_before") }<span id="caduca-h">12</span>{ tr(ctx, "browse.player.expires_after") }</p>
 					</section>
 				</div>
-				<p id="estado" class="mk-rp-estado dp-sm" role="status" aria-live="polite">Preparing playback…</p>
+				<p id="estado" class="mk-rp-estado dp-sm" role="status" aria-live="polite">{ tr(ctx, "browse.player.preparing") }</p>
 				<div id="carga" class="mk-skel mk-rp-carga" hidden></div>
 				<div class="mk-rp-tiempo">
 					<span id="t-act" class="dp-readout">0:00</span>
-					<div id="barra" class="mk-rp-barra" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
+					<div id="barra" class="mk-rp-barra" role="slider" tabindex="0" aria-label={ tr(ctx, "browse.player.position") } aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
 						<i id="barra-buf"></i>
 						<i id="barra-pos"></i>
 						<b id="barra-tirador"></b>
@@ -272,36 +292,36 @@ templ Reproductor(css, hls, player, controles, subs string, v ReproVista) {
 					<span id="t-rest" class="dp-readout">-0:00</span>
 				</div>
 				<div class="mk-rp-fila">
-					<button id="btn-play" type="button" class="mk-rp-b primario" aria-label="Play">
+					<button id="btn-play" type="button" class="mk-rp-b primario" aria-label={ tr(ctx, "browse.player.play") }>
 						<svg class="i-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg>
 						<svg class="i-pausa" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"></path></svg>
 					</button>
-					<button id="btn-atras" type="button" class="mk-rp-b" aria-label="Back 10 seconds">
+					<button id="btn-atras" type="button" class="mk-rp-b" aria-label={ tr(ctx, "browse.player.back10") }>
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"></path></svg>
 						<span class="mk-rp-n">10</span>
 					</button>
-					<button id="btn-adelante" type="button" class="mk-rp-b" aria-label="Forward 10 seconds">
+					<button id="btn-adelante" type="button" class="mk-rp-b" aria-label={ tr(ctx, "browse.player.forward10") }>
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"></path></svg>
 						<span class="mk-rp-n">10</span>
 					</button>
-					<button id="btn-mudo" type="button" class="mk-rp-b" aria-label="Mute" aria-pressed="false">
+					<button id="btn-mudo" type="button" class="mk-rp-b" aria-label={ tr(ctx, "browse.player.mute") } aria-pressed="false">
 						<svg class="i-vol" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"></path></svg>
 						<svg class="i-mudo" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"></path></svg>
 					</button>
-					<input id="vol" class="mk-rp-vol" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"/>
+					<input id="vol" class="mk-rp-vol" type="range" min="0" max="1" step="0.05" value="1" aria-label={ tr(ctx, "browse.player.volume") }/>
 					<span id="lect" class="mk-rp-lect dp-label dp-dim" aria-hidden="true"></span>
 					<span class="mk-espacio"></span>
-					<button id="btn-panel" type="button" class="mk-rp-b" aria-label="Audio and subtitles" aria-expanded="false" aria-controls="panel">
+					<button id="btn-panel" type="button" class="mk-rp-b" aria-label={ tr(ctx, "browse.player.audio_subs") } aria-expanded="false" aria-controls="panel">
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 5h18v12H9l-4 3v-3H3zM7 10h4M13 10h4M7 13h6"></path></svg>
-						<span class="mk-rp-txt">Audio and subs</span>
+						<span class="mk-rp-txt">{ tr(ctx, "browse.player.audio_subs_short") }</span>
 					</button>
 					if v.Siguiente != "" {
-						<a id="siguiente" class="mk-rp-b" href={ templ.SafeURL(v.Siguiente) } aria-label="Next episode">
+						<a id="siguiente" class="mk-rp-b" href={ templ.SafeURL(v.Siguiente) } aria-label={ tr(ctx, "browse.player.next_episode") }>
 							<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5l10 7-10 7zM17 5h2v14h-2z"></path></svg>
-							<span class="mk-rp-txt">Next</span>
+							<span class="mk-rp-txt">{ tr(ctx, "browse.player.next") }</span>
 						</a>
 					}
-					<button id="pantalla" type="button" class="mk-rp-b" aria-label="Fullscreen" aria-pressed="false">
+					<button id="pantalla" type="button" class="mk-rp-b" aria-label={ tr(ctx, "browse.player.fullscreen") } aria-pressed="false">
 						<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
 					</button>
 				</div>

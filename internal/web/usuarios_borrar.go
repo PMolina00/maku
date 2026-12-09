@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
 )
@@ -14,11 +15,11 @@ func init() { registrarRutas(registrarUsuariosBorrar) }
 func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("POST /admin/usuarios/{id}/borrar", exigirPermiso("cuentas", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.origin"), http.StatusForbidden)
 			return
 		}
 		noExiste := func() {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "admin.err.no_account")))
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
@@ -27,7 +28,7 @@ func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.form"), http.StatusBadRequest)
 			return
 		}
 		c, ok, err := d.Store.CuentaPorID(id)
@@ -41,9 +42,9 @@ func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 		}
 		msg := ""
 		if yo, _ := cuentaDe(r); yo.ID == c.ID {
-			msg = "You cannot delete the account you are signed in with."
+			msg = i18n.T(r.Context(), "admin.err.delete_self")
 		} else if r.PostForm.Get("confirmar") != c.Usuario {
-			msg = "Type the username to confirm the deletion."
+			msg = i18n.T(r.Context(), "admin.err.delete_confirm")
 		} else if c.Rol == "admin" && c.Activa {
 			n, err := d.Store.ContarAdmins()
 			if err != nil {
@@ -51,7 +52,7 @@ func registrarUsuariosBorrar(mux *http.ServeMux, d Deps) {
 				return
 			}
 			if n <= 1 {
-				msg = "The last active admin account cannot be deleted."
+				msg = i18n.T(r.Context(), "admin.err.delete_last_admin")
 			}
 		}
 		if msg != "" {

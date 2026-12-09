@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"testing"
 
 	"github.com/PMolina00/maku/internal/store"
@@ -22,7 +23,7 @@ func TestFilasSolicitudesTemporadas(t *testing.T) {
 		{CuentaID: cuenta, Kind: "show", Titulo: "S1", Temporadas: []int{0, 1}},
 		{CuentaID: cuenta, Kind: "show", Titulo: "S2"},
 	}
-	filas, err := filasSolicitudes(st, l)
+	filas, err := filasSolicitudes(context.Background(), st, l)
 	if err != nil {
 		t.Fatal(err)
 	}

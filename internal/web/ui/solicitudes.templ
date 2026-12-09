@@ -2,20 +2,20 @@ package ui
 
 // Solicitudes is the My requests page: what the account requested and its status.
 templ Solicitudes(css string, filas []SolicitudVista) {
-	@LayoutNuevo("My requests", css, true) {
+	@LayoutNuevo(tr(ctx, "requests.mine.title"), css, true) {
 		<div class="mk-ident">
-			<h1 class="dp-display">My requests</h1>
+			<h1 class="dp-display">{ tr(ctx, "requests.mine.title") }</h1>
 			if len(filas) == 0 {
 				<section class="dp-frame mk-marco">
 					<div class="mk-vacio-cuerpo">
-						<p class="dp-muted">You haven't requested anything yet.</p>
+						<p class="dp-muted">{ tr(ctx, "requests.mine.empty") }</p>
 						if VisitanteDe(ctx).Solicitar {
-							<a class="dp-btn primary" href="/solicitar">Request a title</a>
+							<a class="dp-btn primary" href="/solicitar">{ tr(ctx, "requests.mine.request_title") }</a>
 						}
 					</div>
 				</section>
 			} else {
-				<ul class="mk-lista" aria-label="My requests">
+				<ul class="mk-lista" aria-label={ tr(ctx, "requests.mine.title") }>
 					for _, f := range filas {
 						<li class="dp-frame mk-cand">
 							<div class="mk-cand-texto">
@@ -35,14 +35,14 @@ templ Solicitudes(css string, filas []SolicitudVista) {
 									<span class="dp-muted">{ f.Detalle }</span>
 								}
 								if f.TituloID > 0 {
-									<a href={ templ.SafeURL("/title/" + idTexto(f.TituloID)) }>View details</a>
+									<a href={ templ.SafeURL("/title/" + idTexto(f.TituloID)) }>{ tr(ctx, "requests.mine.view_details") }</a>
 								}
 							</div>
 							<div class="mk-cand-lado">
 								<span class={ "dp-chip mk-estado", claseEstadoSolicitud(f.Estado) }>{ f.Estado }</span>
 								if f.Reintentar {
 									<form method="post" action={ templ.SafeURL("/solicitudes/" + idTexto(f.ID) + "/reintentar") }>
-										<button class="dp-btn ghost sm" type="submit">Retry</button>
+										<button class="dp-btn ghost sm" type="submit">{ tr(ctx, "requests.mine.retry") }</button>
 									</form>
 								}
 							</div>

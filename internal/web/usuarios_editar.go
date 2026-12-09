@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -17,7 +18,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 	cargar := func(w http.ResponseWriter, r *http.Request) (store.Cuenta, bool) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "admin.err.no_account")))
 			return store.Cuenta{}, false
 		}
 		c, ok, err := d.Store.CuentaPorID(id)
@@ -26,7 +27,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 			return store.Cuenta{}, false
 		}
 		if !ok {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "admin.err.no_account")))
 			return store.Cuenta{}, false
 		}
 		return c, true
@@ -46,7 +47,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 
 	mux.HandleFunc("POST /admin/usuarios/{id}", exigirPermiso("cuentas", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.origin"), http.StatusForbidden)
 			return
 		}
 		c, ok := cargar(w, r)
@@ -55,7 +56,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.form"), http.StatusBadRequest)
 			return
 		}
 		eraAdminActivo := c.Rol == "admin" && c.Activa
@@ -79,7 +80,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 				// The stored state is shown, not the rejected one.
 				orig, _, _ := d.Store.CuentaPorID(c.ID)
 				pintar(w, r, http.StatusBadRequest, ui.UsuarioEditar(assets.URLCSS,
-					vista(orig, "You cannot remove the admin role from, or disable, the last active admin account.")))
+					vista(orig, i18n.T(r.Context(), "admin.err.demote_last_admin"))))
 				return
 			}
 		}

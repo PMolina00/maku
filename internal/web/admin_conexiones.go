@@ -6,14 +6,14 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/solicitud"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-const notaSolicitudesOff = "Requests are disabled: TMDB is required."
-
-var estadosConexion = map[string]string{"conectado": "Connected", "sin configurar": "Not configured", "error": "Error"}
+// estadosConexion maps the state reported by solicitud.Conexion to its message key.
+var estadosConexion = map[string]string{"conectado": "requests.conn.connected", "sin configurar": "requests.conn.not_configured", "error": "requests.conn.error"}
 
 func init() { registrarRutas(registrarAdminConexiones) }
 
@@ -25,7 +25,7 @@ func guion(s string) string {
 }
 
 // ultimoFallo is the reason and date of the most recent failed request of that type ("" if none).
-func (d Deps) ultimoFallo(kind string) (string, error) {
+func (d Deps) ultimoFallo(ctx context.Context, kind string) (string, error) {
 	fallidas, err := d.Store.SolicitudesPorEstado("fallida")
 	if err != nil {
 		return "", fmt.Errorf("failed requests: %w", err)
@@ -33,20 +33,20 @@ func (d Deps) ultimoFallo(kind string) (string, error) {
 	masRecientes(fallidas)
 	for _, s := range fallidas {
 		if s.Kind == kind {
-			return fmt.Sprintf("%s (%s)", s.Motivo, time.Unix(s.Actualizada, 0).Local().Format("2006-01-02 15:04")), nil
+			return fmt.Sprintf("%s (%s)", s.Motivo, i18n.FechaMinutos(ctx, time.Unix(s.Actualizada, 0).Local())), nil
 		}
 	}
 	return "", nil
 }
 
 func (d Deps) conexionesVista(ctx context.Context) (ui.ConexionesVista, error) {
-	tmdb := ui.ConexionFila{Titulo: "TMDB", Estado: "Not configured"}
+	tmdb := ui.ConexionFila{Titulo: "TMDB", Estado: i18n.T(ctx, "requests.conn.not_configured")}
 	if d.TMDB != nil {
 		cctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		defer cancel()
-		tmdb.Estado, tmdb.URL, tmdb.Version = "Connected", d.TMDB.Base, "API v3"
+		tmdb.Estado, tmdb.URL, tmdb.Version = i18n.T(ctx, "requests.conn.connected"), d.TMDB.Base, "API v3"
 		if err := d.TMDB.Comprobar(cctx); err != nil {
-			tmdb.Estado, tmdb.UltimoError = "Error", err.Error()
+			tmdb.Estado, tmdb.UltimoError = i18n.T(ctx, "requests.conn.error"), err.Error()
 		}
 	}
 	v := ui.ConexionesVista{}
@@ -54,16 +54,16 @@ func (d Deps) conexionesVista(ctx context.Context) (ui.ConexionesVista, error) {
 	if d.Solicitudes != nil {
 		conex = d.Solicitudes.Conexiones(ctx)
 	} else {
-		v.Nota = notaSolicitudesOff
+		v.Nota = i18n.T(ctx, "requests.admin.conn.off")
 		conex = []solicitud.Conexion{{Nombre: "Radarr", Estado: "sin configurar"}, {Nombre: "Sonarr", Estado: "sin configurar"}}
 	}
 	filas := []ui.ConexionFila{tmdb}
 	for i, c := range conex {
-		f := ui.ConexionFila{Titulo: c.Nombre, Estado: estadosConexion[c.Estado], URL: c.URL, Version: c.Version, UltimoError: c.Error}
+		f := ui.ConexionFila{Titulo: c.Nombre, Estado: i18n.T(ctx, estadosConexion[c.Estado]), URL: c.URL, Version: c.Version, UltimoError: c.Error}
 		if f.UltimoError == "" && d.Solicitudes != nil {
 			kind := [...]string{"movie", "show"}[i]
 			var err error
-			if f.UltimoError, err = d.ultimoFallo(kind); err != nil {
+			if f.UltimoError, err = d.ultimoFallo(ctx, kind); err != nil {
 				return v, err
 			}
 		}

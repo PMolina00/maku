@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/meta"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
@@ -20,12 +21,12 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 	titulo := func(w http.ResponseWriter, r *http.Request) (store.Title, bool) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "Invalid title identifier."))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, i18n.T(r.Context(), "browse.err.invalid_title_id")))
 			return store.Title{}, false
 		}
 		t, err := st.ObtenerTitle(id)
 		if errors.Is(err, sql.ErrNoRows) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such title."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "browse.err.no_title_page")))
 			return t, false
 		}
 		if err != nil {
@@ -55,9 +56,9 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 			cs, err := d.TMDB.Candidatos(r.Context(), t.Kind, q, anio)
 			switch {
 			case errors.Is(err, meta.ErrNoEncontrado):
-				v.Aviso = "TMDB found nothing with that name. Try another name, the original title or no year."
+				v.Aviso = i18n.T(r.Context(), "browse.identify.none_found")
 			case err != nil:
-				v.Aviso = "Could not query TMDB. Try again in a while."
+				v.Aviso = i18n.T(r.Context(), "browse.identify.query_failed")
 			default:
 				for _, c := range cs {
 					v.Candidatos = append(v.Candidatos, ui.CandidatoVista{ID: c.ID, Titulo: c.Titulo, Original: c.Original, Anio: c.Anio, Sinopsis: c.Sinopsis})
@@ -68,12 +69,12 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 	}))
 	mux.HandleFunc("POST /title/{id}/identificar", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "browse.http.origin"), http.StatusForbidden)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "browse.http.invalid_form"), http.StatusBadRequest)
 			return
 		}
 		t, ok := titulo(w, r)
@@ -90,19 +91,19 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 		}
 		tmdbID, err := strconv.ParseInt(strings.TrimSpace(r.PostForm.Get("tmdb_id")), 10, 64)
 		if err != nil || tmdbID <= 0 {
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "The TMDB ID must be a number."))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, i18n.T(r.Context(), "browse.err.tmdb_id_number")))
 			return
 		}
 		if d.TMDB == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "TMDB is disabled."))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, i18n.T(r.Context(), "browse.err.tmdb_disabled")))
 			return
 		}
 		switch err := d.TMDB.Aplicar(r.Context(), st, d.DirImg, t, tmdbID, d.Logger); {
 		case errors.Is(err, meta.ErrNoEncontrado):
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "TMDB has no such ID for this kind of title."))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, i18n.T(r.Context(), "browse.err.tmdb_no_id")))
 		case err != nil:
 			d.Logger.Warn("manual identification", "titulo", t.Name, "error", err)
-			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, "Could not query TMDB."))
+			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, i18n.T(r.Context(), "browse.err.tmdb_query")))
 		default:
 			http.Redirect(w, r, rutaTitulo(t.ID), http.StatusSeeOther)
 		}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/a-h/templ"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -46,7 +47,7 @@ func registrarPaginas(mux *http.ServeMux, st *store.Store) {
 		id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		t, err := st.ObtenerTitle(id)
 		if errors.Is(err, sql.ErrNoRows) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such title."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, i18n.T(r.Context(), "browse.err.no_title_page")))
 			return
 		}
 		if err == nil {
@@ -264,7 +265,7 @@ func pintar(w http.ResponseWriter, r *http.Request, estado int, c templ.Componen
 // errorPagina logs the error and responds 500 without details.
 func errorPagina(w http.ResponseWriter, r *http.Request, err error) {
 	slog.Error("internal error", "metodo", r.Method, "ruta", r.URL.Path, "error", err)
-	http.Error(w, "internal error", http.StatusInternalServerError)
+	http.Error(w, i18n.T(r.Context(), "browse.http.internal"), http.StatusInternalServerError)
 }
 
 // cacheLarga marks static files as cacheable (the URL carries a content hash).

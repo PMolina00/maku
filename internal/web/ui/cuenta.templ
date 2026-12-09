@@ -2,23 +2,23 @@ package ui
 
 // Cuenta shows the account details (read-only) and the change password form.
 templ Cuenta(css string, v CuentaVista) {
-	@LayoutNuevoEn("My account", css, "") {
+	@LayoutNuevoEn(tr(ctx, "admin.account.title"), css, "") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">My account</h1></div>
-			<p>Username: <strong>{ v.Usuario }</strong></p>
-			<p>Role: <strong>{ v.Rol }</strong></p>
-			<p><label><input type="checkbox" name="administrar" checked?={ v.Administrar } disabled/> Administer</label></p>
-			<p><label><input type="checkbox" name="solicitar" checked?={ v.Solicitar } disabled/> Request</label></p>
-			<p><label><input type="checkbox" name="auto_aprobar" checked?={ v.AutoAprobar } disabled/> Auto-approve requests</label></p>
-			<h2>Change your password</h2>
+			<div class="mk-admin-cab"><h1 class="dp-display">{ tr(ctx, "admin.account.title") }</h1></div>
+			<p>{ tr(ctx, "admin.field.username") }: <strong>{ v.Usuario }</strong></p>
+			<p>{ tr(ctx, "admin.field.role") }: <strong>{ rolTexto(ctx, v.Rol) }</strong></p>
+			<p><label><input type="checkbox" name="administrar" checked?={ v.Administrar } disabled/> { tr(ctx, "admin.field.administer") }</label></p>
+			<p><label><input type="checkbox" name="solicitar" checked?={ v.Solicitar } disabled/> { tr(ctx, "admin.field.request") }</label></p>
+			<p><label><input type="checkbox" name="auto_aprobar" checked?={ v.AutoAprobar } disabled/> { tr(ctx, "admin.field.auto_approve_requests") }</label></p>
+			<h2>{ tr(ctx, "admin.account.change_heading") }</h2>
 			if v.Mensaje != "" {
 				<p class="mk-error" role="alert">{ v.Mensaje }</p>
 			}
 			<form class="mk-form" method="post" action="/cuenta/clave">
-				<p><label>Current password <input type="password" name="actual" required autocomplete="current-password"/></label></p>
-				<p><label>New password <input type="password" name="nueva" required minlength="8" autocomplete="new-password"/></label></p>
-				<p><label>Repeat new password <input type="password" name="repetir" required minlength="8" autocomplete="new-password"/></label></p>
-				<button class="dp-btn primary" type="submit">Change password</button>
+				<p><label>{ tr(ctx, "admin.account.current") } <input type="password" name="actual" required autocomplete="current-password"/></label></p>
+				<p><label>{ tr(ctx, "admin.account.new") } <input type="password" name="nueva" required minlength="8" autocomplete="new-password"/></label></p>
+				<p><label>{ tr(ctx, "admin.account.repeat") } <input type="password" name="repetir" required minlength="8" autocomplete="new-password"/></label></p>
+				<button class="dp-btn primary" type="submit">{ tr(ctx, "admin.account.change") }</button>
 			</form>
 		</div>
 	}

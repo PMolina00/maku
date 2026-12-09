@@ -4,18 +4,18 @@ import "github.com/PMolina00/maku/internal/web/assets"
 
 // SolicitarPagina is the /solicitar page: TMDB search and results with their situation.
 templ SolicitarPagina(css string, v SolicitarVista) {
-	@LayoutNuevoEn("Request", css, "solicitar") {
+	@LayoutNuevoEn(tr(ctx, "requests.sol.title"), css, "solicitar") {
 		<link rel="stylesheet" href={ assets.URLSolicitarCSS }/>
 		<div class="mk-resultados mk-buscar">
-			<h1 class="mk-solo-lectores">Request</h1>
+			<h1 class="mk-solo-lectores">{ tr(ctx, "requests.sol.title") }</h1>
 			<div class="mk-buscar-cab">
 				<form class="mk-busca grande" method="get" role="search">
 					<label class="dp-field" for="q">
 						@iconoLupa()
-						<span class="mk-solo-lectores">Search to request</span>
-						<input id="q" type="search" name="q" value={ v.Q } placeholder="Search to request" maxlength="100" autocomplete="off" spellcheck="false"/>
+						<span class="mk-solo-lectores">{ tr(ctx, "requests.sol.search_placeholder") }</span>
+						<input id="q" type="search" name="q" value={ v.Q } placeholder={ tr(ctx, "requests.sol.search_placeholder") } maxlength="100" autocomplete="off" spellcheck="false"/>
 					</label>
-					<button class="mk-solo-lectores" type="submit">Search</button>
+					<button class="mk-solo-lectores" type="submit">{ tr(ctx, "requests.sol.search") }</button>
 				</form>
 			</div>
 			if v.Mensaje != "" {
@@ -34,7 +34,7 @@ templ SolicitarPagina(css string, v SolicitarVista) {
 templ SolicitarResultados(v SolicitarVista) {
 	if v.Q != "" {
 		if len(v.Resultados) == 0 {
-			@estadoVacio("No results", "Nothing found", "Try another name.") {
+			@estadoVacio(tr(ctx, "requests.sol.empty_title"), tr(ctx, "requests.sol.empty_text"), tr(ctx, "requests.sol.empty_hint")) {
 			}
 		} else {
 			<ul class="mk-lista mk-sol-lista">
@@ -69,7 +69,7 @@ templ tarjetaSolicitar(r ResultadoSolicitar) {
 			}
 			<span class="mk-tarj-nombre">{ r.Titulo }</span>
 		</a>
-		<span class="dp-label dp-dim">{ r.linea() }</span>
+		<span class="dp-label dp-dim">{ r.linea(ctx) }</span>
 		<p class="dp-muted dp-sm mk-sol-sinopsis">{ r.resumen() }</p>
 		<div class="mk-sol-acc">
 			@situacionResultado(r)
@@ -90,31 +90,31 @@ templ situacionResultado(r ResultadoSolicitar) {
 templ situacionSerie(r ResultadoSolicitar) {
 	switch r.Situacion {
 		case YaEsta:
-			<span class="dp-label mk-sol-situ">In library</span>
-			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Request more seasons</a>
+			<span class="dp-label mk-sol-situ">{ tr(ctx, "requests.sol.in_library") }</span>
+			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>{ tr(ctx, "requests.sol.more_seasons") }</a>
 		case YaSolicitada:
-			<span class="dp-label mk-sol-situ">Already requested: { EtiquetaEstadoSolicitud(r.Estado) }</span>
-			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Request more seasons</a>
+			<span class="dp-label mk-sol-situ">{ tr(ctx, "requests.sol.already_requested", EtiquetaEstadoSolicitud(ctx, r.Estado)) }</span>
+			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>{ tr(ctx, "requests.sol.more_seasons") }</a>
 		case NoDisponible:
-			<span class="dp-label dp-muted mk-sol-situ">Not available: Radarr/Sonarr is not configured</span>
+			<span class="dp-label dp-muted mk-sol-situ">{ tr(ctx, "requests.sol.not_available") }</span>
 		default:
-			<a class="dp-btn primary mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>Choose seasons</a>
+			<a class="dp-btn primary mk-sol-boton" href={ templ.SafeURL("/solicitar/show/" + itoa(r.TMDBID)) }>{ tr(ctx, "requests.sol.choose_seasons") }</a>
 	}
 }
 
 templ situacionPelicula(r ResultadoSolicitar) {
 	switch r.Situacion {
 		case YaEsta:
-			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL(r.Ficha) }>In library</a>
+			<a class="dp-btn ghost mk-sol-boton" href={ templ.SafeURL(r.Ficha) }>{ tr(ctx, "requests.sol.in_library") }</a>
 		case YaSolicitada:
-			<span class="dp-label mk-sol-situ">Already requested: { EtiquetaEstadoSolicitud(r.Estado) }</span>
+			<span class="dp-label mk-sol-situ">{ tr(ctx, "requests.sol.already_requested", EtiquetaEstadoSolicitud(ctx, r.Estado)) }</span>
 		case NoDisponible:
-			<span class="dp-label dp-muted mk-sol-situ">Not available: Radarr/Sonarr is not configured</span>
+			<span class="dp-label dp-muted mk-sol-situ">{ tr(ctx, "requests.sol.not_available") }</span>
 		default:
 			<form method="post" action="/solicitar">
 				<input type="hidden" name="kind" value={ r.Kind }/>
 				<input type="hidden" name="tmdb_id" value={ itoa(r.TMDBID) }/>
-				<button class="dp-btn primary mk-sol-boton" type="submit">Request</button>
+				<button class="dp-btn primary mk-sol-boton" type="submit">{ tr(ctx, "requests.sol.request") }</button>
 			</form>
 	}
 }
