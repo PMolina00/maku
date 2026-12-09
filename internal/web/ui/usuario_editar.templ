@@ -4,47 +4,47 @@ import "strconv"
 
 // UsuarioEditar is the form to change an account's role, permissions and status.
 templ UsuarioEditar(css string, v UsuarioEditarVista) {
-	@LayoutNuevoEn("Edit account", css, "admin") {
+	@LayoutNuevoEn(tr(ctx, "admin.users.edit"), css, "admin") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">Edit account</h1></div>
-			@marco("u-editar", "Account") {
+			<div class="mk-admin-cab"><h1 class="dp-display">{ tr(ctx, "admin.users.edit") }</h1></div>
+			@marco("u-editar", tr(ctx, "admin.field.account")) {
 				if v.Error != "" {
 					<p role="alert" class="mk-aviso">{ v.Error }</p>
 				}
 				<form class="mk-form" method="post" action={ templ.SafeURL("/admin/usuarios/" + strconv.FormatInt(v.ID, 10)) }>
 					<label for="ue-usuario">
-						<span class="dp-label dp-dim">Username</span>
+						<span class="dp-label dp-dim">{ tr(ctx, "admin.field.username") }</span>
 						<span class="dp-field"><input id="ue-usuario" type="text" value={ v.Usuario } readonly/></span>
 					</label>
 					<label for="ue-rol">
-						<span class="dp-label dp-dim">Role</span>
+						<span class="dp-label dp-dim">{ tr(ctx, "admin.field.role") }</span>
 						<span class="dp-field">
 							<select id="ue-rol" name="rol">
-								<option value="usuario" selected?={ v.Rol == "usuario" }>usuario</option>
-								<option value="admin" selected?={ v.Rol == "admin" }>admin</option>
+								<option value="usuario" selected?={ v.Rol == "usuario" }>{ tr(ctx, "admin.role.usuario") }</option>
+								<option value="admin" selected?={ v.Rol == "admin" }>{ tr(ctx, "admin.role.admin") }</option>
 							</select>
 						</span>
 					</label>
-					<label><input type="checkbox" name="administrar" value="1" checked?={ v.Administrar }/> <span class="dp-label">Administer</span></label>
-					<label><input type="checkbox" name="solicitar" value="1" checked?={ v.Solicitar }/> <span class="dp-label">Request</span></label>
-					<label><input type="checkbox" name="auto_aprobar" value="1" checked?={ v.AutoAprobar }/> <span class="dp-label">Auto-approve</span></label>
-					<label><input type="checkbox" name="activa" value="1" checked?={ v.Activa }/> <span class="dp-label">Account active</span></label>
-					<button class="dp-btn primary" type="submit">Save changes</button>
+					<label><input type="checkbox" name="administrar" value="1" checked?={ v.Administrar }/> <span class="dp-label">{ tr(ctx, "admin.field.administer") }</span></label>
+					<label><input type="checkbox" name="solicitar" value="1" checked?={ v.Solicitar }/> <span class="dp-label">{ tr(ctx, "admin.field.request") }</span></label>
+					<label><input type="checkbox" name="auto_aprobar" value="1" checked?={ v.AutoAprobar }/> <span class="dp-label">{ tr(ctx, "admin.field.auto_approve") }</span></label>
+					<label><input type="checkbox" name="activa" value="1" checked?={ v.Activa }/> <span class="dp-label">{ tr(ctx, "admin.users.active") }</span></label>
+					<button class="dp-btn primary" type="submit">{ tr(ctx, "admin.users.save") }</button>
 				</form>
 				<form class="mk-form" method="post" action={ templ.SafeURL("/admin/usuarios/" + strconv.FormatInt(v.ID, 10) + "/clave") }>
 					<label for="ue-clave">
-						<span class="dp-label dp-dim">New password (at least 8 characters)</span>
+						<span class="dp-label dp-dim">{ tr(ctx, "admin.users.new_password") }</span>
 						<span class="dp-field"><input id="ue-clave" type="password" name="clave" minlength="8" autocomplete="new-password" required/></span>
 					</label>
-					<button class="dp-btn" type="submit">Change password</button>
+					<button class="dp-btn" type="submit">{ tr(ctx, "admin.users.change_password") }</button>
 				</form>
 				<form class="mk-form" method="post" action={ templ.SafeURL("/admin/usuarios/" + strconv.FormatInt(v.ID, 10) + "/borrar") }>
-					<p class="mk-aviso">Deleting the account removes its profiles, progress, list, sessions and requests. This cannot be undone.</p>
+					<p class="mk-aviso">{ tr(ctx, "admin.users.delete_warning") }</p>
 					<label for="ue-confirmar">
-						<span class="dp-label dp-dim">Type the username to confirm</span>
+						<span class="dp-label dp-dim">{ tr(ctx, "admin.users.confirm") }</span>
 						<span class="dp-field"><input id="ue-confirmar" type="text" name="confirmar" autocomplete="off" required/></span>
 					</label>
-					<button class="dp-btn" type="submit">Delete account</button>
+					<button class="dp-btn" type="submit">{ tr(ctx, "admin.users.delete") }</button>
 				</form>
 			}
 		</div>

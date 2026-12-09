@@ -8,6 +8,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/PMolina00/maku/internal/auth"
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -27,7 +28,7 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 	})
 	mux.HandleFunc("POST /cuenta/clave", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origin not allowed", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "admin.http.origin"), http.StatusForbidden)
 			return
 		}
 		c, ok := cuentaDe(r)
@@ -37,7 +38,7 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "invalid form", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "admin.http.form"), http.StatusBadRequest)
 			return
 		}
 		rechazar := func(estado int, mensaje string) {
@@ -47,14 +48,14 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 		nueva := r.PostForm.Get("nueva")
 		switch auth.ValidarClave(nueva) {
 		case auth.ErrClaveCorta:
-			rechazar(http.StatusBadRequest, "The new password must be at least 8 characters.")
+			rechazar(http.StatusBadRequest, i18n.T(r.Context(), "admin.err.new_password_short"))
 			return
 		case auth.ErrClaveLarga:
-			rechazar(http.StatusBadRequest, "The new password can be at most 72 characters.")
+			rechazar(http.StatusBadRequest, i18n.T(r.Context(), "admin.err.new_password_long"))
 			return
 		}
 		if nueva != r.PostForm.Get("repetir") {
-			rechazar(http.StatusBadRequest, "The new passwords do not match.")
+			rechazar(http.StatusBadRequest, i18n.T(r.Context(), "admin.err.new_password_mismatch"))
 			return
 		}
 		ip, _, err := net.SplitHostPort(r.RemoteAddr)
@@ -62,12 +63,12 @@ func registrarCuenta(mux *http.ServeMux, d Deps) {
 			ip = r.RemoteAddr
 		}
 		if !d.Auth.PermitirIntento(ip) {
-			rechazar(http.StatusTooManyRequests, "Too many attempts; wait a minute.")
+			rechazar(http.StatusTooManyRequests, i18n.T(r.Context(), "admin.err.too_many_attempts"))
 			return
 		}
 		completa, ok := d.Auth.VerificarCuenta(c.Usuario, r.PostForm.Get("actual"))
 		if !ok {
-			rechazar(http.StatusBadRequest, "The current password is incorrect.")
+			rechazar(http.StatusBadRequest, i18n.T(r.Context(), "admin.err.current_password"))
 			return
 		}
 		hash, err := bcrypt.GenerateFromPassword([]byte(nueva), bcrypt.DefaultCost)

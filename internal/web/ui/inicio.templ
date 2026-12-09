@@ -4,20 +4,20 @@ import "github.com/PMolina00/maku/internal/store"
 
 // Biblioteca is the home page: hero, rows and genres; search lives at /buscar.
 templ Biblioteca(css string, p PortadaVista) {
-	@LayoutNuevoEn("Home", css, "inicio") {
+	@LayoutNuevoEn(tr(ctx, "browse.home.title"), css, "inicio") {
 		if p.Vacia {
-			@estadoVacio("No titles", "Your library is empty", "Nothing has been scanned yet. Your titles will show up here when the scan finishes.") {
+			@estadoVacio(tr(ctx, "browse.empty.lamp"), tr(ctx, "browse.empty.title"), tr(ctx, "browse.empty.text")) {
 			}
 		} else {
 			if p.Destacado != nil {
 				@heroe(*p.Destacado)
 			}
 			@continuarViendo(p.Continuar)
-			@fila("My list", p.MiLista)
-			@fila("Recently added", p.Recientes)
-			@seccion("Series", p.Series)
-			@seccion("Movies", p.Peliculas)
-			@seccion("Unclassified", p.SinClasificar)
+			@fila(idSeccion("My list"), tr(ctx, "browse.home.my_list"), p.MiLista)
+			@fila(idSeccion("Recently added"), tr(ctx, "browse.home.recent"), p.Recientes)
+			@seccion(idSeccion("Series"), tr(ctx, "browse.home.series"), p.Series)
+			@seccion(idSeccion("Movies"), tr(ctx, "browse.home.movies"), p.Peliculas)
+			@seccion(idSeccion("Unclassified"), tr(ctx, "browse.home.unclassified"), p.SinClasificar)
 			@generos(p)
 		}
 	}
@@ -51,9 +51,9 @@ templ heroe(d DestacadoVista) {
 		<div class="mk-heroe-texto">
 			<span class="dp-label dp-signal">
 				if d.Continuar {
-					Keep watching
+					{ tr(ctx, "browse.home.keep_watching") }
 				} else {
-					Featured
+					{ tr(ctx, "browse.home.featured") }
 				}
 			</span>
 			<h1 id="t-heroe" class="dp-title dp-glow mk-heroe-nombre">{ d.Nombre }</h1>
@@ -62,9 +62,9 @@ templ heroe(d DestacadoVista) {
 			}
 			<div>
 				if d.Continuar {
-					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaPlay(d.FileID)) }>Resume</a>
+					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaPlay(d.FileID)) }>{ tr(ctx, "browse.home.resume") }</a>
 				} else {
-					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaTitulo(d.ID)) }>View details</a>
+					<a class="dp-btn primary lg" href={ templ.SafeURL(rutaTitulo(d.ID)) }>{ tr(ctx, "browse.home.view_details") }</a>
 				}
 			</div>
 		</div>
@@ -72,10 +72,10 @@ templ heroe(d DestacadoVista) {
 }
 
 // rejillaTitulos is a section with a grid of covers.
-templ rejillaTitulos(nombre string, ts []store.TituloLista) {
+templ rejillaTitulos(id, nombre string, ts []store.TituloLista) {
 	if len(ts) > 0 {
-		<section class="mk-bloque" aria-labelledby={ idSeccion(nombre) }>
-			<div class="mk-sec"><h2 id={ idSeccion(nombre) }>{ nombre }</h2></div>
+		<section class="mk-bloque" aria-labelledby={ id }>
+			<div class="mk-sec"><h2 id={ id }>{ nombre }</h2></div>
 			<ul class="mk-rejilla">
 				for _, t := range ts {
 					@tarjetaTitulo(t)
@@ -86,19 +86,19 @@ templ rejillaTitulos(nombre string, ts []store.TituloLista) {
 }
 
 // seccion is a scrolling row, or a grid if there are many titles.
-templ seccion(nombre string, ts []store.TituloLista) {
+templ seccion(id, nombre string, ts []store.TituloLista) {
 	if muchos(ts) {
-		@rejillaTitulos(nombre, ts)
+		@rejillaTitulos(id, nombre, ts)
 	} else {
-		@fila(nombre, ts)
+		@fila(id, nombre, ts)
 	}
 }
 
 // fila is a horizontal row of 2:3 covers.
-templ fila(nombre string, ts []store.TituloLista) {
+templ fila(id, nombre string, ts []store.TituloLista) {
 	if len(ts) > 0 {
-		<section class="mk-bloque" aria-labelledby={ idSeccion(nombre) }>
-			<div class="mk-sec"><h2 id={ idSeccion(nombre) }>{ nombre }</h2></div>
+		<section class="mk-bloque" aria-labelledby={ id }>
+			<div class="mk-sec"><h2 id={ id }>{ nombre }</h2></div>
 			<ul class="mk-row">
 				for _, t := range ts {
 					@tarjetaTitulo(t)
@@ -131,7 +131,7 @@ templ tarjetaTitulo(t store.TituloLista) {
 templ continuarViendo(cs []ContinuarVista) {
 	if len(cs) > 0 {
 		<section class="mk-bloque" aria-labelledby="s-continuar-viendo">
-			<div class="mk-sec"><h2 id="s-continuar-viendo">Continue watching</h2></div>
+			<div class="mk-sec"><h2 id="s-continuar-viendo">{ tr(ctx, "browse.home.continue_watching") }</h2></div>
 			<ul class="mk-row">
 				for _, c := range cs {
 					<li class="mk-tarj ancha">
@@ -147,8 +147,8 @@ templ continuarViendo(cs []ContinuarVista) {
 								</div>
 							}
 							<span class="mk-tarj-pie">
-								<span class="mk-tarj-nombre">{ nombreContinuar(c.Continuar) }</span>
-								<span class="dp-label dp-dim">{ mmss(c.Posicion) } of { mmss(c.Duracion) }</span>
+								<span class="mk-tarj-nombre">{ nombreContinuar(ctx, c.Continuar) }</span>
+								<span class="dp-label dp-dim">{ tr(ctx, "browse.home.position_of", mmss(c.Posicion), mmss(c.Duracion)) }</span>
 							</span>
 						</a>
 					</li>
@@ -162,7 +162,7 @@ templ continuarViendo(cs []ContinuarVista) {
 templ generos(p PortadaVista) {
 	if len(p.Generos) > 0 {
 		<section class="mk-bloque" aria-labelledby="s-explorar">
-			<div class="mk-sec"><h2 id="s-explorar">Browse by genre</h2></div>
+			<div class="mk-sec"><h2 id="s-explorar">{ tr(ctx, "browse.home.by_genre") }</h2></div>
 			<ul class="mk-chips mk-chips-pad">
 				for _, g := range p.Generos {
 					<li><a class="mk-chip" href={ templ.SafeURL(rutaFiltro("", g)) }>{ g }</a></li>

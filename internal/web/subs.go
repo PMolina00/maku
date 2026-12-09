@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/subs"
 )
 
@@ -23,7 +25,7 @@ type subJSON struct {
 }
 
 // pistasSubs lists the file's subtitle tracks; empty if there are none or they are unavailable.
-func pistasSubs(d Deps, id int64) []subJSON {
+func pistasSubs(ctx context.Context, d Deps, id int64) []subJSON {
 	out := []subJSON{}
 	if d.Subs == nil {
 		return out
@@ -39,7 +41,7 @@ func pistasSubs(d Deps, id int64) []subJSON {
 	if f, err := d.Store.ObtenerFile(id); err == nil {
 		if ruta, err := dentroDeRaices(f.Path, d.Raices); err == nil {
 			for k, e := range subs.Externos(ruta) {
-				out = append(out, subJSON{int64(subs.IdxExterno + k), "ass", e.Idioma, e.Titulo(), false, e.Forzado})
+				out = append(out, subJSON{int64(subs.IdxExterno + k), "ass", e.Idioma, tituloExterno(ctx, e), false, e.Forzado})
 			}
 		}
 	}
@@ -62,7 +64,7 @@ func registrarSubs(mux *http.ServeMux, d Deps) {
 	// directorio ensures extraction and returns the file's directory; "" if it already responded with an error.
 	directorio := func(w http.ResponseWriter, r *http.Request) string {
 		if d.Subs == nil {
-			http.Error(w, "subtitles not available", http.StatusServiceUnavailable)
+			http.Error(w, i18n.T(r.Context(), "browse.http.subs_unavailable"), http.StatusServiceUnavailable)
 			return ""
 		}
 		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
@@ -92,7 +94,7 @@ func registrarSubs(mux *http.ServeMux, d Deps) {
 			}
 		}
 		d.Logger.Error("subs", "id", id, "error", err)
-		http.Error(w, "could not extract the subtitles", http.StatusInternalServerError)
+		http.Error(w, i18n.T(r.Context(), "browse.http.subs_extract"), http.StatusInternalServerError)
 		return ""
 	}
 
@@ -143,4 +145,16 @@ func registrarSubs(mux *http.ServeMux, d Deps) {
 		w.Header().Set("Cache-Control", "private, max-age=86400")
 		http.ServeFile(w, r, filepath.Join(dir, "fonts", nombre))
 	})
+}
+
+// tituloExterno is subs.Externo.Titulo in the locale of the request.
+func tituloExterno(ctx context.Context, e subs.Externo) string {
+	t := i18n.T(ctx, "browse.subs.external")
+	if e.Sordos {
+		t += " · SDH"
+	}
+	if e.Forzado {
+		t += " · " + i18n.T(ctx, "browse.subs.forced")
+	}
+	return t
 }

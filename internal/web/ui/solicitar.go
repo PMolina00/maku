@@ -1,6 +1,9 @@
 package ui
 
-import "fmt"
+import (
+	"context"
+	"fmt"
+)
 
 // Situacion is what can be done with a TMDB search result.
 type Situacion int
@@ -45,18 +48,18 @@ type FilaSolicitar struct {
 	Resultados []ResultadoSolicitar
 }
 
-func (r ResultadoSolicitar) tipo() string {
+func (r ResultadoSolicitar) tipo(ctx context.Context) string {
 	if r.Kind == "movie" {
-		return "Movie"
+		return tr(ctx, "requests.kind.movie")
 	}
-	return "Series"
+	return tr(ctx, "requests.kind.show")
 }
 
-func (r ResultadoSolicitar) linea() string {
+func (r ResultadoSolicitar) linea(ctx context.Context) string {
 	if r.Anio == 0 {
-		return r.tipo()
+		return r.tipo(ctx)
 	}
-	return fmt.Sprintf("%d · %s", r.Anio, r.tipo())
+	return fmt.Sprintf("%d · %s", r.Anio, r.tipo(ctx))
 }
 
 func (r ResultadoSolicitar) resumen() string {

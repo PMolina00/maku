@@ -4,6 +4,7 @@ package ui
 //go:generate templ generate
 
 import (
+	"context"
 	"fmt"
 	"net/url"
 	"regexp"
@@ -57,7 +58,7 @@ func duracion(seg float64) string {
 }
 
 // pista describes a stream: codec/profile for video; language, title, codec, channels and flags for the rest.
-func pista(s store.Stream) string {
+func pista(ctx context.Context, s store.Stream) string {
 	var p []string
 	if s.Type == "v" {
 		p = append(p, s.Codec)
@@ -68,7 +69,7 @@ func pista(s store.Stream) string {
 	}
 	lang := s.Lang
 	if lang == "und" {
-		lang = "No language"
+		lang = tr(ctx, "browse.track.no_language")
 	}
 	for _, v := range []string{lang, s.Title, s.Codec} {
 		if v != "" {
@@ -76,13 +77,13 @@ func pista(s store.Stream) string {
 		}
 	}
 	if s.Type == "a" && s.Channels > 0 {
-		p = append(p, fmt.Sprintf("%d channels", s.Channels))
+		p = append(p, tr(ctx, "browse.track.channels", s.Channels))
 	}
 	if s.Default {
-		p = append(p, "default")
+		p = append(p, tr(ctx, "browse.track.default"))
 	}
 	if s.Forced {
-		p = append(p, "forced")
+		p = append(p, tr(ctx, "browse.track.forced"))
 	}
 	return strings.Join(p, " · ")
 }
@@ -99,8 +100,8 @@ func pistasDe(ss []store.Stream, tipo string) []store.Stream {
 }
 
 // resumen returns "2 audio tracks · 3 subtitles".
-func resumen(ss []store.Stream) string {
-	return plural(len(pistasDe(ss, "a")), "audio track", "audio tracks") + " · " + plural(len(pistasDe(ss, "s")), "subtitle", "subtitles")
+func resumen(ctx context.Context, ss []store.Stream) string {
+	return trN(ctx, "browse.track.audio_tracks", len(pistasDe(ss, "a"))) + " · " + trN(ctx, "browse.track.subtitles", len(pistasDe(ss, "s")))
 }
 
 func rutaTitulo(id int64) string { return fmt.Sprintf("/title/%d", id) }
@@ -132,11 +133,11 @@ func mmss(seg float64) string {
 }
 
 // nombreContinuar returns "Title" or "Title · S1 · E2".
-func nombreContinuar(c store.Continuar) string {
+func nombreContinuar(ctx context.Context, c store.Continuar) string {
 	if c.Episodio == 0 && c.Temporada == 0 {
 		return c.Titulo
 	}
-	return fmt.Sprintf("%s · S%d · E%d", c.Titulo, c.Temporada, c.Episodio)
+	return tr(ctx, "browse.home.continue_episode", c.Titulo, c.Temporada, c.Episodio)
 }
 
 func ftoa(f float64) string { return fmt.Sprintf("%.0f", f) }
@@ -263,7 +264,13 @@ func segmentos(pct int) []bool {
 }
 
 // temas are the selectable color themes (key, display name).
+// The display names of the themes are messages browse.theme.<key>; see nombreTema.
 var temas = [][2]string{{"sec9", "Section 9"}, {"neotokyo", "Neo-Tokyo"}, {"wired", "Wired"}, {"bebop", "Bebop"}, {"valkyrie", "Valkyrie"}}
+
+// nombreTema is the localized display name of a theme from temas.
+func nombreTema(ctx context.Context, t [2]string) string {
+	return tr(ctx, "browse.theme."+t[0])
+}
 
 // DestacadoVista is the hero title: if it comes from "Continue watching", FileID is the file to resume.
 type DestacadoVista struct {
@@ -323,11 +330,11 @@ type BuscarVista struct {
 func (v BuscarVista) Explorando() bool { return v.Q == "" && v.Genero == "" }
 
 // contador returns "12 results" or, when browsing, "12 titles".
-func (v BuscarVista) contador() string {
+func (v BuscarVista) contador(ctx context.Context) string {
 	if v.Explorando() {
-		return plural(len(v.Titulos), "title", "titles")
+		return trN(ctx, "browse.search.titles", len(v.Titulos))
 	}
-	return plural(len(v.Titulos), "result", "results")
+	return trN(ctx, "browse.search.results", len(v.Titulos))
 }
 
 // SugerenciasVista is the search bar dropdown: a few results and the total.
@@ -338,17 +345,17 @@ type SugerenciasVista struct {
 }
 
 // tipoTitulo is "Series" or "Movie" for the suggestions.
-func tipoTitulo(t store.TituloLista) string {
+func tipoTitulo(ctx context.Context, t store.TituloLista) string {
 	if t.Kind == "show" {
-		return "Series"
+		return tr(ctx, "browse.kind.series")
 	}
-	return "Movie"
+	return tr(ctx, "browse.kind.movie")
 }
 
 // lineaSugerencia returns "1988 · Movie".
-func lineaSugerencia(t store.TituloLista) string {
+func lineaSugerencia(ctx context.Context, t store.TituloLista) string {
 	if t.Anio > 0 {
-		return fmt.Sprintf("%d · %s", t.Anio, tipoTitulo(t))
+		return fmt.Sprintf("%d · %s", t.Anio, tipoTitulo(ctx, t))
 	}
-	return tipoTitulo(t)
+	return tipoTitulo(ctx, t)
 }

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"strings"
 
 	"github.com/PMolina00/maku/internal/i18n"
 )
@@ -21,7 +22,18 @@ func idiomaDe(ctx context.Context) string {
 	return string(i18n.De(ctx))
 }
 
-// textosJS are the strings the page scripts need, read by window.mkT (tema.js).
-func textosJS(ctx context.Context) map[string]string {
-	return i18n.Prefijo(ctx, "js.")
+// textosJS are the strings the page scripts need, read by window.mkT (tema.js): the player
+// page gets the "js.browse." keys (player, controls, subtitles); every other page gets the
+// remaining "js." keys.
+func textosJS(ctx context.Context, reproductor bool) map[string]string {
+	if reproductor {
+		return i18n.Prefijo(ctx, "js.browse.")
+	}
+	m := i18n.Prefijo(ctx, "js.")
+	for k := range m {
+		if strings.HasPrefix(k, "js.browse.") {
+			delete(m, k)
+		}
+	}
+	return m
 }

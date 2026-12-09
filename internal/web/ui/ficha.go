@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -8,11 +9,11 @@ import (
 )
 
 // tituloError returns the error page title for the HTTP status code.
-func tituloError(codigo int) string {
+func tituloError(ctx context.Context, codigo int) string {
 	if codigo == 404 {
-		return "We couldn't find that page"
+		return tr(ctx, "browse.error.not_found")
 	}
-	return "Something went wrong"
+	return tr(ctx, "browse.error.generic")
 }
 
 // archivosDe lists all files of the details page (movies and episodes).
@@ -41,18 +42,18 @@ func episodioDe(f FichaVista, fileID int64) (temp, ep int64, ok bool) {
 }
 
 // etiquetaPrincipal is the main button text: "Play", "Resume (2:05)" or "Resume S1:E6".
-func etiquetaPrincipal(f FichaVista) string {
+func etiquetaPrincipal(ctx context.Context, f FichaVista) string {
 	if f.Principal.Pos <= 0 {
-		return "Play"
+		return tr(ctx, "browse.title.play")
 	}
 	if t, e, ok := episodioDe(f, f.Principal.FileID); ok {
-		return fmt.Sprintf("Resume S%d:E%d", t, e)
+		return tr(ctx, "browse.title.resume_episode", t, e)
 	}
-	return "Resume (" + mmss(f.Principal.Pos) + ")"
+	return tr(ctx, "browse.title.resume_at", mmss(f.Principal.Pos))
 }
 
 // lineaFicha returns "2019 · 8.1/10 · 2 seasons · 24 episodes" or, for movies, the runtime.
-func lineaFicha(f FichaVista) string {
+func lineaFicha(ctx context.Context, f FichaVista) string {
 	var p []string
 	if f.Title.Year > 0 {
 		p = append(p, fmt.Sprint(f.Title.Year))
@@ -65,7 +66,7 @@ func lineaFicha(f FichaVista) string {
 		for _, t := range f.Temporadas {
 			n += len(t.Episodios)
 		}
-		p = append(p, plural(len(f.Temporadas), "season", "seasons"), plural(n, "episode", "episodes"))
+		p = append(p, trN(ctx, "browse.title.seasons", len(f.Temporadas)), trN(ctx, "browse.title.episodes", n))
 	} else if f.Meta.Minutos > 0 {
 		p = append(p, duracion(float64(f.Meta.Minutos)*60))
 	} else if len(f.Archivos) > 0 {
@@ -75,8 +76,8 @@ func lineaFicha(f FichaVista) string {
 }
 
 // quedan returns "In progress · 12 min left" for a started file.
-func quedan(a ArchivoVista) string {
-	return fmt.Sprintf("In progress · %d min left", max(1, int((a.File.Duration-a.Pos)/60+0.5)))
+func quedan(ctx context.Context, a ArchivoVista) string {
+	return tr(ctx, "browse.title.in_progress", max(1, int((a.File.Duration-a.Pos)/60+0.5)))
 }
 
 // enCurso reports whether the file is started and not watched.
@@ -116,8 +117,8 @@ func tecnico(f FichaVista) (ArchivoVista, bool) {
 }
 
 // pistaVideo returns "h264 / High · 1080p".
-func pistaVideo(s store.Stream) string {
-	t := pista(s)
+func pistaVideo(ctx context.Context, s store.Stream) string {
+	t := pista(ctx, s)
 	if s.Height > 0 {
 		t += fmt.Sprintf(" · %dp", s.Height)
 	}
@@ -134,14 +135,6 @@ func tamano(b int64) string {
 
 // arteEp picks a deterministic cover for an episode without a thumbnail.
 func arteEp(f FichaVista, t, e int64) string { return arte(f.Title.ID + t*7 + e) }
-
-// plural picks the singular or plural form for n ("1 title", "2 titles").
-func plural(n int, uno, varios string) string {
-	if n == 1 {
-		return fmt.Sprintf("%d %s", n, uno)
-	}
-	return fmt.Sprintf("%d %s", n, varios)
-}
 
 // contenedor returns a short readable name for the ffmpeg format ("mov,mp4,m4a,3gp,3g2,mj2" -> "MP4").
 func contenedor(fmtFF string) string {

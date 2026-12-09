@@ -1,6 +1,9 @@
 package ui
 
-import "testing"
+import (
+	"context"
+	"testing"
+)
 
 // Edge cases: input order is preserved and 0 can appear at any position.
 func TestTextoTemporadasOrdenYEspeciales(t *testing.T) {
@@ -15,7 +18,7 @@ func TestTextoTemporadasOrdenYEspeciales(t *testing.T) {
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
-			if got := TextoTemporadas("show", c.temporadas); got != c.want {
+			if got := TextoTemporadas(context.Background(), "show", c.temporadas); got != c.want {
 				t.Errorf("TextoTemporadas(show, %v) = %q, want %q", c.temporadas, got, c.want)
 			}
 		})

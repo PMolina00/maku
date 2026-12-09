@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/optim"
 	"github.com/PMolina00/maku/internal/scan"
 	"github.com/PMolina00/maku/internal/web/assets"
@@ -41,6 +42,8 @@ type adminCache struct {
 	hasta   time.Time
 	tamanos map[string]int64
 	ffmpeg  string
+	// ffmpegFalla is set when `ffmpeg -version` failed; the text is translated on each use.
+	ffmpegFalla bool
 }
 
 var inicioProceso = time.Now()
@@ -87,21 +90,25 @@ func (a *AdminDeps) tamanos() map[string]int64 {
 }
 
 // versionFFmpeg returns the first line of `ffmpeg -version` (cached).
-func (a *AdminDeps) versionFFmpeg() string {
+func (a *AdminDeps) versionFFmpeg(ctx context.Context) string {
 	c := &a.cache
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.ffmpeg == "" && a.FFmpeg != "" {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		cctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		out, err := exec.CommandContext(ctx, a.FFmpeg, "-version").Output()
-		c.ffmpeg = "unknown"
+		out, err := exec.CommandContext(cctx, a.FFmpeg, "-version").Output()
+		c.ffmpegFalla = true
 		if err == nil {
+			c.ffmpegFalla = false
 			c.ffmpeg, _, _ = strings.Cut(strings.TrimSpace(string(out)), "\n")
 		}
 	}
+	if c.ffmpegFalla {
+		return i18n.T(ctx, "admin.common.unknown_version")
+	}
 	if c.ffmpeg == "" {
-		return "Not available"
+		return i18n.T(ctx, "admin.common.not_available")
 	}
 	return c.ffmpeg
 }
@@ -130,11 +137,11 @@ func duracionTexto(d time.Duration) string {
 	return fmt.Sprintf("%d s", s)
 }
 
-func horaTexto(t time.Time) string {
+func horaTexto(ctx context.Context, t time.Time) string {
 	if t.IsZero() {
 		return "—"
 	}
-	return t.Local().Format("2006-01-02 15:04:05")
+	return i18n.FechaHora(ctx, t.Local())
 }
 
 func fila(etiqueta, valor string) ui.Fila { return ui.Fila{Etiqueta: etiqueta, Valor: valor} }
@@ -146,24 +153,24 @@ func anioTexto(y int) string {
 	return fmt.Sprintf("(%d)", y)
 }
 
-func topeTexto(n int64) string {
+func topeTexto(ctx context.Context, n int64) string {
 	if n <= 0 {
-		return "no limit"
+		return i18n.T(ctx, "admin.common.no_limit")
 	}
 	return bytesTexto(n)
 }
 
-var fasesTexto = map[string]string{
-	scan.FaseInactivo:    "Idle",
-	scan.FaseRecorriendo: "Walking folders",
-	scan.FasePreparando:  "Preparing files",
-	scan.FaseSubtitulos:  "Extracting subtitles",
+var fasesClave = map[string]string{
+	scan.FaseInactivo:    "admin.scan.phase.inactivo",
+	scan.FaseRecorriendo: "admin.scan.phase.recorriendo",
+	scan.FasePreparando:  "admin.scan.phase.preparando",
+	scan.FaseSubtitulos:  "admin.scan.phase.subtitulos",
 }
 
-func escaneoVista(e scan.Estado, puede bool) *ui.EscaneoVista {
-	txt := fasesTexto[e.Fase]
-	if txt == "" {
-		txt = e.Fase
+func escaneoVista(ctx context.Context, e scan.Estado, puede bool) *ui.EscaneoVista {
+	txt := e.Fase
+	if k := fasesClave[e.Fase]; k != "" {
+		txt = i18n.T(ctx, k)
 	}
 	dur := "—"
 	if !e.Inicio.IsZero() {
@@ -178,22 +185,22 @@ func escaneoVista(e scan.Estado, puede bool) *ui.EscaneoVista {
 	}
 	n := func(v int) string { return fmt.Sprint(v) }
 	r := e.Resumen
-	lamp, lampTxt := "idle", "Idle"
+	lamp, lampTxt := "idle", i18n.T(ctx, "admin.scan.lamp.idle")
 	switch {
 	case e.Fase == scan.FaseRecorriendo:
-		lamp, lampTxt = "live", "Scanning"
+		lamp, lampTxt = "live", i18n.T(ctx, "admin.scan.lamp.scanning")
 	case e.Fase == scan.FasePreparando || e.Fase == scan.FaseSubtitulos:
-		lamp, lampTxt = "live", "Preparing"
+		lamp, lampTxt = "live", i18n.T(ctx, "admin.scan.lamp.preparing")
 	case e.Errores > 0:
-		lamp, lampTxt = "caution", "With errors"
+		lamp, lampTxt = "caution", i18n.T(ctx, "admin.scan.lamp.errors")
 	}
 	v := &ui.EscaneoVista{Fase: e.Fase, FaseTexto: txt, Archivo: e.ArchivoActual, Lampara: lamp, LamparaTexto: lampTxt, Hechos: e.Hechos, Total: e.Total, PuedeEscanear: puede,
 		Filas: []ui.Fila{
-			k("inicio", "Cycle start", horaTexto(e.Inicio)), k("fin", "Cycle end", horaTexto(e.Fin)), k("duracion", "Duration", dur),
-			k("progreso", "Progress", fmt.Sprintf("%d / %d", e.Hechos, e.Total)),
-			k("nuevos", "New", n(r.Nuevos)), k("actualizados", "Modified", n(r.Actualizados)), k("sin_cambios", "Unchanged", n(r.SinCambios)),
-			k("borrados", "Deleted", n(r.Borrados)), k("sin_clasificar", "Unclassified", n(r.SinClasificar)),
-			k("errores_recorrido", "Walk errors", n(r.Errores)), k("errores_ciclo", "Cycle errors", n(e.Errores)),
+			k("inicio", i18n.T(ctx, "admin.scan.row.start"), horaTexto(ctx, e.Inicio)), k("fin", i18n.T(ctx, "admin.scan.row.end"), horaTexto(ctx, e.Fin)), k("duracion", i18n.T(ctx, "admin.scan.row.duration"), dur),
+			k("progreso", i18n.T(ctx, "admin.scan.row.progress"), fmt.Sprintf("%d / %d", e.Hechos, e.Total)),
+			k("nuevos", i18n.T(ctx, "admin.scan.row.new"), n(r.Nuevos)), k("actualizados", i18n.T(ctx, "admin.scan.row.modified"), n(r.Actualizados)), k("sin_cambios", i18n.T(ctx, "admin.scan.row.unchanged"), n(r.SinCambios)),
+			k("borrados", i18n.T(ctx, "admin.scan.row.deleted"), n(r.Borrados)), k("sin_clasificar", i18n.T(ctx, "admin.scan.row.unclassified"), n(r.SinClasificar)),
+			k("errores_recorrido", i18n.T(ctx, "admin.scan.row.walk_errors"), n(r.Errores)), k("errores_ciclo", i18n.T(ctx, "admin.scan.row.cycle_errors"), n(e.Errores)),
 		}}
 	for _, x := range e.UltimosErrores {
 		v.Errores = append(v.Errores, ui.ErrorVista{Archivo: x.Archivo, Error: x.Error})
@@ -211,126 +218,126 @@ func jsonEscaneo(v *ui.EscaneoVista) map[string]any {
 }
 
 // secciones computes the other sections; those that cannot be computed keep nil Filas.
-func (d Deps) secciones(a *AdminDeps) []ui.SeccionVista {
+func (d Deps) secciones(ctx context.Context, a *AdminDeps) []ui.SeccionVista {
 	sino := func(b bool) string {
 		if b {
-			return "Enabled"
+			return i18n.T(ctx, "admin.common.enabled")
 		}
-		return "Disabled"
+		return i18n.T(ctx, "admin.common.disabled")
 	}
 	var bib, met, opt, alm, sis ui.SeccionVista
-	bib.Titulo, met.Titulo, opt.Titulo, alm.Titulo, sis.Titulo = "Library", "Metadata", "Compatible versions", "Storage", "System"
+	bib.Titulo, met.Titulo, opt.Titulo, alm.Titulo, sis.Titulo = tituloSeccion(ctx, 0), tituloSeccion(ctx, 1), tituloSeccion(ctx, 2), tituloSeccion(ctx, 3), tituloSeccion(ctx, 4)
 	tam := a.tamanos()
 
 	if d.Store != nil {
 		if r, err := d.Store.ResumenBiblioteca(); err == nil {
 			bib.Filas = []ui.Fila{
-				fila("Movies", fmt.Sprint(r.Peliculas)), fila("Series", fmt.Sprint(r.Series)), fila("Unclassified", fmt.Sprint(r.SinClasificar)),
-				fila("Seasons", fmt.Sprint(r.Temporadas)), fila("Episodes", fmt.Sprint(r.Episodios)), fila("Files", fmt.Sprint(r.Archivos)),
-				fila("Prepared", fmt.Sprintf("%d of %d (%d pending)", r.Preparados, r.Archivos, r.Archivos-r.Preparados)),
-				fila("Subtitles extracted", fmt.Sprintf("%d of %d files with subtitles", min(tam["subs_listos"], r.ConSubs), r.ConSubs)),
-				fila("Total duration", duracionTexto(time.Duration(r.Duracion*float64(time.Second)))), fila("Total size", bytesTexto(r.Bytes)),
+				fila(i18n.T(ctx, "admin.lib.movies"), fmt.Sprint(r.Peliculas)), fila(i18n.T(ctx, "admin.lib.series"), fmt.Sprint(r.Series)), fila(i18n.T(ctx, "admin.lib.unclassified"), fmt.Sprint(r.SinClasificar)),
+				fila(i18n.T(ctx, "admin.lib.seasons"), fmt.Sprint(r.Temporadas)), fila(i18n.T(ctx, "admin.lib.episodes"), fmt.Sprint(r.Episodios)), fila(i18n.T(ctx, "admin.lib.files"), fmt.Sprint(r.Archivos)),
+				fila(i18n.T(ctx, "admin.lib.prepared"), i18n.T(ctx, "admin.lib.prepared_value", r.Preparados, r.Archivos, r.Archivos-r.Preparados)),
+				fila(i18n.T(ctx, "admin.lib.subs_extracted"), i18n.T(ctx, "admin.lib.subs_value", min(tam["subs_listos"], r.ConSubs), r.ConSubs)),
+				fila(i18n.T(ctx, "admin.lib.total_duration"), duracionTexto(time.Duration(r.Duracion*float64(time.Second)))), fila(i18n.T(ctx, "admin.lib.total_size"), bytesTexto(r.Bytes)),
 			}
 		}
 		if r, err := d.Store.ResumenMeta(); err == nil {
 			met.Filas = []ui.Fila{
-				fila("TMDB", sino(a.TMDBActivo)), fila("Identified", fmt.Sprintf("%d (%d with downloaded images)", r.Identificados, r.ConImagenes)),
-				fila("Not found", fmt.Sprint(len(r.NoEncontrados))), fila("Pending", fmt.Sprint(r.Pendientes)),
-				fila("Series with complete episodes", fmt.Sprintf("%d of %d", r.SeriesCompletas, r.SeriesTotal)),
+				fila("TMDB", sino(a.TMDBActivo)), fila(i18n.T(ctx, "admin.meta.identified"), i18n.T(ctx, "admin.meta.identified_value", r.Identificados, r.ConImagenes)),
+				fila(i18n.T(ctx, "admin.meta.not_found"), fmt.Sprint(len(r.NoEncontrados))), fila(i18n.T(ctx, "admin.meta.pending"), fmt.Sprint(r.Pendientes)),
+				fila(i18n.T(ctx, "admin.meta.complete_series"), i18n.T(ctx, "admin.meta.complete_series_value", r.SeriesCompletas, r.SeriesTotal)),
 			}
-			met.Aviso = "Titles not found"
+			met.Aviso = i18n.T(ctx, "admin.meta.titles_not_found")
 			for _, t := range r.NoEncontrados {
 				met.Lista = append(met.Lista, ui.ItemLista{Texto: strings.TrimSpace(t.Name + " " + anioTexto(t.Year)), Href: fmt.Sprintf("/title/%d/identificar", t.ID)})
 			}
 		}
 	}
 
-	opt.Filas = []ui.Fila{fila("Automatic mode", sino(a.OptimAuto)), fila("Artifacts", bytesTexto(tam["optim"])+" on disk"), fila("Limit", topeTexto(a.OptimTope))}
+	opt.Filas = []ui.Fila{fila(i18n.T(ctx, "admin.opt.auto"), sino(a.OptimAuto)), fila(i18n.T(ctx, "admin.opt.artifacts"), i18n.T(ctx, "admin.opt.on_disk", bytesTexto(tam["optim"]))), fila(i18n.T(ctx, "admin.opt.limit"), topeTexto(ctx, a.OptimTope))}
 	if c, ok := d.Optim.(interface {
 		Resumen() (*optim.EnCurso, int)
 	}); ok {
 		cur, esperan := c.Resumen()
-		trabajo := "None"
+		trabajo := i18n.T(ctx, "admin.common.none")
 		if cur != nil {
-			trabajo = fmt.Sprintf("File %d (%.0f%%)", cur.FileID, cur.Porcentaje)
+			trabajo = i18n.T(ctx, "admin.opt.job", cur.FileID, cur.Porcentaje)
 		}
-		opt.Filas = append(opt.Filas, fila("In progress", trabajo), fila("Queued", fmt.Sprint(esperan)))
+		opt.Filas = append(opt.Filas, fila(i18n.T(ctx, "admin.opt.in_progress"), trabajo), fila(i18n.T(ctx, "admin.opt.queued"), fmt.Sprint(esperan)))
 	}
 
-	libre := "unknown"
+	libre := i18n.T(ctx, "admin.common.unknown")
 	if n, ok := espacioLibre(a.DirCache); ok {
 		libre = bytesTexto(n)
 	}
 	alm.Filas = []ui.Fila{
-		fila("Segments", fmt.Sprintf("%s (limit %s)", bytesTexto(tam["seg"]), topeTexto(a.TopeSegmentos))),
-		fila("Subtitles and fonts", bytesTexto(tam["subs"])),
-		fila("Compatible versions", fmt.Sprintf("%s (limit %s)", bytesTexto(tam["optim"]), topeTexto(a.OptimTope))),
-		fila("Images", bytesTexto(tam["img"])), fila("Database", bytesTexto(tam["db"])), fila("Free space on the cache disk", libre),
+		fila(i18n.T(ctx, "admin.sto.segments"), i18n.T(ctx, "admin.sto.with_limit", bytesTexto(tam["seg"]), topeTexto(ctx, a.TopeSegmentos))),
+		fila(i18n.T(ctx, "admin.sto.subs_fonts"), bytesTexto(tam["subs"])),
+		fila(i18n.T(ctx, "admin.sec.compatible"), i18n.T(ctx, "admin.sto.with_limit", bytesTexto(tam["optim"]), topeTexto(ctx, a.OptimTope))),
+		fila(i18n.T(ctx, "admin.sto.images"), bytesTexto(tam["img"])), fila(i18n.T(ctx, "admin.sto.database"), bytesTexto(tam["db"])), fila(i18n.T(ctx, "admin.sto.free_cache"), libre),
 	}
 
 	for _, r := range d.Raices {
-		estado := "accessible"
+		estado := i18n.T(ctx, "admin.sys.accessible")
 		if i, err := os.Stat(r); err != nil || !i.IsDir() {
-			estado = "not accessible"
+			estado = i18n.T(ctx, "admin.sys.not_accessible")
 		}
-		sis.Filas = append(sis.Filas, fila("Root", r+" ("+estado+")"))
+		sis.Filas = append(sis.Filas, fila(i18n.T(ctx, "admin.sys.root"), r+" ("+estado+")"))
 	}
 	if a.Version != "" {
-		sis.Filas = append(sis.Filas, fila("maku version", a.Version))
+		sis.Filas = append(sis.Filas, fila(i18n.T(ctx, "admin.sys.version"), a.Version))
 	}
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
-	sis.Filas = append(sis.Filas, fila("ffmpeg", a.versionFFmpeg()), fila("Listening on", strings.Join(a.Escuchar, ", ")),
-		fila("Uptime", duracionTexto(time.Since(inicioProceso))), fila("Process memory", fmt.Sprintf("%.0f MB", float64(ms.Sys)/(1<<20))))
+	sis.Filas = append(sis.Filas, fila("ffmpeg", a.versionFFmpeg(ctx)), fila(i18n.T(ctx, "admin.sys.listening"), strings.Join(a.Escuchar, ", ")),
+		fila(i18n.T(ctx, "admin.sys.uptime"), duracionTexto(time.Since(inicioProceso))), fila(i18n.T(ctx, "admin.sys.memory"), fmt.Sprintf("%.0f MB", float64(ms.Sys)/(1<<20))))
 	if d.Sesiones != nil {
-		sis.Filas = append(sis.Filas, fila("Active playback sessions", fmt.Sprint(d.Sesiones.Activas())))
+		sis.Filas = append(sis.Filas, fila(i18n.T(ctx, "admin.sys.sessions"), fmt.Sprint(d.Sesiones.Activas())))
 	}
 	return []ui.SeccionVista{bib, met, opt, alm, sis}
 }
 
 // escaneoDe returns the scan section, or nil if there is no service.
-func (d Deps) escaneoDe() *ui.EscaneoVista {
+func (d Deps) escaneoDe(ctx context.Context) *ui.EscaneoVista {
 	if d.Admin == nil || d.Admin.EstadoEscaneo == nil {
 		return nil
 	}
-	return escaneoVista(d.Admin.EstadoEscaneo(), d.PedirEscaneo != nil)
+	return escaneoVista(ctx, d.Admin.EstadoEscaneo(), d.PedirEscaneo != nil)
 }
 
 // registrarAdmin adds GET /admin, POST /admin/escanear and GET /api/admin/estado (session required).
 func registrarAdmin(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /admin", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
-		v := ui.AdminVista{Escaneo: d.escaneoDe(), JS: assets.URLAdmin, Sesiones: d.sesionesVista()}
-		v.Medidores = d.medidores(v.Escaneo)
+		v := ui.AdminVista{Escaneo: d.escaneoDe(r.Context()), JS: assets.URLAdmin, Sesiones: d.sesionesVista(r.Context())}
+		v.Medidores = d.medidores(r.Context(), v.Escaneo)
 		if d.Admin != nil {
-			v.Secciones = d.secciones(d.Admin)
+			v.Secciones = d.secciones(r.Context(), d.Admin)
 		} else {
-			for _, t := range []string{"Library", "Metadata", "Compatible versions", "Storage", "System"} {
-				v.Secciones = append(v.Secciones, ui.SeccionVista{Titulo: t})
+			for i := range seccionesClave {
+				v.Secciones = append(v.Secciones, ui.SeccionVista{Titulo: tituloSeccion(r.Context(), i)})
 			}
 		}
 		pintar(w, r, http.StatusOK, ui.Admin(assets.URLCSS, v))
 	}))
 	mux.HandleFunc("POST /admin/escanear", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		if d.PedirEscaneo == nil {
-			http.Error(w, "scanner not available", http.StatusServiceUnavailable)
+			http.Error(w, i18n.T(r.Context(), "admin.http.scanner"), http.StatusServiceUnavailable)
 			return
 		}
 		d.PedirEscaneo()
 		http.Redirect(w, r, "/admin", http.StatusSeeOther)
 	}))
-	mux.HandleFunc("GET /api/admin/estado", exigirPermiso("administrar", func(w http.ResponseWriter, _ *http.Request) {
-		esc := d.escaneoDe()
+	mux.HandleFunc("GET /api/admin/estado", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
+		esc := d.escaneoDe(r.Context())
 		if esc == nil {
-			http.Error(w, "scanner not available", http.StatusServiceUnavailable)
+			http.Error(w, i18n.T(r.Context(), "admin.http.scanner"), http.StatusServiceUnavailable)
 			return
 		}
 		m := jsonEscaneo(esc)
 		meds := map[string]any{}
-		for _, x := range d.medidores(esc) {
+		for _, x := range d.medidores(r.Context(), esc) {
 			meds[x.Clave] = map[string]any{"lectura": x.Lectura, "pct": x.Pct, "precaucion": x.Precaucion}
 		}
 		m["medidores"] = meds
-		m["sesiones"] = d.sesionesVista()
+		m["sesiones"] = d.sesionesVista(r.Context())
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(m)
@@ -338,25 +345,30 @@ func registrarAdmin(mux *http.ServeMux, d Deps) {
 }
 
 // viasTexto holds the labels for the route of each HLS session.
-var viasTexto = map[string]string{
-	"remux":   "REMUX",
-	"audio":   "TRANSCODED AUDIO",
-	"version": "COMPATIBLE VERSION",
+var viasClave = map[string]string{
+	"remux":   "admin.via.remux",
+	"audio":   "admin.via.audio",
+	"version": "admin.via.version",
 }
+
+// seccionesClave are the dashboard sections, in display order.
+var seccionesClave = []string{"admin.sec.library", "admin.sec.metadata", "admin.sec.compatible", "admin.sec.storage", "admin.sec.system"}
+
+func tituloSeccion(ctx context.Context, i int) string { return i18n.T(ctx, seccionesClave[i]) }
 
 // sesionesVista summarizes the active HLS sessions. Direct playback through Range (/file)
 // does not go through the session manager, so it is not listed here.
-func (d Deps) sesionesVista() []ui.SesionVista {
+func (d Deps) sesionesVista(ctx context.Context) []ui.SesionVista {
 	out := []ui.SesionVista{}
 	if d.Sesiones == nil {
 		return out
 	}
 	for _, r := range d.Sesiones.Resumenes() {
-		via := viasTexto[r.Via]
-		if via == "" {
-			via = strings.ToUpper(r.Via)
+		via := strings.ToUpper(r.Via)
+		if k := viasClave[r.Via]; k != "" {
+			via = i18n.T(ctx, k)
 		}
-		out = append(out, ui.SesionVista{Archivo: r.Archivo, Via: via, Desde: "for " + duracionTexto(time.Since(r.Desde))})
+		out = append(out, ui.SesionVista{Archivo: r.Archivo, Via: via, Desde: i18n.T(ctx, "admin.via.since", duracionTexto(time.Since(r.Desde)))})
 	}
 	return out
 }
@@ -372,13 +384,13 @@ func medidor(clave, etiqueta string, usado, tope int64, lectura string) ui.Medid
 }
 
 // medidores computes the panel's gauge row from data maku already has.
-func (d Deps) medidores(esc *ui.EscaneoVista) []ui.MedidorVista {
+func (d Deps) medidores(ctx context.Context, esc *ui.EscaneoVista) []ui.MedidorVista {
 	rep := 0
 	if d.Sesiones != nil {
 		rep = d.Sesiones.Activas()
 	}
-	ms := []ui.MedidorVista{{Clave: "reproducciones", Etiqueta: "Active playbacks", Lectura: fmt.Sprint(rep), Pct: -1}}
-	prog := ui.MedidorVista{Clave: "progreso", Etiqueta: "Scan and preparation", Lectura: "—", Pct: -1}
+	ms := []ui.MedidorVista{{Clave: "reproducciones", Etiqueta: i18n.T(ctx, "admin.meter.active"), Lectura: fmt.Sprint(rep), Pct: -1}}
+	prog := ui.MedidorVista{Clave: "progreso", Etiqueta: i18n.T(ctx, "admin.meter.scan"), Lectura: "—", Pct: -1}
 	if esc != nil && esc.Total > 0 {
 		prog.Lectura = fmt.Sprintf("%d/%d", esc.Hechos, esc.Total)
 		prog.Pct = min(esc.Hechos*100/esc.Total, 100)
@@ -387,13 +399,13 @@ func (d Deps) medidores(esc *ui.EscaneoVista) []ui.MedidorVista {
 	if a := d.Admin; a != nil {
 		tam := a.tamanos()
 		ms = append(ms,
-			medidor("cache", "Segment cache", tam["seg"], a.TopeSegmentos, bytesTexto(tam["seg"])+" / "+topeTexto(a.TopeSegmentos)),
-			medidor("versiones", "Compatible versions", tam["optim"], a.OptimTope, bytesTexto(tam["optim"])+" / "+topeTexto(a.OptimTope)))
+			medidor("cache", i18n.T(ctx, "admin.meter.segment_cache"), tam["seg"], a.TopeSegmentos, bytesTexto(tam["seg"])+" / "+topeTexto(ctx, a.TopeSegmentos)),
+			medidor("versiones", i18n.T(ctx, "admin.meter.compatible"), tam["optim"], a.OptimTope, bytesTexto(tam["optim"])+" / "+topeTexto(ctx, a.OptimTope)))
 		libre := "?"
 		if n, ok := espacioLibre(a.DirCache); ok {
 			libre = bytesTexto(n)
 		}
-		ms = append(ms, ui.MedidorVista{Clave: "libre", Etiqueta: "Free space", Lectura: libre, Pct: -1})
+		ms = append(ms, ui.MedidorVista{Clave: "libre", Etiqueta: i18n.T(ctx, "admin.meter.free"), Lectura: libre, Pct: -1})
 	}
-	return append(ms, medidoresSistema()...)
+	return append(ms, medidoresSistema(ctx)...)
 }

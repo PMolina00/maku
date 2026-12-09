@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -33,10 +34,10 @@ func TestUltimoFalloFiltraPorTipo(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := Deps{Store: st}
-	if got, err := d.ultimoFallo("movie"); err != nil || got != "" {
+	if got, err := d.ultimoFallo(context.Background(), "movie"); err != nil || got != "" {
 		t.Errorf("movie = %q, %v; want empty", got, err)
 	}
-	if got, err := d.ultimoFallo("show"); err != nil || !strings.HasPrefix(got, "motivo-serie (") {
+	if got, err := d.ultimoFallo(context.Background(), "show"); err != nil || !strings.HasPrefix(got, "motivo-serie (") {
 		t.Errorf("show = %q, %v", got, err)
 	}
 }

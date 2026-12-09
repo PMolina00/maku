@@ -3,6 +3,7 @@
 package web
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -29,14 +30,14 @@ func TestParsersProc(t *testing.T) {
 func TestMedirTasasPorDiferencia(t *testing.T) {
 	var s telemetria
 	t0 := time.Unix(1000, 0)
-	m := s.medir(statA, memTxt, "0.52 0.4 0.3 1/100 5", netA, t0)
+	m := s.medir(context.Background(), statA, memTxt, "0.52 0.4 0.3 1/100 5", netA, t0)
 	if m[0].Lectura != "— · load 0.52" || m[2].Lectura != "—" {
 		t.Errorf("the first reading must not have a rate: %q %q", m[0].Lectura, m[2].Lectura)
 	}
 	if m[1].Pct != 90 || !m[1].Precaucion {
 		t.Errorf("RAM = %+v", m[1])
 	}
-	m = s.medir(statB, memTxt, "0.60 0 0 1/1 1", netB, t0.Add(10*time.Second))
+	m = s.medir(context.Background(), statB, memTxt, "0.60 0 0 1/1 1", netB, t0.Add(10*time.Second))
 	if !strings.HasPrefix(m[0].Lectura, "66%") || m[0].Precaucion {
 		t.Errorf("CPU = %+v", m[0])
 	}

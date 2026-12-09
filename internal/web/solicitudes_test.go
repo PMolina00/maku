@@ -27,10 +27,10 @@ func pintarFilas(t *testing.T, filas ...ui.SolicitudVista) string {
 
 // Reason on rejected requests and a link only on the resolved available one.
 func TestSolicitudesMotivoYEnlace(t *testing.T) {
-	rech := ui.NuevaSolicitudVista("Rech", 2001, "movie", "rechazada", "Ya existe en la biblioteca", 0, 0, false)
-	disp := ui.NuevaSolicitudVista("Disp", 2001, "movie", "disponible", "", 0, 42, false)
-	sinFicha := ui.NuevaSolicitudVista("Sin", 2001, "movie", "disponible", "", 0, 0, false)
-	pend := ui.NuevaSolicitudVista("Pend", 2001, "movie", "pendiente", "", 0, 7, false)
+	rech := ui.NuevaSolicitudVista(context.Background(), "Rech", 2001, "movie", "rechazada", "Ya existe en la biblioteca", 0, 0, false)
+	disp := ui.NuevaSolicitudVista(context.Background(), "Disp", 2001, "movie", "disponible", "", 0, 42, false)
+	sinFicha := ui.NuevaSolicitudVista(context.Background(), "Sin", 2001, "movie", "disponible", "", 0, 0, false)
+	pend := ui.NuevaSolicitudVista(context.Background(), "Pend", 2001, "movie", "pendiente", "", 0, 7, false)
 	if p := pintarFilas(t, rech, sinFicha, pend); !strings.Contains(p, "Ya existe en la biblioteca") || strings.Contains(p, `href="/title/`) {
 		t.Errorf("rejected without a reason or with an extra link: %s", p)
 	}
@@ -43,7 +43,7 @@ func TestSolicitudesMotivoYEnlace(t *testing.T) {
 func TestSolicitudesDetalleTecnico(t *testing.T) {
 	const detalle = "timeout contacting indexer"
 	for _, admin := range []bool{false, true} {
-		p := pintarFilas(t, ui.NuevaSolicitudVista("F", 2001, "movie", "fallida", detalle, 0, 0, admin))
+		p := pintarFilas(t, ui.NuevaSolicitudVista(context.Background(), "F", 2001, "movie", "fallida", detalle, 0, 0, admin))
 		if strings.Contains(p, detalle) != admin {
 			t.Errorf("admin=%v: detail visible=%v", admin, !admin)
 		}

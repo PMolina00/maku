@@ -7,12 +7,12 @@ templ enlaceSeccion(href, texto, activa string) {
 
 // AdminSecciones is the Admin sections bar; activa is the path of the current section.
 templ AdminSecciones(activa string) {
-	<nav class="mk-admin-secciones" aria-label="Admin sections">
-		@enlaceSeccion("/admin", "Library and scan", activa)
-		@enlaceSeccion("/admin/solicitudes", "Requests", activa)
+	<nav class="mk-admin-secciones" aria-label={ tr(ctx, "admin.nav.label") }>
+		@enlaceSeccion("/admin", tr(ctx, "admin.nav.library"), activa)
+		@enlaceSeccion("/admin/solicitudes", tr(ctx, "admin.nav.requests"), activa)
 		if VisitanteDe(ctx).Cuentas {
-			@enlaceSeccion("/admin/usuarios", "Users", activa)
+			@enlaceSeccion("/admin/usuarios", tr(ctx, "admin.nav.users"), activa)
 		}
-		@enlaceSeccion("/admin/conexiones", "Connections", activa)
+		@enlaceSeccion("/admin/conexiones", tr(ctx, "admin.nav.connections"), activa)
 	</nav>
 }

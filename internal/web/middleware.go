@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/PMolina00/maku/internal/auth"
+	"github.com/PMolina00/maku/internal/i18n"
 )
 
 // registroEstado captures the status code written by the handler.
@@ -48,7 +49,7 @@ func conTokenEscaneo(token string, a *auth.Auth, directo, siguiente http.Handler
 			recibido = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 		}
 		if subtle.ConstantTimeCompare([]byte(recibido), []byte(token)) != 1 {
-			http.Error(w, "missing or invalid scan token", http.StatusUnauthorized)
+			http.Error(w, i18n.T(r.Context(), "browse.http.scan_token"), http.StatusUnauthorized)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<10) // the event body is ignored
@@ -62,7 +63,7 @@ func conRecuperacion(logger *slog.Logger, siguiente http.Handler) http.Handler {
 		defer func() {
 			if err := recover(); err != nil {
 				logger.Error("panic recovered", "error", err, "ruta", r.URL.Path)
-				http.Error(w, "internal error", http.StatusInternalServerError)
+				http.Error(w, i18n.T(r.Context(), "browse.http.internal"), http.StatusInternalServerError)
 			}
 		}()
 		siguiente.ServeHTTP(w, r)

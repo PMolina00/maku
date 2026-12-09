@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/PMolina00/maku/internal/auth"
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 	"github.com/PMolina00/maku/internal/web/assets"
 	"github.com/PMolina00/maku/internal/web/ui"
@@ -30,17 +31,17 @@ func registrarAuth(mux *http.ServeMux, a *auth.Auth) {
 			ip = r.RemoteAddr
 		}
 		if !a.PermitirIntento(ip) {
-			mostrarLogin(w, r, http.StatusTooManyRequests, "Too many attempts; wait a minute.")
+			mostrarLogin(w, r, http.StatusTooManyRequests, i18n.T(r.Context(), "browse.login.too_many"))
 			return
 		}
 		cuenta, ok := a.VerificarCuenta(r.FormValue("usuario"), r.FormValue("clave"))
 		if !ok {
-			mostrarLogin(w, r, http.StatusUnauthorized, "Incorrect username or password.")
+			mostrarLogin(w, r, http.StatusUnauthorized, i18n.T(r.Context(), "browse.login.incorrect"))
 			return
 		}
 		token, err := a.NuevaSesionDe(cuenta.ID)
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			http.Error(w, i18n.T(r.Context(), "browse.http.internal"), http.StatusInternalServerError)
 			return
 		}
 		fijarSiUnico(a, token, cuenta.ID, 0)

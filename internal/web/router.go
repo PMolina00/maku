@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/PMolina00/maku/internal/auth"
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/meta"
 	"github.com/PMolina00/maku/internal/scan"
 	"github.com/PMolina00/maku/internal/session"
@@ -58,8 +59,8 @@ func registrarSolicitudesDesactivadas(mux *http.ServeMux, d Deps) {
 		return
 	}
 	for _, ruta := range rutasSolicitudes {
-		mux.HandleFunc(ruta, func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "Requests are disabled on this server.", http.StatusServiceUnavailable)
+		mux.HandleFunc(ruta, func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, i18n.T(r.Context(), "browse.http.requests_disabled"), http.StatusServiceUnavailable)
 		})
 	}
 }

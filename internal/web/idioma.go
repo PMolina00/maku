@@ -52,12 +52,12 @@ func destinoLocal(s string) string {
 func registrarIdioma(mux *http.ServeMux) {
 	mux.HandleFunc("POST /idioma", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "Forbidden", http.StatusForbidden)
+			http.Error(w, i18n.T(r.Context(), "browse.http.origin"), http.StatusForbidden)
 			return
 		}
 		l, ok := i18n.Parse(r.FormValue("lang"))
 		if !ok {
-			http.Error(w, "Bad Request", http.StatusBadRequest)
+			http.Error(w, i18n.T(r.Context(), "browse.http.invalid_form"), http.StatusBadRequest)
 			return
 		}
 		http.SetCookie(w, &http.Cookie{

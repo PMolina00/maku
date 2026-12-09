@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"testing"
 
 	"github.com/PMolina00/maku/internal/store"
@@ -12,13 +13,13 @@ func TestNombresLegibles(t *testing.T) {
 			t.Errorf("contenedor(%q) = %q, want %q", crudo, got, want)
 		}
 	}
-	if got := pista(store.Stream{Type: "a", Lang: "und", Codec: "aac"}); got != "No language · aac" {
+	if got := pista(context.Background(), store.Stream{Type: "a", Lang: "und", Codec: "aac"}); got != "No language · aac" {
 		t.Errorf("und track = %q", got)
 	}
-	if got := resumen([]store.Stream{{Type: "a"}, {Type: "s"}}); got != "1 audio track · 1 subtitle" {
+	if got := resumen(context.Background(), []store.Stream{{Type: "a"}, {Type: "s"}}); got != "1 audio track · 1 subtitle" {
 		t.Errorf("summary = %q", got)
 	}
-	if got := resumen([]store.Stream{{Type: "a"}, {Type: "a"}}); got != "2 audio tracks · 0 subtitles" {
+	if got := resumen(context.Background(), []store.Stream{{Type: "a"}, {Type: "a"}}); got != "2 audio tracks · 0 subtitles" {
 		t.Errorf("plural summary = %q", got)
 	}
 }

@@ -2,22 +2,22 @@ package ui
 
 // AdminConexiones shows whether maku can reach TMDB, Radarr and Sonarr.
 templ AdminConexiones(css string, v ConexionesVista) {
-	@LayoutNuevoEn("Connections", css, "admin") {
+	@LayoutNuevoEn(tr(ctx, "requests.admin.conn.title"), css, "admin") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">Connections</h1></div>
+			<div class="mk-admin-cab"><h1 class="dp-display">{ tr(ctx, "requests.admin.conn.title") }</h1></div>
 			@AdminSecciones("/admin/conexiones")
 			if v.Nota != "" {
 				<p class="dp-muted">{ v.Nota }</p>
 			}
 			for i, f := range v.Filas {
 				@marco("c-"+itoa(int64(i)), f.Titulo) {
-					<p><span class="dp-label dp-dim">Status</span> <span>{ f.Estado }</span></p>
+					<p><span class="dp-label dp-dim">{ tr(ctx, "requests.admin.conn.status") }</span> <span>{ f.Estado }</span></p>
 					<p><span class="dp-label dp-dim">URL</span> <span>{ f.URL }</span></p>
-					<p><span class="dp-label dp-dim">Version</span> <span>{ f.Version }</span></p>
-					<p><span class="dp-label dp-dim">Last error</span> <span>{ f.UltimoError }</span></p>
+					<p><span class="dp-label dp-dim">{ tr(ctx, "requests.admin.conn.version") }</span> <span>{ f.Version }</span></p>
+					<p><span class="dp-label dp-dim">{ tr(ctx, "requests.admin.conn.last_error") }</span> <span>{ f.UltimoError }</span></p>
 				}
 			}
-			<p class="dp-muted">For now, Radarr and Sonarr settings are changed in the configuration file (radarr.* and sonarr.* keys).</p>
+			<p class="dp-muted">{ tr(ctx, "requests.admin.conn.note") }</p>
 		</div>
 	}
 }

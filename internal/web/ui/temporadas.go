@@ -1,17 +1,18 @@
 package ui
 
 import (
+	"context"
 	"strconv"
 	"strings"
 )
 
 // TextoTemporadas describes which seasons a request asks for; movies show nothing.
-func TextoTemporadas(kind string, temporadas []int) string {
+func TextoTemporadas(ctx context.Context, kind string, temporadas []int) string {
 	if kind == "movie" {
 		return ""
 	}
 	if len(temporadas) == 0 {
-		return "Full series"
+		return tr(ctx, "requests.seasons.full")
 	}
 	var nums []string
 	especiales := false
@@ -24,13 +25,12 @@ func TextoTemporadas(kind string, temporadas []int) string {
 	}
 	switch {
 	case len(nums) == 0:
-		return "Specials"
+		return tr(ctx, "requests.seasons.specials")
 	case len(nums) == 1 && !especiales:
-		return "Season " + nums[0]
+		return tr(ctx, "requests.seasons.one", nums[0])
 	}
-	texto := "Seasons " + strings.Join(nums, ", ")
 	if especiales {
-		texto += " and specials"
+		return tr(ctx, "requests.seasons.many_specials", strings.Join(nums, ", "))
 	}
-	return texto
+	return tr(ctx, "requests.seasons.many", strings.Join(nums, ", "))
 }

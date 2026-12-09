@@ -1,7 +1,5 @@
 package ui
 
-import "strconv"
-
 // fallidasAbiertas counts the failed requests.
 func fallidasAbiertas(filas []SolicitudFila) int {
 	n := 0
@@ -21,36 +19,36 @@ templ solicitudFila(s SolicitudFila) {
 		if s.Temporadas != "" {
 			<span class="dp-label dp-dim">{ s.Temporadas }</span>
 		}
-		<span class={ "dp-chip mk-estado", claseEstadoSolicitud(s.Estado) }>{ EtiquetaEstadoSolicitud(s.Estado) }</span>
+		<span class={ "dp-chip mk-estado", claseEstadoSolicitud(s.Estado) }>{ EtiquetaEstadoSolicitud(ctx, s.Estado) }</span>
 		<span class="dp-label dp-dim">{ s.Actualizada }</span>
 		if s.Estado == "fallida" && s.Motivo != "" {
-			<span class="dp-label dp-caution">Failure reason: { s.Motivo }</span>
+			<span class="dp-label dp-caution">{ tr(ctx, "requests.admin.failure_reason", s.Motivo) }</span>
 		}
 		if s.Estado == "pendiente" {
-			<form method="post" action={ accionSolicitud(s.ID, "aprobar") }><button class="dp-btn primary" type="submit">Approve</button></form>
+			<form method="post" action={ accionSolicitud(s.ID, "aprobar") }><button class="dp-btn primary" type="submit">{ tr(ctx, "requests.admin.approve") }</button></form>
 			<form method="post" action={ accionSolicitud(s.ID, "rechazar") }>
-				<input type="text" name="motivo" required placeholder="Rejection reason" aria-label="Rejection reason"/>
-				<button class="dp-btn ghost" type="submit">Reject</button>
+				<input type="text" name="motivo" required placeholder={ tr(ctx, "requests.admin.reject_reason") } aria-label={ tr(ctx, "requests.admin.reject_reason") }/>
+				<button class="dp-btn ghost" type="submit">{ tr(ctx, "requests.admin.reject") }</button>
 			</form>
 		}
 		if s.Estado == "fallida" {
-			<form method="post" action={ accionSolicitud(s.ID, "reintentar") }><button class="dp-btn primary" type="submit">Retry sending</button></form>
+			<form method="post" action={ accionSolicitud(s.ID, "reintentar") }><button class="dp-btn primary" type="submit">{ tr(ctx, "requests.admin.retry_send") }</button></form>
 		}
 	</li>
 }
 
 // AdminSolicitudes lists the open requests and, below, the latest resolved ones.
 templ AdminSolicitudes(css string, v SolicitudesVista) {
-	@LayoutNuevoEn("Requests", css, "admin") {
+	@LayoutNuevoEn(tr(ctx, "requests.admin.title"), css, "admin") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">Requests</h1></div>
+			<div class="mk-admin-cab"><h1 class="dp-display">{ tr(ctx, "requests.admin.title") }</h1></div>
 			@AdminSecciones("/admin/solicitudes")
-			@marco("s-abiertas", "Pending and failed") {
+			@marco("s-abiertas", tr(ctx, "requests.admin.open")) {
 				if len(v.Abiertas) == 0 {
-					<p class="dp-muted">No open requests.</p>
+					<p class="dp-muted">{ tr(ctx, "requests.admin.open_none") }</p>
 				} else {
 					if n := fallidasAbiertas(v.Abiertas); n > 0 {
-						<p class="dp-label dp-caution">{ strconv.Itoa(n) } failed: check the reason and retry</p>
+						<p class="dp-label dp-caution">{ tr(ctx, "requests.admin.failed_count", n) }</p>
 					}
 					<ul class="mk-lista">
 						for _, s := range v.Abiertas {
@@ -59,9 +57,9 @@ templ AdminSolicitudes(css string, v SolicitudesVista) {
 					</ul>
 				}
 			}
-			@marco("s-resueltas", "Recently resolved") {
+			@marco("s-resueltas", tr(ctx, "requests.admin.resolved")) {
 				if len(v.Resueltas) == 0 {
-					<p class="dp-muted">No resolved requests yet.</p>
+					<p class="dp-muted">{ tr(ctx, "requests.admin.resolved_none") }</p>
 				} else {
 					<ul class="mk-lista">
 						for _, s := range v.Resueltas {

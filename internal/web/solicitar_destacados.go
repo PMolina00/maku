@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/meta"
 	"github.com/PMolina00/maku/internal/web/ui"
 )
@@ -14,8 +15,6 @@ const (
 	topeDestacados        = 3 * time.Second // per TMDB call
 	esperaFalloDestacados = 2 * time.Minute // after a failure, no retry before this
 	maxDestacados         = 10
-	tituloPelis           = "Trending movies"
-	tituloSeries          = "Trending series"
 )
 
 // destacados keeps TMDB trending in memory until the TTL expires.
@@ -100,8 +99,8 @@ func (c *destacados) filas(ctx context.Context) []ui.FilaSolicitar {
 			return nil
 		}
 	}
-	pelis := ui.FilaSolicitar{Titulo: tituloPelis}
-	series := ui.FilaSolicitar{Titulo: tituloSeries}
+	pelis := ui.FilaSolicitar{Titulo: i18n.T(ctx, "requests.featured.movies")}
+	series := ui.FilaSolicitar{Titulo: i18n.T(ctx, "requests.featured.series")}
 	for _, x := range rs {
 		fila := &pelis
 		if x.Kind == "show" {
