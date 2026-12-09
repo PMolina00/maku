@@ -2,8 +2,10 @@ package ui
 
 import (
 	"context"
+	"strings"
 	"testing"
 
+	"github.com/PMolina00/maku/internal/i18n"
 	"github.com/PMolina00/maku/internal/store"
 )
 
@@ -32,5 +34,20 @@ func TestEstiloAmbSoloColorValido(t *testing.T) {
 		if got := estiloAmb(malo); got != "" {
 			t.Errorf("estiloAmb(%q) = %q, want empty", malo, got)
 		}
+	}
+}
+
+// Singular and plural channel counts, and translated default/forced flags.
+func TestPistaCanalesSingularYMarcas(t *testing.T) {
+	en := context.Background()
+	if got := pista(en, store.Stream{Type: "a", Codec: "aac", Channels: 1}); !strings.HasSuffix(got, "1 channel") {
+		t.Errorf("en, 1 channel: %q", got)
+	}
+	if got := pista(en, store.Stream{Type: "a", Codec: "aac", Channels: 2}); !strings.HasSuffix(got, "2 channels") {
+		t.Errorf("en, 2 channels: %q", got)
+	}
+	es := i18n.ConLocale(context.Background(), i18n.ES)
+	if got := pista(es, store.Stream{Type: "a", Codec: "aac", Channels: 1, Default: true, Forced: true}); !strings.HasSuffix(got, "1 canal · predeterminada · forzada") {
+		t.Errorf("es: %q", got)
 	}
 }

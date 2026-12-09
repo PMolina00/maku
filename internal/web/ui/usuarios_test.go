@@ -47,7 +47,7 @@ func TestAdminUsuariosRender(t *testing.T) {
 		marcadas int
 	}{
 		{partes[0], []string{">admin<", ">active<", ">1<"}, 3},
-		{partes[1], []string{">sofi<", ">usuario<", ">disabled<", ">2<"}, 1},
+		{partes[1], []string{">sofi<", ">user<", ">disabled<", ">2<"}, 1},
 	}
 	for _, c := range casos {
 		for _, s := range c.quiero {

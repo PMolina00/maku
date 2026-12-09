@@ -132,7 +132,7 @@ func TestAceptacionFilasDeCuentas(t *testing.T) {
 		marcadas                       int
 	}{
 		{"admin", "admin", "active", "1", 3},
-		{"sofi", "usuario", "disabled", "2", 1},
+		{"sofi", "user", "disabled", "2", 1},
 	}
 	for _, c := range casos {
 		texto, marcadas := filaP42(t, cuerpo, c.usuario)
