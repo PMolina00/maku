@@ -1,0 +1,77 @@
+name: release
+
+# Pushing a tag vX.Y.Z tests, builds static Linux binaries (amd64, arm64),
+# and publishes a GitHub release with tar.gz archives and SHA256SUMS.
+on:
+  push:
+    tags: ["v*"]
+
+# Least privilege: only the release job can write.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: install ffmpeg (tests that need it skip themselves without it)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: go vet ./...
+      - run: go test -count=1 ./cmd/... ./internal/...
+      - name: generated templ files must be up to date
+        run: |
+          version="$(go list -m -f '{{.Version}}' github.com/a-h/templ)"
+          go run "github.com/a-h/templ/cmd/templ@${version}" generate -path internal/web/ui
+          git status --porcelain
+          git diff --exit-code
+
+  release:
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: build and package
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            name="maku_${version}_linux_${arch}"
+            mkdir -p "dist/${name}"
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath \
+              -ldflags "-s -w -X main.version=${version}" -o "dist/${name}/maku" ./cmd/maku
+            cp LICENSE README.md THIRD-PARTY-LICENSES deploy/maku.service deploy/maku.example.yaml "dist/${name}/"
+            tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
+              -C dist -cf - "${name}" | gzip -n > "dist/${name}.tar.gz"
+          done
+          (cd dist && sha256sum maku_*.tar.gz > SHA256SUMS && cat SHA256SUMS)
+      - name: release notes from CHANGELOG.md
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" {on=1; next}
+            on && /^## \[/ {exit}
+            on && !/^\[[^]]*\]: / {print}' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "no CHANGELOG.md section for ${version}"; exit 1; }
+      - name: publish release
+        run: |
+          gh release create "$TAG" dist/maku_*.tar.gz dist/SHA256SUMS \
+            --verify-tag --title "maku ${TAG#v}" --notes-file notes.md

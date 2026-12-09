@@ -4,6 +4,13 @@
 
 [Read in English](README.md)
 
+[![CI](https://github.com/PMolina00/maku/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PMolina00/maku/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PMolina00/maku)](https://github.com/PMolina00/maku/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/PMolina00/maku)](LICENSE)
+[![Go version](https://img.shields.io/github/go-mod/go-version/PMolina00/maku)](go.mod)
+
+![Página de inicio con una biblioteca de demostración](docs/screenshots/home.png)
+
 maku convierte una carpeta de películas y series en un «Netflix» privado para tu casa. Es un único binario de Go con interfaz web renderizada en el servidor, SQLite, y ffmpeg/ffprobe como herramientas externas. Se diseñó para un equipo Linux modesto (2 núcleos, ~3 GB de RAM compartidos con otros servicios), así que su regla principal es: **el servidor nunca decodifica vídeo en vivo.**
 
 - **Reproducción sin transcodificar vídeo en vivo:** envío directo por rangos de bytes cuando el navegador soporta el archivo, remux a HLS (fMP4) con `-c:v copy` si no, transcodificación solo del audio (a FLAC/AAC) cuando hace falta, y una versión H.264 preparada en segundo plano para el vídeo que el navegador no decodifica. Un enlace firmado permite abrir cualquier archivo en mpv o VLC.
@@ -34,6 +41,23 @@ Las capturas (en inglés) muestran una biblioteca de demostración con archivos 
 
 ## Instalación
 
+### Opción 1: descargar una versión
+
+Cada [versión](https://github.com/PMolina00/maku/releases/latest) incluye binarios estáticos para Linux (amd64 y arm64) y un fichero `SHA256SUMS`. Cambia `0.1.0` por la versión que quieras y `amd64` por `arm64` en servidores ARM:
+
+```bash
+curl -fLO https://github.com/PMolina00/maku/releases/download/v0.1.0/maku_0.1.0_linux_amd64.tar.gz
+curl -fLO https://github.com/PMolina00/maku/releases/download/v0.1.0/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+tar xzf maku_0.1.0_linux_amd64.tar.gz
+cd maku_0.1.0_linux_amd64
+./maku --version
+```
+
+El archivo contiene `maku`, `maku.service`, `maku.example.yaml`, `LICENSE`, `README.md` y `THIRD-PARTY-LICENSES`. Continúa con la configuración de abajo (usa `./maku` en lugar de `./dist/maku`).
+
+### Opción 2: compilar desde el código
+
 1. **Compilar** (los estáticos de la web, las fuentes y las librerías del reproductor van dentro del binario):
 
    ```bash
@@ -44,7 +68,9 @@ Las capturas (en inglés) muestran una biblioteca de demostración con archivos 
    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/maku-arm64 ./cmd/maku
    ```
 
-2. **Configurar:** copia [`deploy/maku.example.yaml`](deploy/maku.example.yaml) a `maku.yaml` y ajústalo. Claves principales:
+### Configurar y crear la primera cuenta
+
+1. **Configurar:** copia [`deploy/maku.example.yaml`](deploy/maku.example.yaml) a `maku.yaml` y ajústalo. Claves principales:
 
    | Clave | Significado |
    |---|---|
@@ -58,7 +84,7 @@ Las capturas (en inglés) muestran una biblioteca de demostración con archivos 
 
    Las claves desconocidas impiden arrancar. Para una prueba local rápida, apunta `dir_datos` y `dir_cache` a carpetas en las que tu usuario pueda escribir.
 
-3. **Crear la primera cuenta** (pide la contraseña dos veces; con `--stdin` la lee de la entrada estándar):
+2. **Crear la primera cuenta** (pide la contraseña dos veces; con `--stdin` la lee de la entrada estándar):
 
    ```bash
    ./dist/maku cuenta crear admin --admin --config maku.yaml

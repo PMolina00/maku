@@ -4,6 +4,13 @@
 
 [Leer en español](README.es.md)
 
+[![CI](https://github.com/PMolina00/maku/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PMolina00/maku/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/PMolina00/maku)](https://github.com/PMolina00/maku/releases/latest)
+[![License: MIT](https://img.shields.io/github/license/PMolina00/maku)](LICENSE)
+[![Go version](https://img.shields.io/github/go-mod/go-version/PMolina00/maku)](go.mod)
+
+![Home page with a demo library](docs/screenshots/home.png)
+
 maku turns a folder of movies and series into a private "Netflix" for your household. It is a single Go binary with a server-rendered web UI, SQLite, and ffmpeg/ffprobe as external tools. It was designed for a modest Linux box (2 cores, ~3 GB of RAM shared with other services), so its core rule is: **the server never decodes video live.**
 
 - **Playback without live video transcoding:** direct byte-range streaming when the browser supports the file, HLS (fMP4) remux with `-c:v copy` otherwise, audio-only transcoding (to FLAC/AAC) when needed, and an H.264 version prepared in the background for video the browser cannot decode. A signed link lets you open any file in mpv or VLC.
@@ -34,6 +41,23 @@ The screenshots show a demo library of dummy files named after Blender Foundatio
 
 ## Install
 
+### Option 1: download a release
+
+Prebuilt static Linux binaries (amd64 and arm64) are attached to each [release](https://github.com/PMolina00/maku/releases/latest) together with a `SHA256SUMS` file. Replace `0.1.0` with the version you want and `amd64` with `arm64` on ARM servers:
+
+```bash
+curl -fLO https://github.com/PMolina00/maku/releases/download/v0.1.0/maku_0.1.0_linux_amd64.tar.gz
+curl -fLO https://github.com/PMolina00/maku/releases/download/v0.1.0/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+tar xzf maku_0.1.0_linux_amd64.tar.gz
+cd maku_0.1.0_linux_amd64
+./maku --version
+```
+
+The archive contains `maku`, `maku.service`, `maku.example.yaml`, `LICENSE`, `README.md` and `THIRD-PARTY-LICENSES`. Then continue with the configuration below (use `./maku` instead of `./dist/maku`).
+
+### Option 2: build from source
+
 1. **Build** (the web assets, fonts and player libraries are embedded in the binary):
 
    ```bash
@@ -44,7 +68,9 @@ The screenshots show a demo library of dummy files named after Blender Foundatio
    CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o dist/maku-arm64 ./cmd/maku
    ```
 
-2. **Configure:** copy [`deploy/maku.example.yaml`](deploy/maku.example.yaml) to `maku.yaml` and adjust it. The configuration keys are in Spanish; the main ones:
+### Configure and create the first account
+
+1. **Configure:** copy [`deploy/maku.example.yaml`](deploy/maku.example.yaml) to `maku.yaml` and adjust it. The configuration keys are in Spanish; the main ones:
 
    | Key | Meaning |
    |---|---|
@@ -58,13 +84,13 @@ The screenshots show a demo library of dummy files named after Blender Foundatio
 
    Unknown keys are rejected at startup. For a quick local test, point `dir_datos` and `dir_cache` to folders your user can write.
 
-3. **Create the first account** (it asks for the password twice; `--stdin` reads it from standard input instead):
+2. **Create the first account** (it asks for the password twice; `--stdin` reads it from standard input instead):
 
    ```bash
    ./dist/maku cuenta crear admin --admin --config maku.yaml
    ```
 
-To run maku as a systemd service (system user, unit file with memory and CPU limits, directories, webhook), follow [`docs/deployment.md`](docs/deployment.md). Updates can be automated over SSH with [`deploy/desplegar.sh`](deploy/desplegar.sh), configured through `MAKU_DESTINO`, `MAKU_SALUD` and `MAKU_ARCH` (see [`deploy/desplegar.env.example`](deploy/desplegar.env.example)); it backs up the binary and the database and rolls back if `/healthz` does not answer.
+To run maku as a systemd service from a downloaded release or a build (system user, unit file with memory and CPU limits, directories, webhook), follow [`docs/deployment.md`](docs/deployment.md). Updates can be automated over SSH with [`deploy/desplegar.sh`](deploy/desplegar.sh), configured through `MAKU_DESTINO`, `MAKU_SALUD` and `MAKU_ARCH` (see [`deploy/desplegar.env.example`](deploy/desplegar.env.example)); it backs up the binary and the database and rolls back if `/healthz` does not answer.
 
 ## Usage
 

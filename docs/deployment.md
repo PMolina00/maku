@@ -14,7 +14,23 @@ with systemd works). It uses these conventions; change them if your system diffe
 maku is meant for a LAN or a VPN (see [SECURITY.md](../SECURITY.md)): do not expose it directly to the
 Internet. Steps marked "(server)" are run by someone with `sudo` on the target.
 
-## 1. Build (development machine, from the repo root)
+## 1. Get the binary
+
+**Option A: download a release.** On the server (or the machine you copy from), pick the version and
+architecture (`amd64` or `arm64`) and verify the checksum:
+
+```
+curl -fLO https://github.com/PMolina00/maku/releases/download/v0.1.0/maku_0.1.0_linux_amd64.tar.gz
+curl -fLO https://github.com/PMolina00/maku/releases/download/v0.1.0/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+tar xzf maku_0.1.0_linux_amd64.tar.gz
+```
+
+The archive unpacks to `maku_0.1.0_linux_amd64/` with `maku`, `maku.service` and `maku.example.yaml`.
+Use those files wherever the steps below say `dist/maku`, `deploy/maku.service` and
+`deploy/maku.example.yaml`, and skip the build and copy steps if you are already on the server.
+
+**Option B: build from source** (development machine, from the repo root).
 
 ```
 bash deploy/desplegar.sh --compilar            # linux/amd64
@@ -23,7 +39,7 @@ MAKU_ARCH=arm64 bash deploy/desplegar.sh --compilar   # another architecture
 
 This produces `dist/maku` (static, `CGO_ENABLED=0`). It does not touch any server.
 
-## 2. Copy to the server
+## 2. Copy to the server (if you built or downloaded elsewhere)
 
 ```
 scp dist/maku deploy/maku.service deploy/maku.example.yaml user@my-server:/tmp/

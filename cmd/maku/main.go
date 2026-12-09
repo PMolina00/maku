@@ -40,8 +40,15 @@ func main() {
 	}
 }
 
+// version is set at release time with -ldflags "-X main.version=X.Y.Z".
+var version = "dev"
+
 // run starts the server and blocks until SIGINT/SIGTERM or until ctx ends.
 func run(ctx context.Context, args []string) error {
+	if len(args) > 0 && (args[0] == "version" || args[0] == "--version" || args[0] == "-version") {
+		fmt.Fprintln(os.Stdout, "maku", version)
+		return nil
+	}
 	if len(args) > 0 && args[0] == "passwd" {
 		return passwd(args[1:], os.Stdin, os.Stderr)
 	}
