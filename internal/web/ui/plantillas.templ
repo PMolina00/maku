@@ -1,6 +1,9 @@
 package ui
 
-import "github.com/PMolina00/maku/internal/web/assets"
+import (
+	"github.com/PMolina00/maku/internal/i18n"
+	"github.com/PMolina00/maku/internal/web/assets"
+)
 
 
 // artesLogin are the generative covers of the sign-in screen mosaic.
@@ -24,7 +27,7 @@ templ LayoutNuevoEn(titulo, css, activa string) {
 // Without a session there is no navigation.
 templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 	<!DOCTYPE html>
-	<html lang="en" data-theme="sec9">
+	<html lang={ idiomaDe(ctx) } data-theme="sec9">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -32,6 +35,7 @@ templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 			<title>{ titulo } - maku</title>
 			<link rel="stylesheet" href={ css }/>
 			<script src={ assets.URLTema }></script>
+			@templ.JSONScript("mk-i18n", textosJS(ctx))
 			if sesion {
 				<script defer src={ assets.URLBuscar }></script>
 			}
@@ -69,6 +73,9 @@ templ pagina(titulo, css string, sesion bool, claseMain, activa string) {
 			<footer class="dp-status mk-pie">
 				<span class="dp-lamp">Online</span>
 				<span class="dp-label dp-dim">maku</span>
+				if !sesion {
+					@selectorIdioma()
+				}
 				@atribucionTMDB()
 			</footer>
 			if sesion {
@@ -119,9 +126,21 @@ templ menuUsuario(abajo bool) {
 		<div class="mk-menu-usuario-panel">
 			<a href="/perfiles">Switch profile</a>
 			<a href="/cuenta">My account</a>
+			@selectorIdioma()
 			<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 		</div>
 	</details>
+}
+
+// selectorIdioma switches the UI language; each option is written in its own language.
+templ selectorIdioma() {
+	<form class="mk-idioma" method="post" action="/idioma">
+		<input type="hidden" name="volver" value={ RutaDe(ctx) }/>
+		<span class="mk-idioma-titulo">{ tr(ctx, "language.switch") }</span>
+		for _, l := range i18n.Locales {
+			<button type="submit" name="lang" value={ string(l) } lang={ string(l) } aria-pressed={ aprietan(l == i18n.De(ctx)) }>{ l.Nombre() }</button>
+		}
+	</form>
 }
 
 templ Login(css, mensaje string) {
@@ -189,7 +208,7 @@ templ Error(css string, codigo int, mensaje string) {
 // No CRT layer: no continuous effects over the video.
 templ LayoutReproductor(titulo, css string) {
 	<!DOCTYPE html>
-	<html lang="en" data-theme="sec9">
+	<html lang={ idiomaDe(ctx) } data-theme="sec9">
 		<head>
 			<meta charset="utf-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -197,6 +216,7 @@ templ LayoutReproductor(titulo, css string) {
 			<title>{ titulo } - maku</title>
 			<link rel="stylesheet" href={ css }/>
 			<script src={ assets.URLTema }></script>
+			@templ.JSONScript("mk-i18n", textosJS(ctx))
 		</head>
 		<body class="dp mk-repro">
 			{ children... }

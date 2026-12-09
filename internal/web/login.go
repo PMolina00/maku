@@ -93,7 +93,7 @@ func sinPerfil(p string) bool {
 func exigirSesion(a *auth.Auth, siguiente http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if p == "/healthz" || p == "/login" || strings.HasPrefix(p, "/assets/") || strings.HasPrefix(p, "/file/") {
+		if p == "/healthz" || p == "/login" || p == "/idioma" || strings.HasPrefix(p, "/assets/") || strings.HasPrefix(p, "/file/") {
 			siguiente.ServeHTTP(w, r)
 			return
 		}

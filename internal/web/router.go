@@ -65,7 +65,7 @@ func registrarSolicitudesDesactivadas(mux *http.ServeMux, d Deps) {
 }
 
 // NuevoRouter returns the main HTTP handler with logging, panic recovery and mandatory session
-// (except /healthz, /login, /assets/* and /file/*, which their own handler decides: session or token).
+// (except /healthz, /login, /idioma, /assets/* and /file/*, which their own handler decides: session or token).
 func NuevoRouter(d Deps) http.Handler {
 	logger, a := d.Logger, d.Auth
 	mux := http.NewServeMux()
@@ -74,6 +74,7 @@ func NuevoRouter(d Deps) http.Handler {
 		_, _ = w.Write([]byte("ok"))
 	})
 	registrarAuth(mux, a)
+	registrarIdioma(mux)
 	registrarFile(mux, d)
 	registrarPaginas(mux, d.Store)
 	registrarAPI(mux, d)
@@ -89,7 +90,7 @@ func NuevoRouter(d Deps) http.Handler {
 	for _, f := range rutasRegistradas {
 		f(mux, d)
 	}
-	return envolver(logger, conTokenEscaneo(d.TokenEscaneo, a, mux, exigirSesion(a, mux)))
+	return envolver(logger, conIdioma(conTokenEscaneo(d.TokenEscaneo, a, mux, exigirSesion(a, mux))))
 }
 
 // envolver applies the middlewares: logging is outermost so 500s are logged too.
