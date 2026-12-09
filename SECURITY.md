@@ -14,7 +14,7 @@ What maku protects against:
 
 Out of scope / known limitations:
 
-- **No built-in HTTPS.** Traffic is plain HTTP; use a VPN, or a reverse proxy with TLS if you need encryption. Behind a TLS-terminating proxy the session cookie is not marked `Secure`.
+- **No built-in HTTPS.** Traffic is plain HTTP; use a VPN, or a reverse proxy with TLS if you need encryption. Behind a TLS-terminating proxy the session cookie is not marked `Secure`. The proxy must pass the original `Host` header through (nginx: `proxy_set_header Host $host;`; Caddy does this by default): maku compares the `Origin` of every state-changing request with `Host` and ignores `X-Forwarded-Host`, so a proxy that rewrites `Host` makes every form, sign-in included, fail with 403.
 - **No Content-Security-Policy** header yet (`X-Content-Type-Options`, `X-Frame-Options` and `Referrer-Policy` are set).
 - Signed external-player links (for mpv/VLC) are bearer URLs valid for up to 12 hours: anyone who obtains one can download that file while the account stays active.
 - Anyone with shell access to the server, or with read access to its data directory (database, HMAC key) or configuration file (API keys), is fully trusted.

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+
+- `SECURITY.md` states that a reverse proxy must preserve the `Host` header, which the Origin check relies on.
+
 ### Added
 
 - Startup check that the configured `ffmpeg` and `ffprobe` exist and are executable; maku exits with a clear message otherwise.
