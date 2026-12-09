@@ -1,8 +1,8 @@
 [Unit]
-Description=Maku, servidor de biblioteca multimedia
+Description=Maku, self-hosted media library server
 After=network-online.target remote-fs.target
 Wants=network-online.target
-# Si la biblioteca llega por red (NFS/SMB), descomentá y ajustá la ruta: sin ella maku no arranca.
+# If the library comes over the network (NFS/SMB), uncomment and adjust the path: without it maku does not start.
 #RequiresMountsFor=/srv/media
 
 [Service]
@@ -12,8 +12,8 @@ Group=maku
 ExecStart=/usr/local/bin/maku --config /etc/maku/maku.yaml
 Restart=on-failure
 RestartSec=5
-# El límite cubre también a los ffmpeg hijos (x264 a 1080p ronda los 500 MB).
-# Si uno se pasa, se mata solo ese proceso y no el servicio entero.
+# The limit also covers the child ffmpeg processes (x264 at 1080p takes around 500 MB).
+# If one exceeds it, only that process is killed, not the whole service.
 MemoryHigh=800M
 MemoryMax=1G
 OOMPolicy=continue

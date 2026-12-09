@@ -1,6 +1,6 @@
-# Contributing / Contribuir
+# Contributing
 
-Thanks for your interest in maku! / ¡Gracias por tu interés en maku!
+Thanks for your interest in maku!
 
 - **Full technical rules (mandatory):** [`rules.md`](rules.md)
 - **Rules for AI agents:** [`AGENTS.md`](AGENTS.md)
@@ -20,12 +20,4 @@ Thanks for your interest in maku! / ¡Gracias por tu interés en maku!
 
 By contributing you agree that your contribution is licensed under the project's [MIT License](LICENSE).
 
-## En resumen (español)
-
-1. Abrí un issue antes de cambios grandes y esperá a acordar el enfoque.
-2. Todo entra por un pull request aprobado por el dueño (`@PMolina00`); nadie hace push directo a `main`.
-3. Un PR = un cambio, con tests y la plantilla completa.
-4. Se permite usar IA si se declara en la plantilla (nivel, herramienta, modelo y qué partes).
-5. Quien envía el PR responde del cambio: lo entiende, sabe explicarlo y lo ha ejecutado y probado.
-6. Cada commit lleva `Signed-off-by:` (`git commit -s`, DCO); la firma es personal, no la puede poner una IA.
-7. Deben pasar todas las comprobaciones de arriba.
+Issues and pull requests are in English (Spanish is welcome). Comments, messages, UI text and docs are in English; see [`rules.md`](rules.md) §9.

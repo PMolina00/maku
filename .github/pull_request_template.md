@@ -6,7 +6,7 @@
 
 - [ ] This PR does one thing and only touches what that change needs (no unrelated refactors or reformatting).
 - [ ] No new dependencies, **or** each one is justified below, exists under that exact name, is maintained, has an MIT-compatible license and is listed in `THIRD-PARTY-LICENSES`.
-- [ ] Docs (`README.md`, `README.es.md`, `docs/`) are updated if behavior or configuration changed.
+- [ ] Docs (`README.md`, `docs/`) are updated if behavior or configuration changed.
 
 ## Tests
 
