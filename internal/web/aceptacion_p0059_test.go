@@ -22,13 +22,13 @@ import (
 
 type entornoImg struct {
 	srv     *httptest.Server
-	ck      *http.Cookie // cuenta usuario sin Administrar ni Solicitar
+	ck      *http.Cookie // user account without Administrar or Solicitar
 	dirImg  string
 	peticio *atomic.Int32
 	falla   *atomic.Bool
 }
 
-// cuerpoImg es lo que sirve el TMDB falso para una ruta.
+// cuerpoImg is what the fake TMDB serves for a route.
 func cuerpoImg(ruta string) string { return "IMG:" + ruta }
 
 func nuevoEntornoImg(t *testing.T, conTMDB, conDir bool) *entornoImg {
@@ -73,7 +73,7 @@ func nuevoEntornoImg(t *testing.T, conTMDB, conDir bool) *entornoImg {
 	return e
 }
 
-// archivosTmdb lista los archivos regulares bajo <DirImg>/tmdb.
+// archivosTmdb lists the regular files under <DirImg>/tmdb.
 func (e *entornoImg) archivosTmdb(t *testing.T) []string {
 	t.Helper()
 	var res []string
@@ -86,8 +86,8 @@ func (e *entornoImg) archivosTmdb(t *testing.T) []string {
 	return res
 }
 
-// CA-1: primera petición descarga y cachea; la segunda sale del disco.
-func TestAceptacionP0059CacheEnDisco(t *testing.T) {
+// The first request downloads and caches; the second comes from disk.
+func TestAceptacionCacheEnDisco(t *testing.T) {
 	casos := []struct{ tam, archivo, tipo string }{
 		{"w185", "a_b-1.jpg", "image/jpeg"},
 		{"w342", "abc.png", "image/png"},
@@ -103,7 +103,7 @@ func TestAceptacionP0059CacheEnDisco(t *testing.T) {
 			for i := 1; i <= 2; i++ {
 				r, b := pedir(t, u, e.ck, "")
 				if r.StatusCode != 200 || b != quiere {
-					t.Fatalf("petición %d: %d %q", i, r.StatusCode, b)
+					t.Fatalf("request %d: %d %q", i, r.StatusCode, b)
 				}
 				if r.Header.Get("Content-Type") != c.tipo {
 					t.Errorf("Content-Type %q", r.Header.Get("Content-Type"))
@@ -112,18 +112,18 @@ func TestAceptacionP0059CacheEnDisco(t *testing.T) {
 					t.Errorf("Cache-Control %q", r.Header.Get("Cache-Control"))
 				}
 				if n := e.peticio.Load(); n != 1 {
-					t.Fatalf("tras la petición %d el falso recibió %d peticiones, se esperaba 1", i, n)
+					t.Fatalf("after request %d the fake received %d requests, want 1", i, n)
 				}
 			}
 			if b, err := os.ReadFile(filepath.Join(e.dirImg, "tmdb", c.tam, c.archivo)); err != nil || string(b) != quiere {
-				t.Errorf("archivo en caché: %v %q", err, b)
+				t.Errorf("cached file: %v %q", err, b)
 			}
 		})
 	}
 }
 
-// CA-2: entradas inválidas dan 404 sin red ni archivos; TMDB nil / DirImg vacío dan 404; error de TMDB da 502.
-func TestAceptacionP0059Rechazos(t *testing.T) {
+// Invalid inputs give 404 without network or files; nil TMDB / empty DirImg give 404; a TMDB error gives 502.
+func TestAceptacionImagenTMDBRechazos(t *testing.T) {
 	invalidas := []string{
 		"w342/a..b.jpg",
 		"w342/..%2Fx.jpg",
@@ -138,14 +138,14 @@ func TestAceptacionP0059Rechazos(t *testing.T) {
 	e := nuevoEntornoImg(t, true, true)
 	for _, p := range invalidas {
 		if r, _ := pedir(t, e.srv.URL+"/solicitar/img/"+p, e.ck, ""); r.StatusCode != 404 {
-			t.Errorf("%s: %d, se esperaba 404", p, r.StatusCode)
+			t.Errorf("%s: %d, want 404", p, r.StatusCode)
 		}
 	}
 	if n := e.peticio.Load(); n != 0 {
-		t.Errorf("el falso recibió %d peticiones", n)
+		t.Errorf("the fake received %d requests", n)
 	}
 	if fs := e.archivosTmdb(t); len(fs) != 0 {
-		t.Errorf("archivos creados: %v", fs)
+		t.Errorf("files created: %v", fs)
 	}
 
 	for _, v := range []struct {
@@ -154,34 +154,34 @@ func TestAceptacionP0059Rechazos(t *testing.T) {
 	}{{"TMDB nil", false, true}, {"DirImg vacío", true, false}} {
 		ev := nuevoEntornoImg(t, v.tmdb, v.dirNoVac)
 		if r, _ := pedir(t, ev.srv.URL+"/solicitar/img/w342/abc.jpg", ev.ck, ""); r.StatusCode != 404 {
-			t.Errorf("%s: %d, se esperaba 404", v.nombre, r.StatusCode)
+			t.Errorf("%s: %d, want 404", v.nombre, r.StatusCode)
 		}
 	}
 
 	ee := nuevoEntornoImg(t, true, true)
 	ee.falla.Store(true)
 	if r, _ := pedir(t, ee.srv.URL+"/solicitar/img/w342/abc.jpg", ee.ck, ""); r.StatusCode != 502 {
-		t.Errorf("TMDB con error: %d, se esperaba 502", r.StatusCode)
+		t.Errorf("TMDB with error: %d, want 502", r.StatusCode)
 	}
 	if fs := ee.archivosTmdb(t); len(fs) != 0 {
-		t.Errorf("tras el error quedaron archivos: %v", fs)
+		t.Errorf("files remained after the error: %v", fs)
 	}
 }
 
-// CA-3: sin sesión redirige a /login; con sesión sin permisos responde 200.
-func TestAceptacionP0059Sesion(t *testing.T) {
+// Without a session it redirects to /login; with a session and no permissions it answers 200.
+func TestAceptacionSesion(t *testing.T) {
 	e := nuevoEntornoImg(t, true, true)
 	u := e.srv.URL + "/solicitar/img/w342/abc.jpg"
 	if r, _ := pedir(t, u, nil, ""); r.Request.URL.Path != "/login" {
-		t.Errorf("sin sesión debe redirigir a /login, acabó en %s", r.Request.URL.Path)
+		t.Errorf("without a session it must redirect to /login, ended at %s", r.Request.URL.Path)
 	}
 	if r, _ := pedir(t, u, e.ck, ""); r.StatusCode != 200 {
-		t.Errorf("cuenta usuario sin permisos: %d", r.StatusCode)
+		t.Errorf("user account without permissions: %d", r.StatusCode)
 	}
 }
 
-// CA-4: peticiones simultáneas al mismo archivo no cacheado dan 200 con los bytes correctos y un único archivo.
-func TestAceptacionP0059Concurrencia(t *testing.T) {
+// Simultaneous requests for the same uncached file give 200 with the correct bytes and a single file.
+func TestAceptacionConcurrencia(t *testing.T) {
 	e := nuevoEntornoImg(t, true, true)
 	u := e.srv.URL + "/solicitar/img/w500/conc.jpg"
 	quiere := cuerpoImg("/w500/conc.jpg")
@@ -209,14 +209,14 @@ func TestAceptacionP0059Concurrencia(t *testing.T) {
 	wg.Wait()
 	for i, m := range errs {
 		if m != "" {
-			t.Errorf("petición %d: %s", i, m)
+			t.Errorf("request %d: %s", i, m)
 		}
 	}
 	fs := e.archivosTmdb(t)
 	if len(fs) != 1 || filepath.Base(fs[0]) != "conc.jpg" {
-		t.Fatalf("archivos en caché: %v", fs)
+		t.Fatalf("cached files: %v", fs)
 	}
 	if b, _ := os.ReadFile(fs[0]); string(b) != quiere {
-		t.Errorf("archivo corrupto: %q", b)
+		t.Errorf("corrupt file: %q", b)
 	}
 }

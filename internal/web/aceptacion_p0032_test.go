@@ -18,9 +18,9 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-const rutaVisitanteP32 = "/aceptacion-p0032/visitante"
+const rutaVisitanteP32 = "/test/visitante"
 
-// Ruta protegida (bajo exigirSesion) que vuelca el Visitante del contexto.
+// Protected route (under exigirSesion) that dumps the Visitante from the context.
 func init() {
 	registrarRutas(func(mux *http.ServeMux, d Deps) {
 		mux.HandleFunc("GET "+rutaVisitanteP32, func(w http.ResponseWriter, r *http.Request) {
@@ -30,8 +30,8 @@ func init() {
 	})
 }
 
-// CA-1: exigirPermiso con admin, no admin con casilla y cuenta sin permiso.
-func TestAceptacionP32CA1ExigirPermiso(t *testing.T) {
+// exigirPermiso with admin, a non-admin with the checkbox and an account without the permission.
+func TestAceptacionExigirPermiso(t *testing.T) {
 	casos := []struct {
 		nombre   string
 		cuenta   store.Cuenta
@@ -59,16 +59,16 @@ func TestAceptacionP32CA1ExigirPermiso(t *testing.T) {
 			w := httptest.NewRecorder()
 			h(w, conCuenta(httptest.NewRequest("GET", "/", nil), c.cuenta, 0))
 			if w.Code != c.estado || ejecutado != c.ejecuta {
-				t.Fatalf("estado %d (quería %d), handler ejecutado=%t (quería %t)", w.Code, c.estado, ejecutado, c.ejecuta)
+				t.Fatalf("status %d (want %d), handler executed=%t (want %t)", w.Code, c.estado, ejecutado, c.ejecuta)
 			}
 			if c.paginaUI && !strings.Contains(w.Body.String(), "mk-error") {
-				t.Errorf("el cuerpo no es la página de error de la UI: %q", w.Body.String())
+				t.Errorf("the body is not the UI error page: %q", w.Body.String())
 			}
 		})
 	}
 }
 
-// crearNoAdminP32 crea una cuenta no admin sin casillas y devuelve su cookie de sesión.
+// crearNoAdminP32 creates a non-admin account without checkboxes and returns its session cookie.
 func crearNoAdminP32(t *testing.T, srv *httptest.Server, st *store.Store) *http.Cookie {
 	t.Helper()
 	h, _ := bcrypt.GenerateFromPassword([]byte("clave"), bcrypt.MinCost)
@@ -82,7 +82,7 @@ func crearNoAdminP32(t *testing.T, srv *httptest.Server, st *store.Store) *http.
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login de luis: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login of luis: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	return r.Cookies()[0]
 }
@@ -103,8 +103,8 @@ func estadoP32(t *testing.T, metodo, url string, ck *http.Cookie) int {
 	return r.StatusCode
 }
 
-// CA-2: las cinco rutas dan 403 a una cuenta sin la casilla "administrar" (E-04) y no a admin.
-func TestAceptacionP32CA2RutasAdministrar(t *testing.T) {
+// The five routes answer 403 to an account without the "administrar" checkbox and not to admin.
+func TestAceptacionRutasAdministrar(t *testing.T) {
 	var pedidos int
 	srv, ckAdmin, st := entornoAdmin(t, &pedidos)
 	peli, _, _, _ := sembrar(t, st)
@@ -118,28 +118,28 @@ func TestAceptacionP32CA2RutasAdministrar(t *testing.T) {
 	}
 	for _, r := range rutas {
 		if s := estadoP32(t, r.metodo, srv.URL+r.ruta, ckLuis); s != http.StatusForbidden {
-			t.Errorf("%s %s sin casilla: %d, quería 403", r.metodo, r.ruta, s)
+			t.Errorf("%s %s without checkbox: %d, want 403", r.metodo, r.ruta, s)
 		}
 		if s := estadoP32(t, r.metodo, srv.URL+r.ruta, ckAdmin); s == http.StatusForbidden {
-			t.Errorf("%s %s con admin: 403", r.metodo, r.ruta)
+			t.Errorf("%s %s with admin: 403", r.metodo, r.ruta)
 		}
 	}
 	if pedidos != 1 {
-		t.Errorf("solo el escaneo de admin debía pedirse: pedidos=%d", pedidos)
+		t.Errorf("only admin's scan should have been requested: requested=%d", pedidos)
 	}
 }
 
-// CA-3: VisitanteDe dentro de una petición con sesión de admin.
-func TestAceptacionP32CA3VisitanteAdmin(t *testing.T) {
+// VisitanteDe inside a request with an admin session.
+func TestAceptacionVisitanteAdmin(t *testing.T) {
 	var pedidos int
 	srv, ck, _ := entornoAdmin(t, &pedidos)
 	_, cuerpo := pedir(t, srv.URL+rutaVisitanteP32, ck, "")
-	// Desde P-02b el Visitante lleva el nombre y el color del perfil activo: aquí solo usuario y permisos.
+	// The Visitante carries the active profile's name and color: here only user and permissions are checked.
 	if !strings.HasPrefix(cuerpo, `usuario="admin" perfil="`) || !strings.HasSuffix(cuerpo, ` adm=true sol=true cue=true`) {
-		t.Errorf("visitante = %q", cuerpo)
+		t.Errorf("visitor = %q", cuerpo)
 	}
 	if v := ui.VisitanteDe(httptest.NewRequest("GET", "/", nil).Context()); v != (ui.Visitante{}) {
-		t.Errorf("sin visitante en el contexto debe ser vacío: %+v", v)
+		t.Errorf("without a visitor in the context it must be empty: %+v", v)
 	}
 	v := ui.Visitante{Usuario: "x", Administrar: true}
 	if got := ui.VisitanteDe(ui.ConVisitante(httptest.NewRequest("GET", "/", nil).Context(), v)); got != v {
@@ -147,8 +147,8 @@ func TestAceptacionP32CA3VisitanteAdmin(t *testing.T) {
 	}
 }
 
-// CA-5: POST /api/scan con token y sin cookie sigue funcionando.
-func TestAceptacionP32CA5ScanSinSesion(t *testing.T) {
+// POST /api/scan with a token and no cookie keeps working.
+func TestAceptacionScanSinSesion(t *testing.T) {
 	st, err := store.Abrir(t.TempDir() + "/s.db")
 	if err != nil {
 		t.Fatal(err)
@@ -170,6 +170,6 @@ func TestAceptacionP32CA5ScanSinSesion(t *testing.T) {
 	}
 	r.Body.Close()
 	if r.StatusCode != http.StatusAccepted || llamadas != 1 {
-		t.Errorf("scan con token: %d (%d llamadas)", r.StatusCode, llamadas)
+		t.Errorf("scan with token: %d (%d calls)", r.StatusCode, llamadas)
 	}
 }

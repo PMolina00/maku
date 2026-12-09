@@ -1,4 +1,4 @@
-// Reproductor de maku: declara capacidades, pide el plan y carga el vídeo (directo, HLS o externo).
+// maku player: declares capabilities, requests the plan and loads the video (direct, HLS or external).
 const MS = window.ManagedMediaSource || window.MediaSource;
 
 const VIDEO = {
@@ -12,8 +12,8 @@ const AUDIO = {
 
 function soporta(tipo, codec) {
   const mime = `${tipo}/mp4; codecs="${codec}"`;
-  // Con MediaSource manda lo que acepte MSE: canPlayType dice que sí a cosas (MP3 en MP4) que
-  // luego no se pueden añadir a un SourceBuffer. canPlayType solo vale para HLS nativo.
+  // With MediaSource, MSE support is what counts: canPlayType says yes to things (MP3 in MP4) that
+  // cannot be appended to a SourceBuffer. canPlayType only matters for native HLS.
   if (MS) return MS.isTypeSupported(mime);
   return document.createElement(tipo === 'video' ? 'video' : 'audio').canPlayType(mime) !== '';
 }
@@ -28,7 +28,7 @@ const video = document.getElementById('video');
 const estado = document.getElementById('estado');
 const externo = document.getElementById('externo');
 
-// Posición guardada desde donde reanudar (el servidor solo la envía si es > 10 s y no está visto).
+// Saved position to resume from (the server only sends it if > 10 s and not watched).
 function posIni() { return Number(video.dataset.pos) || 0; }
 
 function mostrarError(msg, plan) {
@@ -36,7 +36,7 @@ function mostrarError(msg, plan) {
   if (plan && plan.externo) mostrarExterno(plan.externo, true);
 }
 
-// Muestra el enlace externo como acción secundaria; `destacar` lo resalta (el navegador no puede reproducir).
+// Shows the external link as a secondary action; `destacar` highlights it (the browser cannot play the file).
 function mostrarExterno(url, destacar) {
   externo.href = url;
   externo.hidden = false;
@@ -48,33 +48,33 @@ document.getElementById('copiar').addEventListener('click', async () => {
   const abs = new URL(externo.getAttribute('href'), location.href).href;
   try {
     await navigator.clipboard.writeText(abs);
-    estado.textContent = 'Enlace copiado';
+    estado.textContent = 'Link copied';
   } catch (e) {
     const inp = document.getElementById('enlace-ext');
     inp.value = abs;
     inp.hidden = false;
     inp.focus();
     inp.select();
-    estado.textContent = 'Copia el enlace manualmente';
+    estado.textContent = 'Copy the link manually';
   }
 });
 
 const IDIOMAS = {
-  jpn: 'Japonés', eng: 'Inglés', spa: 'Español', fre: 'Francés', fra: 'Francés', ger: 'Alemán', deu: 'Alemán',
-  ita: 'Italiano', por: 'Portugués', kor: 'Coreano', chi: 'Chino', zho: 'Chino', rus: 'Ruso', und: 'Desconocido',
-  'es-419': 'Español (Latino)', 'pt-br': 'Portugués (Brasil)',
-  es: 'Español', en: 'Inglés', ja: 'Japonés', fr: 'Francés', de: 'Alemán', it: 'Italiano', pt: 'Portugués',
-  ko: 'Coreano', zh: 'Chino', ru: 'Ruso',
+  jpn: 'Japanese', eng: 'English', spa: 'Spanish', fre: 'French', fra: 'French', ger: 'German', deu: 'German',
+  ita: 'Italian', por: 'Portuguese', kor: 'Korean', chi: 'Chinese', zho: 'Chinese', rus: 'Russian', und: 'Unknown',
+  'es-419': 'Spanish (Latin America)', 'pt-br': 'Portuguese (Brazil)',
+  es: 'Spanish', en: 'English', ja: 'Japanese', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese',
+  ko: 'Korean', zh: 'Chinese', ru: 'Russian',
 };
 const CLAVE_IDIOMA = 'maku.audio.idioma';
 
-// Las claves de IDIOMAS van en minúsculas; el código se normaliza igual (pt-BR -> pt-br).
+// IDIOMAS keys are lowercase; the code is normalized the same way (pt-BR -> pt-br).
 function nombreIdioma(c) {
   c = (c || '').toLowerCase().replace('_', '-');
-  return IDIOMAS[c] || (c ? c.toUpperCase() : 'Desconocido');
+  return IDIOMAS[c] || (c ? c.toUpperCase() : 'Unknown');
 }
 
-// Idioma base para comparar preferencias: es-419 y spa son ambos español.
+// Base language for comparing preferences: es-419 and spa are both Spanish.
 function idiomaBase(c) {
   c = (c || '').toLowerCase().replace('_', '-').split('-')[0];
   return { es: 'spa', en: 'eng', ja: 'jpn', fr: 'fre', de: 'ger', it: 'ita', pt: 'por', ko: 'kor', zh: 'chi', ru: 'rus' }[c] || c;
@@ -90,11 +90,11 @@ function etiquetaAudio(a) {
   return t;
 }
 
-// Selector de pista de audio: solo con HLS y más de una pista. Devuelve el índice inicial.
+// Audio track picker: only with HLS and more than one track. Returns the initial index.
 function prepararAudio(plan) {
   const audios = plan.audios || [];
   let guardado = '';
-  try { guardado = localStorage.getItem(CLAVE_IDIOMA) || ''; } catch (e) { /* sin almacenamiento */ }
+  try { guardado = localStorage.getItem(CLAVE_IDIOMA) || ''; } catch (e) { /* no storage */ }
   let ini = audios.findIndex((a) => guardado && a.idioma === guardado);
   if (ini < 0 && guardado) ini = audios.findIndex((a) => idiomaBase(a.idioma) === idiomaBase(guardado));
   if (ini < 0) ini = Math.max(0, audios.findIndex((a) => a.defecto));
@@ -114,12 +114,12 @@ function prepararAudio(plan) {
   return ini;
 }
 
-let hls = null; // instancia activa de hls.js (null con HLS nativo)
-window.makuHls = () => hls; // para las lecturas técnicas de controles.js
-let audioActual = 0; // índice de la pista de audio en uso
-let cambiarAudio = () => {}; // lo define cargarHls; lo llaman los botones del panel
+let hls = null; // active hls.js instance (null with native HLS)
+window.makuHls = () => hls; // for the technical readout in controles.js
+let audioActual = 0; // index of the audio track in use
+let cambiarAudio = () => {}; // set by cargarHls; called by the panel buttons
 
-// Carga el master de la pista de audio `a` (cada pista tiene su CODECS), desde la posición `t`.
+// Loads the master playlist for audio track `a` (each track has its own CODECS), starting at position `t`.
 function cargarFuente(plan, a, t) {
   const url = `${plan.url}?a=${a}`;
   if (window.Hls && Hls.isSupported()) {
@@ -134,7 +134,7 @@ function cargarFuente(plan, a, t) {
         return;
       }
       h.destroy();
-      mostrarError(`Error de reproducción (${data.type}: ${data.details}).`, plan);
+      mostrarError(`Playback error (${data.type}: ${data.details}).`, plan);
     });
     h.loadSource(url);
     h.attachMedia(video);
@@ -142,7 +142,7 @@ function cargarFuente(plan, a, t) {
     video.src = url;
     if (t > 0) video.addEventListener('loadedmetadata', () => { video.currentTime = t; }, { once: true });
   } else {
-    mostrarError('Este navegador no reproduce HLS.', plan);
+    mostrarError('This browser cannot play HLS.', plan);
     return false;
   }
   return true;
@@ -150,21 +150,21 @@ function cargarFuente(plan, a, t) {
 
 function cargarHls(plan, audioIni) {
   const reanudar = posIni();
-  // Cambiar de pista = recargar la fuente en la posición actual (el códec cambia entre pistas).
+  // Switching tracks reloads the source at the current position (the codec differs between tracks).
   cambiarAudio = (i) => {
     if (i === audioActual) return;
     audioActual = i;
     document.querySelectorAll('#audio-lista button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
     const t = video.currentTime;
     const sonaba = !video.paused;
-    try { localStorage.setItem(CLAVE_IDIOMA, plan.audios[i].idioma); } catch (e) { /* ignorar */ }
+    try { localStorage.setItem(CLAVE_IDIOMA, plan.audios[i].idioma); } catch (e) { /* ignore */ }
     if (hls) { hls.destroy(); hls = null; }
     if (cargarFuente(plan, i, t) && sonaba) video.play().catch(() => {});
   };
   return cargarFuente(plan, audioIni, reanudar);
 }
 
-// --- Versión compatible (vídeo que el navegador no decodifica) ---
+// --- Compatible version (video the browser cannot decode) ---
 
 function pintarOptim(o) {
   document.getElementById('optim-btn').hidden = true;
@@ -175,7 +175,7 @@ function pintarOptim(o) {
   const pct = Math.round(o.porcentaje || 0);
   barra.hidden = false;
   barra.value = pct;
-  fase.textContent = o.fase === 'pendiente' ? 'En cola' : `Preparando… ${pct} %`;
+  fase.textContent = o.fase === 'pendiente' ? 'Queued' : `Preparing… ${pct}%`;
 }
 
 function sondearOptim(id) {
@@ -198,7 +198,7 @@ function errorOptim(o) {
   btn.disabled = false;
   document.getElementById('optim-barra').hidden = true;
   document.getElementById('optim-prog').hidden = false;
-  document.getElementById('optim-fase').textContent = `No se pudo preparar la versión: ${o.error || 'error desconocido'}`;
+  document.getElementById('optim-fase').textContent = `Could not prepare the version: ${o.error || 'unknown error'}`;
 }
 
 function ofrecerOptim(id, o) {
@@ -229,11 +229,11 @@ async function iniciar() {
       body: JSON.stringify(capacidades()),
     });
   } catch (e) {
-    mostrarError('No se pudo contactar con el servidor.');
+    mostrarError('Could not reach the server.');
     return;
   }
   if (resp.status === 409) {
-    mostrarError('El archivo aún no está preparado; vuelve a intentarlo en unos minutos.');
+    mostrarError('The file is not ready yet; try again in a few minutes.');
     return;
   }
   if (!resp.ok) {
@@ -246,34 +246,34 @@ async function iniciar() {
     if (plan.externo_caduca_h) document.getElementById('caduca-h').textContent = plan.externo_caduca_h;
   }
   if (plan.via === 'externo') {
-    mostrarError(`Externo · ${plan.motivo}`, plan);
+    mostrarError(`External · ${plan.motivo}`, plan);
     if (plan.optim) ofrecerOptim(id, plan.optim);
     return;
   }
   const ok = plan.via === 'hls' ? cargarHls(plan, prepararAudio(plan)) : cargarDirecto(plan);
-  if (ok) estado.textContent = `${plan.via === 'hls' ? 'HLS' : 'Directo'} · ${plan.motivo}`;
-  if (ok && posIni() > 0) estado.textContent += ` · Reanudando en ${mmss(posIni())}`;
+  if (ok) estado.textContent = `${plan.via === 'hls' ? 'HLS' : 'Direct'} · ${plan.motivo}`;
+  if (ok && posIni() > 0) estado.textContent += ` · Resuming at ${mmss(posIni())}`;
   if (ok && (plan.subs || []).length) {
     try {
       const m = await import(video.dataset.subs);
       m.iniciarSubs({ video, fileID: id, subs: plan.subs, nombreIdioma, idiomaBase, estado });
     } catch (e) {
-      estado.textContent += ' · No se pudo cargar el módulo de subtítulos.';
+      estado.textContent += ' · Could not load the subtitles module.';
     }
   }
 }
 
-// La pantalla completa (sobre #lienzo) y el resto de controles viven en controles.js.
+// Fullscreen (on #lienzo) and the other controls live in controles.js.
 
-// Fallo del propio elemento (vía directa o HLS nativo): ofrece el reproductor externo.
+// Failure of the element itself (direct or native HLS): offer the external player.
 video.addEventListener('error', () => {
-  estado.textContent = 'El navegador no pudo reproducir este archivo.';
+  estado.textContent = 'The browser could not play this file.';
   if (externo.getAttribute('href') !== '#') mostrarExterno(externo.href, true);
 });
 
 iniciar();
 
-// --- Progreso de reproducción y siguiente episodio ---
+// --- Playback progress and next episode ---
 
 function mmss(s) {
   s = Math.floor(s);
@@ -283,7 +283,7 @@ function mmss(s) {
   return h ? `${h}:${m}:${ss}` : `${m}:${ss}`;
 }
 
-// Carga la vía Directo, reanudando en la posición guardada.
+// Loads the direct path, resuming at the saved position.
 function cargarDirecto(plan) {
   const t = posIni();
   video.src = plan.url;
@@ -312,6 +312,6 @@ video.addEventListener('ended', () => {
   if (sig) {
     const b = document.getElementById('siguiente');
     if (b) b.classList.add('destacado');
-    estado.textContent = 'Fin del episodio';
+    estado.textContent = 'End of episode';
   }
 });

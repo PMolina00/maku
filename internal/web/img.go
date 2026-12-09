@@ -7,12 +7,12 @@ import (
 	"strconv"
 )
 
-// nombreMiniatura es el único nombre válido de miniatura de episodio: <temporada>x<episodio>.jpg.
+// nombreMiniatura is the only valid episode thumbnail name: <season>x<episode>.jpg.
 var nombreMiniatura = regexp.MustCompile(`^[0-9]{1,4}x[0-9]{1,4}\.jpg$`)
 
-// registrarImg sirve GET /img/{titleID}/poster.jpg, fondo.jpg y ep/<T>x<E>.jpg desde Deps.DirImg.
+// registrarImg serves GET /img/{titleID}/poster.jpg, fondo.jpg and ep/<T>x<E>.jpg from Deps.DirImg.
 func registrarImg(mux *http.ServeMux, d Deps) {
-	// servir sirve un nombre fijo o, si nombre es "", la miniatura de episodio pedida (validada).
+	// servir serves a fixed name or, if nombre is "", the requested (validated) episode thumbnail.
 	servir := func(nombre string) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			id, err := strconv.ParseInt(r.PathValue("titleID"), 10, 64)

@@ -26,18 +26,18 @@ const (
 	claveTMDBP69   = "CLAVE-TMDB-P69-ZZ"
 	claveRadarrP69 = "CLAVE-RADARR-P69-ZZ"
 	claveSonarrP69 = "CLAVE-SONARR-P69-ZZ"
-	avisoP69       = "La configuración de Radarr y Sonarr se cambia, por ahora, en el archivo de configuración (claves radarr.* y sonarr.*). Más adelante se podrá editar desde aquí."
-	notaP69        = "Las solicitudes están desactivadas: hace falta TMDB."
+	avisoP69       = "For now, Radarr and Sonarr settings are changed in the configuration file (radarr.* and sonarr.* keys)."
+	notaP69        = "Requests are disabled: TMDB is required."
 )
 
 type entornoConexionesP69 struct {
 	srv *httptest.Server
 	a   *auth.Auth
 	st  *store.Store
-	ck  *http.Cookie // cuenta admin
+	ck  *http.Cookie // admin account
 }
 
-// montarP69 arranca el router con las dependencias dadas (Store se rellena aquí).
+// montarP69 starts the router with the given dependencies (Store is filled in here).
 func montarP69(t *testing.T, tmdb *meta.Cliente, radarr, sonarr solicitud.Agregador, conSolicitudes bool) entornoConexionesP69 {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p69.db")
@@ -65,18 +65,18 @@ func montarP69(t *testing.T, tmdb *meta.Cliente, radarr, sonarr solicitud.Agrega
 
 var etiquetasP69 = regexp.MustCompile(`<[^>]*>`)
 
-// textoP69 devuelve el HTML sin etiquetas, con entidades resueltas y espacios colapsados.
+// textoP69 returns the HTML without tags, with entities resolved and whitespace collapsed.
 func textoP69(cuerpo string) string {
 	t := html.UnescapeString(etiquetasP69.ReplaceAllString(cuerpo, " "))
 	return strings.Join(strings.Fields(t), " ")
 }
 
-// bloqueP69 devuelve el texto desde el título hasta el título siguiente (o hasta el aviso final).
+// bloqueP69 returns the text from the heading up to the next heading (or the final notice).
 func bloqueP69(t *testing.T, texto, titulo, siguiente string) string {
 	t.Helper()
-	i := strings.Index(texto, titulo+" Estado")
+	i := strings.Index(texto, titulo+" Status")
 	if i < 0 {
-		t.Fatalf("no hay un bloque %q con fila Estado en: %s", titulo, texto)
+		t.Fatalf("no block %q with a Status row in: %s", titulo, texto)
 	}
 	resto := texto[i:]
 	if j := strings.Index(resto[len(titulo):], siguiente); j >= 0 {
@@ -88,7 +88,7 @@ func bloqueP69(t *testing.T, texto, titulo, siguiente string) string {
 func arrFalsoP69(version string, estado int) *httptest.Server {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if estado != 200 {
-			http.Error(w, "caído", estado)
+			http.Error(w, "down", estado)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -100,7 +100,7 @@ func arrFalsoP69(version string, estado int) *httptest.Server {
 func tmdbFalsoP69(estado int) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if estado != 200 {
-			http.Error(w, "caído", estado)
+			http.Error(w, "down", estado)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -114,33 +114,33 @@ func clienteTMDBP69(base string) *meta.Cliente {
 	return c
 }
 
-// CA-1 y CA-5: admin recibe 200 con layout admin, tres bloques con sus filas y el aviso; sin administrar, 403.
-func TestAceptacionP69CA1Pagina(t *testing.T) {
+// Admin gets 200 with the admin layout, three blocks with their rows and the notice; without administrar, 403.
+func TestAceptacionPagina(t *testing.T) {
 	e := montarP69(t, nil, nil, nil, false)
 	r, cuerpo := pedir(t, e.srv.URL+"/admin/conexiones", e.ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	if !strings.Contains(cuerpo, `href="/admin" class="on"`) {
-		t.Error("no usa el layout de Administración con la sección admin activa")
+		t.Error("does not use the Administration layout with the admin section active")
 	}
 	texto := textoP69(cuerpo)
 	for _, titulo := range []string{"TMDB", "Radarr", "Sonarr"} {
-		b := bloqueP69(t, texto, titulo, map[string]string{"TMDB": "Radarr", "Radarr": "Sonarr", "Sonarr": "La configuración"}[titulo])
-		for _, fila := range []string{"Estado", "URL", "Versión", "Último error"} {
+		b := bloqueP69(t, texto, titulo, map[string]string{"TMDB": "Radarr", "Radarr": "Sonarr", "Sonarr": "For now"}[titulo])
+		for _, fila := range []string{"Status", "URL", "Version", "Last error"} {
 			if !strings.Contains(b, fila) {
-				t.Errorf("bloque %s sin fila %q: %s", titulo, fila, b)
+				t.Errorf("block %s without row %q: %s", titulo, fila, b)
 			}
 		}
-		if !regexp.MustCompile(`Estado (Conectado|Sin configurar|Error)`).MatchString(b) {
-			t.Errorf("bloque %s con Estado no válido: %s", titulo, b)
+		if !regexp.MustCompile(`Status (Connected|Not configured|Error)`).MatchString(b) {
+			t.Errorf("block %s with invalid Status: %s", titulo, b)
 		}
 	}
-	if !strings.Contains(texto, avisoP69) { // CA-5
-		t.Errorf("falta el aviso de configuración exacto")
+	if !strings.Contains(texto, avisoP69) { // notice
+		t.Errorf("missing the exact configuration notice")
 	}
 	if japones.MatchString(cuerpo) {
-		t.Error("el HTML contiene caracteres japoneses")
+		t.Error("the HTML contains Japanese characters")
 	}
 
 	h, _ := bcrypt.GenerateFromPassword([]byte("x"), bcrypt.MinCost)
@@ -154,54 +154,54 @@ func TestAceptacionP69CA1Pagina(t *testing.T) {
 	}
 	r, cuerpo = pedir(t, e.srv.URL+"/admin/conexiones", &http.Cookie{Name: cookieSesion, Value: tok}, "")
 	if r.StatusCode != http.StatusForbidden || !strings.Contains(cuerpo, "mk-error") {
-		t.Errorf("sin administrar: estado %d, quería 403 con la página de error", r.StatusCode)
+		t.Errorf("without administrar: status %d, want 403 with the error page", r.StatusCode)
 	}
 }
 
-// CA-2: TMDB sin configurar / configurado (conectado o error) y solicitudes desactivadas.
-func TestAceptacionP69CA2TMDBySolicitudesDesactivadas(t *testing.T) {
-	// Sin TMDB ni solicitudes.
+// TMDB not configured / configured (connected or error) and requests disabled.
+func TestAceptacionTMDBySolicitudesDesactivadas(t *testing.T) {
+	// Without TMDB or requests.
 	e := montarP69(t, nil, nil, nil, false)
 	_, cuerpo := pedir(t, e.srv.URL+"/admin/conexiones", e.ck, "")
 	texto := textoP69(cuerpo)
-	if b := bloqueP69(t, texto, "TMDB", "Radarr"); !strings.Contains(b, "Estado Sin configurar") {
-		t.Errorf("TMDB sin configurar: %s", b)
+	if b := bloqueP69(t, texto, "TMDB", "Radarr"); !strings.Contains(b, "Status Not configured") {
+		t.Errorf("TMDB not configured: %s", b)
 	}
-	for _, c := range [][2]string{{"Radarr", "Sonarr"}, {"Sonarr", "La configuración"}} {
-		if b := bloqueP69(t, texto, c[0], c[1]); !strings.Contains(b, "Estado Sin configurar") {
-			t.Errorf("%s con solicitudes desactivadas: %s", c[0], b)
+	for _, c := range [][2]string{{"Radarr", "Sonarr"}, {"Sonarr", "For now"}} {
+		if b := bloqueP69(t, texto, c[0], c[1]); !strings.Contains(b, "Status Not configured") {
+			t.Errorf("%s with requests disabled: %s", c[0], b)
 		}
 	}
 	if !strings.Contains(texto, notaP69) {
-		t.Errorf("falta la nota %q", notaP69)
+		t.Errorf("missing the note %q", notaP69)
 	}
 
-	// TMDB configurado: conectado o con error.
+	// TMDB configured: connected or with an error.
 	for _, c := range []struct {
 		nombre string
 		estado int
 		quiero string
-	}{{"conectado", 200, "Conectado"}, {"error", 500, "Error"}} {
+	}{{"conectado", 200, "Connected"}, {"error", 500, "Error"}} {
 		t.Run(c.nombre, func(t *testing.T) {
 			fake := tmdbFalsoP69(c.estado)
 			defer fake.Close()
 			e := montarP69(t, clienteTMDBP69(fake.URL), nil, nil, false)
 			r, cuerpo := pedir(t, e.srv.URL+"/admin/conexiones", e.ck, "")
 			if r.StatusCode != 200 {
-				t.Fatalf("estado %d", r.StatusCode)
+				t.Fatalf("status %d", r.StatusCode)
 			}
 			b := bloqueP69(t, textoP69(cuerpo), "TMDB", "Radarr")
-			for _, s := range []string{"Estado " + c.quiero, "URL " + fake.URL, "Versión API v3"} {
+			for _, s := range []string{"Status " + c.quiero, "URL " + fake.URL, "Version API v3"} {
 				if !strings.Contains(b, s) {
-					t.Errorf("bloque TMDB sin %q: %s", s, b)
+					t.Errorf("TMDB block without %q: %s", s, b)
 				}
 			}
 		})
 	}
 }
 
-// CA-3: Radarr bien (5.2.6) y Sonarr con 500; la página responde 200 rápido, sin claves.
-func TestAceptacionP69CA3SonarrCaidoSinClaves(t *testing.T) {
+// Radarr fine (5.2.6) and Sonarr with 500; the page answers 200 quickly, without keys.
+func TestAceptacionSonarrCaidoSinClaves(t *testing.T) {
 	radarr, sonarr := arrFalsoP69("5.2.6", 200), arrFalsoP69("", 500)
 	defer radarr.Close()
 	defer sonarr.Close()
@@ -212,34 +212,34 @@ func TestAceptacionP69CA3SonarrCaidoSinClaves(t *testing.T) {
 	ini := time.Now()
 	r, cuerpo := pedir(t, e.srv.URL+"/admin/conexiones", e.ck, "")
 	if d := time.Since(ini); d >= 5*time.Second {
-		t.Errorf("la página tardó %v", d)
+		t.Errorf("the page took %v", d)
 	}
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	texto := textoP69(cuerpo)
 	rb := bloqueP69(t, texto, "Radarr", "Sonarr")
-	for _, s := range []string{"Estado Conectado", "URL " + radarr.URL, "Versión 5.2.6"} {
+	for _, s := range []string{"Status Connected", "URL " + radarr.URL, "Version 5.2.6"} {
 		if !strings.Contains(rb, s) {
-			t.Errorf("bloque Radarr sin %q: %s", s, rb)
+			t.Errorf("Radarr block without %q: %s", s, rb)
 		}
 	}
-	sb := bloqueP69(t, texto, "Sonarr", "La configuración")
-	if !strings.Contains(sb, "Estado Error") || !strings.Contains(sb, "URL "+sonarr.URL) {
-		t.Errorf("bloque Sonarr: %s", sb)
+	sb := bloqueP69(t, texto, "Sonarr", "For now")
+	if !strings.Contains(sb, "Status Error") || !strings.Contains(sb, "URL "+sonarr.URL) {
+		t.Errorf("Sonarr block: %s", sb)
 	}
-	if i := strings.Index(sb, "Último error"); i < 0 || strings.TrimSpace(strings.TrimPrefix(sb[i:], "Último error")) == "—" || strings.TrimSpace(strings.TrimPrefix(sb[i:], "Último error")) == "" {
-		t.Errorf("Sonarr sin motivo en Último error: %s", sb)
+	if i := strings.Index(sb, "Last error"); i < 0 || strings.TrimSpace(strings.TrimPrefix(sb[i:], "Last error")) == "—" || strings.TrimSpace(strings.TrimPrefix(sb[i:], "Last error")) == "" {
+		t.Errorf("Sonarr without a reason in Last error: %s", sb)
 	}
 	for _, s := range []string{claveTMDBP69, claveRadarrP69, claveSonarrP69, "api_key", "apikey"} {
 		if strings.Contains(strings.ToLower(cuerpo), strings.ToLower(s)) {
-			t.Errorf("el HTML contiene %q", s)
+			t.Errorf("the HTML contains %q", s)
 		}
 	}
 }
 
-// CA-4: con Radarr bien y dos solicitudes de película fallidas, "Último error" muestra la más reciente.
-func TestAceptacionP69CA4UltimoErrorDeSolicitudFallida(t *testing.T) {
+// With Radarr fine and two failed movie requests, "Last error" shows the most recent one.
+func TestAceptacionUltimoErrorDeSolicitudFallida(t *testing.T) {
 	radarr := arrFalsoP69("5.2.6", 200)
 	defer radarr.Close()
 	tmdb := tmdbFalsoP69(200)
@@ -260,21 +260,21 @@ func TestAceptacionP69CA4UltimoErrorDeSolicitudFallida(t *testing.T) {
 			t.Fatal(err)
 		}
 		if i == 0 {
-			time.Sleep(1100 * time.Millisecond) // las fechas se guardan en segundos
+			time.Sleep(1100 * time.Millisecond) // dates are stored in seconds
 		}
 	}
 
 	_, cuerpo := pedir(t, e.srv.URL+"/admin/conexiones", e.ck, "")
 	texto := textoP69(cuerpo)
 	rb := bloqueP69(t, texto, "Radarr", "Sonarr")
-	if !strings.Contains(rb, "Estado Conectado") || !strings.Contains(rb, "motivo-reciente-p69") {
-		t.Errorf("Radarr no muestra el motivo más reciente: %s", rb)
+	if !strings.Contains(rb, "Status Connected") || !strings.Contains(rb, "motivo-reciente-p69") {
+		t.Errorf("Radarr does not show the most recent reason: %s", rb)
 	}
 	if strings.Contains(texto, "motivo-antiguo-p69") {
-		t.Error("muestra el motivo de la solicitud más antigua")
+		t.Error("shows the reason of the oldest request")
 	}
-	// Sonarr sin destino ni solicitudes de serie: no hereda el error de Radarr.
-	if sb := bloqueP69(t, texto, "Sonarr", "La configuración"); strings.Contains(sb, "motivo-") {
-		t.Errorf("Sonarr muestra un error de película: %s", sb)
+	// Sonarr with no destination or series requests: it does not inherit Radarr's error.
+	if sb := bloqueP69(t, texto, "Sonarr", "For now"); strings.Contains(sb, "motivo-") {
+		t.Errorf("Sonarr shows a movie error: %s", sb)
 	}
 }

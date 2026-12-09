@@ -21,11 +21,11 @@ import (
 )
 
 const (
-	claveAPIP40 = "CLAVE-API-SECRETA-P40" // gitleaks:allow (valor de prueba)
+	claveAPIP40 = "CLAVE-API-SECRETA-P40" // gitleaks:allow (test value)
 	urlDestP40  = "http://radarr.interno.p40:7878"
 )
 
-// agregadorP40 es un Radarr de pruebas: cuenta las llamadas y falla si err no es nil.
+// agregadorP40 is a fake Radarr: it counts calls and fails if err is not nil.
 type agregadorP40 struct {
 	llamadas *int32
 	err      error
@@ -77,13 +77,13 @@ func nuevoEntornoP40(t *testing.T, errEnvio error) *entornoP40 {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login de luis: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login of luis: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	return &entornoP40{srv: srv, st: st, admin: &http.Cookie{Name: cookieSesion, Value: tok, Expires: exp},
 		luis: r.Cookies()[0], sofiID: sofi, llamadas: n, proximo: 5000}
 }
 
-// solicitud crea una solicitud de sofi (movie) en ese estado y devuelve su id.
+// solicitud creates a request from sofi (movie) in that status and returns its id.
 func (e *entornoP40) solicitud(t *testing.T, estado, motivo string) int64 {
 	t.Helper()
 	e.proximo++
@@ -103,12 +103,12 @@ func (e *entornoP40) estado(t *testing.T, id int64) store.Solicitud {
 	t.Helper()
 	x, ok, err := e.st.SolicitudPorID(id)
 	if err != nil || !ok {
-		t.Fatalf("solicitud %d: ok=%v err=%v", id, ok, err)
+		t.Fatalf("request %d: ok=%v err=%v", id, ok, err)
 	}
 	return x
 }
 
-// post envía POST a la acción; ck nil = admin; origen vacío = mismo origen.
+// post sends a POST to the action; ck nil = admin; empty origin = same origin.
 func (e *entornoP40) post(t *testing.T, ck *http.Cookie, id int64, accion, origen string, datos url.Values) (int, http.Header, string) {
 	t.Helper()
 	if ck == nil {
@@ -139,7 +139,7 @@ func datosAccionP40(accion string) url.Values {
 	return url.Values{}
 }
 
-// estadoInicialP40 es el estado en el que cada acción tiene efecto.
+// estadoInicialP40 is the status in which each action takes effect.
 func estadoInicialP40(accion string) string {
 	switch accion {
 	case "reintentar":
@@ -148,68 +148,68 @@ func estadoInicialP40(accion string) string {
 	return "pendiente"
 }
 
-// CA-1: aprobar una pendiente invoca Aprobar una vez, 303 a /admin/solicitudes y queda 'enviada'.
-func TestAceptacionP40CA1Aprobar(t *testing.T) {
+// Approving a pending request calls Aprobar once, 303 to /admin/solicitudes and it becomes 'enviada'.
+func TestAceptacionAprobar(t *testing.T) {
 	e := nuevoEntornoP40(t, nil)
 	id := e.solicitud(t, "pendiente", "")
 	estado, cab, _ := e.post(t, nil, id, "aprobar", "", nil)
 	if estado != http.StatusSeeOther || cab.Get("Location") != "/admin/solicitudes" {
-		t.Errorf("estado %d Location %q, quería 303 y /admin/solicitudes", estado, cab.Get("Location"))
+		t.Errorf("status %d Location %q, want 303 and /admin/solicitudes", estado, cab.Get("Location"))
 	}
 	if n := atomic.LoadInt32(e.llamadas); n != 1 {
-		t.Errorf("Aprobar envió %d veces, quería 1", n)
+		t.Errorf("Aprobar sent %d times, want 1", n)
 	}
 	if got := e.estado(t, id).Estado; got != "enviada" {
-		t.Errorf("estado %q, quería enviada", got)
+		t.Errorf("state %q, want sent", got)
 	}
 }
 
-// CA-2: rechazar con motivo -> 303 y 'rechazada' con ese motivo; motivo vacío o de espacios -> 400 sin cambios.
-func TestAceptacionP40CA2Rechazar(t *testing.T) {
-	t.Run("motivo válido", func(t *testing.T) {
+// Rejecting with a reason -> 303 and 'rechazada' with that reason; empty or whitespace-only reason -> 400 with no changes.
+func TestAceptacionRechazar(t *testing.T) {
+	t.Run("valid reason", func(t *testing.T) {
 		e := nuevoEntornoP40(t, nil)
 		id := e.solicitud(t, "pendiente", "")
 		estado, cab, _ := e.post(t, nil, id, "rechazar", "", url.Values{"motivo": {"Ya la tenemos en otro formato"}})
 		if estado != http.StatusSeeOther || cab.Get("Location") != "/admin/solicitudes" {
-			t.Errorf("estado %d Location %q, quería 303 y /admin/solicitudes", estado, cab.Get("Location"))
+			t.Errorf("status %d Location %q, want 303 and /admin/solicitudes", estado, cab.Get("Location"))
 		}
 		x := e.estado(t, id)
 		if x.Estado != "rechazada" || x.Motivo != "Ya la tenemos en otro formato" {
-			t.Errorf("estado %q motivo %q, quería rechazada con el motivo enviado", x.Estado, x.Motivo)
+			t.Errorf("state %q reason %q, want rejected with the submitted reason", x.Estado, x.Motivo)
 		}
 		if n := atomic.LoadInt32(e.llamadas); n != 0 {
-			t.Errorf("rechazar no debe enviar nada: %d llamadas", n)
+			t.Errorf("rejecting must not send anything: %d calls", n)
 		}
 	})
 	for _, motivo := range []string{"", "   ", " \t "} {
-		t.Run("motivo vacío "+strconv.Quote(motivo), func(t *testing.T) {
+		t.Run("empty reason "+strconv.Quote(motivo), func(t *testing.T) {
 			e := nuevoEntornoP40(t, nil)
 			id := e.solicitud(t, "pendiente", "")
 			estado, _, _ := e.post(t, nil, id, "rechazar", "", url.Values{"motivo": {motivo}})
 			if estado != http.StatusBadRequest {
-				t.Errorf("estado %d, quería 400", estado)
+				t.Errorf("status %d, want 400", estado)
 			}
 			if got := e.estado(t, id).Estado; got != "pendiente" {
-				t.Errorf("estado %q, quería pendiente", got)
+				t.Errorf("state %q, want pending", got)
 			}
 		})
 	}
 }
 
-// CA-3: reintentar una fallida -> 303 y 'enviada'; en cualquier otro estado -> 409 sin invocar Aprobar.
-func TestAceptacionP40CA3Reintentar(t *testing.T) {
+// Retrying a failed request -> 303 and 'enviada'; in any other status -> 409 without calling Aprobar.
+func TestAceptacionReintentar(t *testing.T) {
 	t.Run("fallida", func(t *testing.T) {
 		e := nuevoEntornoP40(t, nil)
 		id := e.solicitud(t, "fallida", "No se pudo enviar la solicitud al destino")
 		estado, cab, _ := e.post(t, nil, id, "reintentar", "", nil)
 		if estado != http.StatusSeeOther || cab.Get("Location") != "/admin/solicitudes" {
-			t.Errorf("estado %d Location %q, quería 303 y /admin/solicitudes", estado, cab.Get("Location"))
+			t.Errorf("status %d Location %q, want 303 and /admin/solicitudes", estado, cab.Get("Location"))
 		}
 		if n := atomic.LoadInt32(e.llamadas); n != 1 {
-			t.Errorf("Aprobar envió %d veces, quería 1", n)
+			t.Errorf("Aprobar sent %d times, want 1", n)
 		}
 		if got := e.estado(t, id).Estado; got != "enviada" {
-			t.Errorf("estado %q, quería enviada", got)
+			t.Errorf("state %q, want sent", got)
 		}
 	})
 	for _, est := range []string{"pendiente", "enviada", "disponible", "rechazada"} {
@@ -218,53 +218,53 @@ func TestAceptacionP40CA3Reintentar(t *testing.T) {
 			id := e.solicitud(t, est, "")
 			estado, _, _ := e.post(t, nil, id, "reintentar", "", nil)
 			if estado != http.StatusConflict {
-				t.Errorf("estado %d, quería 409", estado)
+				t.Errorf("status %d, want 409", estado)
 			}
 			if n := atomic.LoadInt32(e.llamadas); n != 0 {
-				t.Errorf("Aprobar se invocó %d veces, quería 0", n)
+				t.Errorf("Aprobar was called %d times, want 0", n)
 			}
 			if got := e.estado(t, id).Estado; got != est {
-				t.Errorf("estado %q, quería %q", got, est)
+				t.Errorf("state %q, want %q", got, est)
 			}
 		})
 	}
 }
 
-// CA-4: si el envío falla al aprobar o reintentar -> 502 con el motivo guardado, sin clave ni URL, y 'fallida'.
-func TestAceptacionP40CA4EnvioFallido(t *testing.T) {
+// If sending fails on approve or retry -> 502 with the stored reason, no key or URL, and 'fallida'.
+func TestAceptacionEnvioFallido(t *testing.T) {
 	for _, accion := range []string{"aprobar", "reintentar"} {
 		t.Run(accion, func(t *testing.T) {
 			e := nuevoEntornoP40(t, errors.New("POST "+urlDestP40+"/api/v3/movie?apikey="+claveAPIP40+": connection refused"))
 			id := e.solicitud(t, estadoInicialP40(accion), "motivo-previo")
 			estado, _, cuerpo := e.post(t, nil, id, accion, "", nil)
 			if estado != http.StatusBadGateway {
-				t.Errorf("estado %d, quería 502", estado)
+				t.Errorf("status %d, want 502", estado)
 			}
 			x := e.estado(t, id)
 			if x.Estado != "fallida" {
-				t.Errorf("estado %q, quería fallida", x.Estado)
+				t.Errorf("state %q, want failed", x.Estado)
 			}
 			if x.Motivo == "" || !strings.Contains(cuerpo, x.Motivo) {
-				t.Errorf("la página no muestra el motivo guardado %q", x.Motivo)
+				t.Errorf("the page does not show the stored reason %q", x.Motivo)
 			}
-			if !strings.Contains(cuerpo, "Solicitudes") {
-				t.Errorf("la respuesta no es la página de solicitudes")
+			if !strings.Contains(cuerpo, "Requests") {
+				t.Errorf("the response is not the requests page")
 			}
-			// El motivo dice qué falló ("Radarr: … connection refused"), pero nunca la clave ni la URL.
+			// The reason says what failed ("Radarr: … connection refused"), but never the key or the URL.
 			if !strings.HasPrefix(x.Motivo, "Radarr") {
-				t.Errorf("el motivo %q no dice qué destino falló", x.Motivo)
+				t.Errorf("the reason %q does not say which destination failed", x.Motivo)
 			}
 			for _, s := range []string{claveAPIP40, urlDestP40} {
 				if strings.Contains(cuerpo, s) {
-					t.Errorf("el cuerpo filtra %q", s)
+					t.Errorf("the body leaks %q", s)
 				}
 			}
 		})
 	}
 }
 
-// CA-5: sin permiso u otro origen -> 403 sin invocar nada ni cambiar estado; id inexistente -> 404.
-func TestAceptacionP40CA5Rechazos(t *testing.T) {
+// Without permission or another origin -> 403 without calling anything or changing state; unknown id -> 404.
+func TestAceptacionAccionesSolicitudRechazos(t *testing.T) {
 	for _, accion := range []string{"aprobar", "rechazar", "reintentar"} {
 		t.Run(accion, func(t *testing.T) {
 			e := nuevoEntornoP40(t, nil)
@@ -275,7 +275,7 @@ func TestAceptacionP40CA5Rechazos(t *testing.T) {
 				sinPer bool
 				origen string
 			}{
-				{"sin permiso", true, ""},
+				{"without permission", true, ""},
 				{"origen ajeno", false, "http://otro.example"},
 			}
 			for _, c := range casos {
@@ -285,17 +285,17 @@ func TestAceptacionP40CA5Rechazos(t *testing.T) {
 				}
 				estado, _, _ := e.post(t, ck, id, accion, c.origen, datosAccionP40(accion))
 				if estado != http.StatusForbidden {
-					t.Errorf("%s: estado %d, quería 403", c.nombre, estado)
+					t.Errorf("%s: status %d, want 403", c.nombre, estado)
 				}
 				if n := atomic.LoadInt32(e.llamadas); n != 0 {
-					t.Errorf("%s: Aprobar se invocó %d veces", c.nombre, n)
+					t.Errorf("%s: Aprobar was called %d times", c.nombre, n)
 				}
 				if got := e.estado(t, id).Estado; got != ini {
-					t.Errorf("%s: estado %q, quería %q", c.nombre, got, ini)
+					t.Errorf("%s: state %q, want %q", c.nombre, got, ini)
 				}
 			}
 			if estado, _, _ := e.post(t, nil, 99999, accion, "", datosAccionP40(accion)); estado != http.StatusNotFound {
-				t.Errorf("id inexistente: estado %d, quería 404", estado)
+				t.Errorf("unknown id: status %d, want 404", estado)
 			}
 		})
 	}

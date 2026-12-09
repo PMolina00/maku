@@ -13,21 +13,21 @@ import (
 
 func init() { registrarRutas(registrarUsuariosClave) }
 
-// registrarUsuariosClave añade POST /admin/usuarios/{id}/clave (permiso "cuentas").
+// registrarUsuariosClave adds POST /admin/usuarios/{id}/clave ("cuentas" permission).
 func registrarUsuariosClave(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("POST /admin/usuarios/{id}/clave", exigirPermiso("cuentas", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			pintar(w, r, http.StatusForbidden, ui.Error(assets.URLCSS, http.StatusForbidden, "Origen no permitido."))
+			pintar(w, r, http.StatusForbidden, ui.Error(assets.URLCSS, http.StatusForbidden, "Origin not allowed."))
 			return
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe esa cuenta."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		c, ok, err := d.Store.CuentaPorID(id)
@@ -36,16 +36,16 @@ func registrarUsuariosClave(mux *http.ServeMux, d Deps) {
 			return
 		}
 		if !ok {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe esa cuenta."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
 			return
 		}
 		clave := r.PostForm.Get("clave")
 		msg := ""
 		switch auth.ValidarClave(clave) {
 		case auth.ErrClaveCorta:
-			msg = "La contraseña tiene que tener como mínimo 8 caracteres."
+			msg = "The password must be at least 8 characters."
 		case auth.ErrClaveLarga:
-			msg = "La contraseña puede tener como máximo 72 caracteres."
+			msg = "The password can be at most 72 characters."
 		}
 		if msg != "" {
 			pintar(w, r, http.StatusBadRequest, ui.UsuarioEditar(assets.URLCSS, ui.UsuarioEditarVista{

@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
 
-// AdminUsuarios lista las cuentas del servidor, una fila por cuenta.
+// AdminUsuarios lists the server accounts, one row per account.
 func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -41,7 +41,7 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Usuarios</h1></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Users</h1></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -61,17 +61,17 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<a class=\"dp-btn primary\" href=\"/admin/usuarios/nuevo\">Nuevo usuario</a> ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<a class=\"dp-btn primary\" href=\"/admin/usuarios/nuevo\">New user</a> ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				if len(filas) == 0 {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<p class=\"dp-muted\">Todavía no hay cuentas.</p>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<p class=\"dp-muted\">No accounts yet.</p>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<table class=\"mk-tabla\"><thead><tr><th class=\"dp-label dp-dim\">Usuario</th><th class=\"dp-label dp-dim\">Rol</th><th class=\"dp-label dp-dim\">Administrar</th><th class=\"dp-label dp-dim\">Solicitar</th><th class=\"dp-label dp-dim\">Aprobación automática</th><th class=\"dp-label dp-dim\">Estado</th><th class=\"dp-label dp-dim\">Perfiles</th></tr></thead> <tbody>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<table class=\"mk-tabla\"><thead><tr><th class=\"dp-label dp-dim\">Username</th><th class=\"dp-label dp-dim\">Role</th><th class=\"dp-label dp-dim\">Administer</th><th class=\"dp-label dp-dim\">Request</th><th class=\"dp-label dp-dim\">Auto-approve</th><th class=\"dp-label dp-dim\">Status</th><th class=\"dp-label dp-dim\">Profiles</th></tr></thead> <tbody>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -125,7 +125,7 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 								return templ_7745c5c3_Err
 							}
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, " aria-label=\"Administrar\"></td><td><input type=\"checkbox\" disabled")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, " aria-label=\"Administer\"></td><td><input type=\"checkbox\" disabled")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -135,7 +135,7 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 								return templ_7745c5c3_Err
 							}
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " aria-label=\"Solicitar\"></td><td><input type=\"checkbox\" disabled")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " aria-label=\"Request\"></td><td><input type=\"checkbox\" disabled")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -145,7 +145,7 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 								return templ_7745c5c3_Err
 							}
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, " aria-label=\"Aprobación automática\"></td><td><span class=\"dp-label\">")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, " aria-label=\"Auto-approve\"></td><td><span class=\"dp-label\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -183,7 +183,7 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = marco("u-cuentas", "Cuentas").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = marco("u-cuentas", "Accounts").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -193,7 +193,7 @@ func AdminUsuarios(css string, filas []UsuarioFila) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Usuarios", css, "admin").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Users", css, "admin").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

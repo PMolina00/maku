@@ -2,13 +2,13 @@ package ui
 
 import "strconv"
 
-// PerfilesAdmin lista los perfiles de la cuenta con un formulario de edición y otro de borrado por perfil,
-// y un formulario para agregar uno nuevo.
+// PerfilesAdmin lists the account profiles with an edit form and a delete form per profile,
+// plus a form to add a new one.
 templ PerfilesAdmin(css string, v PerfilesAdminVista) {
-	@LayoutNuevoEn("Administrar perfiles", css, "perfiles") {
+	@LayoutNuevoEn("Manage profiles", css, "perfiles") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">Administrar perfiles</h1></div>
-			@marco("p-perfiles", "Tus perfiles") {
+			<div class="mk-admin-cab"><h1 class="dp-display">Manage profiles</h1></div>
+			@marco("p-perfiles", "Your profiles") {
 				if v.Mensaje != "" {
 					<p role="alert" class="mk-aviso">{ v.Mensaje }</p>
 				}
@@ -17,31 +17,31 @@ templ PerfilesAdmin(css string, v PerfilesAdminVista) {
 						<li class="mk-perfil-edicion">
 							<form class="mk-form" method="post" action={ templ.URL("/perfiles/" + strconv.FormatInt(p.ID, 10) + "/editar") }>
 								<label>
-									<span class="dp-label dp-dim">Nombre</span>
+									<span class="dp-label dp-dim">Name</span>
 									<span class="dp-field"><input type="text" name="nombre" value={ p.Nombre } required/></span>
 								</label>
 								<label>
 									<span class="dp-label dp-dim">Color</span>
 									<span class="dp-field"><input type="color" name="color" value={ p.Color }/></span>
 								</label>
-								<button class="dp-btn primary" type="submit">Guardar</button>
+								<button class="dp-btn primary" type="submit">Save</button>
 							</form>
 							<form class="mk-form" method="post" action={ templ.URL("/perfiles/" + strconv.FormatInt(p.ID, 10) + "/borrar") }>
-								<button class="dp-btn" type="submit">Borrar</button>
+								<button class="dp-btn" type="submit">Delete</button>
 							</form>
 						</li>
 					}
 				</ul>
 				<form class="mk-form" method="post" action="/perfiles/crear">
 					<label>
-						<span class="dp-label dp-dim">Nombre</span>
+						<span class="dp-label dp-dim">Name</span>
 						<span class="dp-field"><input type="text" name="nombre" required/></span>
 					</label>
 					<label>
 						<span class="dp-label dp-dim">Color</span>
 						<span class="dp-field"><input type="color" name="color" value="#888888"/></span>
 					</label>
-					<button class="dp-btn primary" type="submit">Agregar perfil</button>
+					<button class="dp-btn primary" type="submit">Add profile</button>
 				</form>
 			}
 		</div>

@@ -22,7 +22,7 @@ type subJSON struct {
 	Forzado bool   `json:"forzado"`
 }
 
-// pistasSubs lista las pistas de subtítulos del archivo; vacío si no hay o no están disponibles.
+// pistasSubs lists the file's subtitle tracks; empty if there are none or they are unavailable.
 func pistasSubs(d Deps, id int64) []subJSON {
 	out := []subJSON{}
 	if d.Subs == nil {
@@ -35,7 +35,7 @@ func pistasSubs(d Deps, id int64) []subJSON {
 	for _, p := range subs.Pistas(ss) {
 		out = append(out, subJSON{p.Idx, p.Formato, p.Lang, p.Title, p.Default, p.Forced})
 	}
-	// Externos junto al vídeo (solo del directorio del propio archivo, ya validado contra las raíces).
+	// External ones next to the video (only from the file's own directory, already validated against the roots).
 	if f, err := d.Store.ObtenerFile(id); err == nil {
 		if ruta, err := dentroDeRaices(f.Path, d.Raices); err == nil {
 			for k, e := range subs.Externos(ruta) {
@@ -55,14 +55,14 @@ var tiposFuente = map[string]string{
 	".ttf": "font/ttf", ".otf": "font/otf", ".ttc": "font/collection", ".woff": "font/woff", ".woff2": "font/woff2",
 }
 
-// registrarSubs añade GET /subs/{fileID}/... (la sesión la exige el router).
+// registrarSubs adds GET /subs/{fileID}/... (the router enforces the session).
 func registrarSubs(mux *http.ServeMux, d Deps) {
-	var mu sync.Mutex // serializa las extracciones bajo demanda
+	var mu sync.Mutex // serializes on-demand extractions
 
-	// directorio asegura la extracción y devuelve el directorio del archivo; "" si ya respondió con error.
+	// directorio ensures extraction and returns the file's directory; "" if it already responded with an error.
 	directorio := func(w http.ResponseWriter, r *http.Request) string {
 		if d.Subs == nil {
-			http.Error(w, "subtítulos no disponibles", http.StatusServiceUnavailable)
+			http.Error(w, "subtitles not available", http.StatusServiceUnavailable)
 			return ""
 		}
 		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
@@ -77,7 +77,7 @@ func registrarSubs(mux *http.ServeMux, d Deps) {
 		}
 		ruta, err := dentroDeRaices(f.Path, d.Raices)
 		if err != nil {
-			d.Logger.Warn("subs rechazado", "id", id, "error", err)
+			d.Logger.Warn("subs rejected", "id", id, "error", err)
 			http.NotFound(w, r)
 			return ""
 		}
@@ -92,7 +92,7 @@ func registrarSubs(mux *http.ServeMux, d Deps) {
 			}
 		}
 		d.Logger.Error("subs", "id", id, "error", err)
-		http.Error(w, "no se pudieron extraer los subtítulos", http.StatusInternalServerError)
+		http.Error(w, "could not extract the subtitles", http.StatusInternalServerError)
 		return ""
 	}
 

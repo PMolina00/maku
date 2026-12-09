@@ -6,7 +6,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// filasSolicitudes rellena el texto de temporadas según el tipo y las temporadas pedidas.
+// filasSolicitudes fills in the seasons text according to the type and the requested seasons.
 func TestFilasSolicitudesTemporadas(t *testing.T) {
 	st, err := store.Abrir(t.TempDir() + "/tmp.db")
 	if err != nil {
@@ -26,9 +26,9 @@ func TestFilasSolicitudesTemporadas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, want := range []string{"", "Temporadas 1 y especiales", "Serie completa"} {
+	for i, want := range []string{"", "Seasons 1 and specials", "Full series"} {
 		if filas[i].Temporadas != want {
-			t.Errorf("fila %d: %q, quería %q", i, filas[i].Temporadas, want)
+			t.Errorf("row %d: %q, want %q", i, filas[i].Temporadas, want)
 		}
 	}
 }

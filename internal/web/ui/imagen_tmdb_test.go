@@ -9,7 +9,7 @@ func TestURLImagenTMDBSinBarraInicial(t *testing.T) {
 	}
 	for _, c := range casos {
 		if got := URLImagenTMDB(c.tam, c.ruta); got != c.quiere {
-			t.Errorf("URLImagenTMDB(%q, %q) = %q, se esperaba %q", c.tam, c.ruta, got, c.quiere)
+			t.Errorf("URLImagenTMDB(%q, %q) = %q, expected %q", c.tam, c.ruta, got, c.quiere)
 		}
 	}
 }

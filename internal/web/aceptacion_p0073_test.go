@@ -33,7 +33,7 @@ var sinopsisP73 = strings.Repeat("sinopsis larga ", 40) + "FINAL"
 
 type entornoP73 struct {
 	srv       *httptest.Server
-	ana, luis *http.Cookie // ana puede solicitar, luis no
+	ana, luis *http.Cookie // ana can request, luis cannot
 	llamadas  *int32
 }
 
@@ -41,11 +41,11 @@ type opcionesP73 struct {
 	sinTMDB, sinSolicitudes, sinRadarr bool
 }
 
-// TMDB falso:
+// Fake TMDB:
 //
-//	movie 603 runtime 136, 604 runtime 45, 605 runtime 0 (solicitables)
-//	movie 700 en la biblioteca, 701 ya solicitada (pendiente); movie 999 -> 404
-//	show 801 temporadas 0,1,2; show 802 temporadas 0,1
+//	movie 603 runtime 136, 604 runtime 45, 605 runtime 0 (requestable)
+//	movie 700 in the library, 701 already requested (pending); movie 999 -> 404
+//	show 801 seasons 0,1,2; show 802 seasons 0,1
 func entornoDetalleP73(t *testing.T, o opcionesP73) entornoP73 {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p73.db")
@@ -139,14 +139,14 @@ func entornoDetalleP73(t *testing.T, o opcionesP73) entornoP73 {
 		}
 		r.Body.Close()
 		if len(r.Cookies()) != 1 {
-			t.Fatalf("login %s: %d con %d cookies", usuario, r.StatusCode, len(r.Cookies()))
+			t.Fatalf("login %s: %d with %d cookies", usuario, r.StatusCode, len(r.Cookies()))
 		}
 		*dst = r.Cookies()[0]
 	}
 	return e
 }
 
-// get hace GET sin seguir redirecciones; c nil = sin sesión.
+// get does a GET without following redirects; c nil = no session.
 func (e entornoP73) get(t *testing.T, c *http.Cookie, ruta string) (int, string, http.Header) {
 	t.Helper()
 	req, _ := http.NewRequest("GET", e.srv.URL+ruta, nil)
@@ -167,7 +167,7 @@ func contieneP73(t *testing.T, ctx, cuerpo string, subs ...string) {
 	t.Helper()
 	for _, s := range subs {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("%s: falta %q en %s", ctx, s, cuerpo)
+			t.Errorf("%s: missing %q in %s", ctx, s, cuerpo)
 		}
 	}
 }
@@ -176,114 +176,114 @@ func noContieneP73(t *testing.T, ctx, cuerpo string, subs ...string) {
 	t.Helper()
 	for _, s := range subs {
 		if strings.Contains(cuerpo, s) {
-			t.Errorf("%s: no debería contener %q en %s", ctx, s, cuerpo)
+			t.Errorf("%s: should not contain %q in %s", ctx, s, cuerpo)
 		}
 	}
 }
 
-// CA-1: contenido de la ficha de película y de serie, imágenes por el proxy, sin tmdb.org, hoja enlazada.
-func TestAceptacionP73CA1Contenido(t *testing.T) {
+// Content of the movie and series page, images through the proxy, no tmdb.org, stylesheet linked.
+func TestAceptacionContenido(t *testing.T) {
 	e := entornoDetalleP73(t, opcionesP73{})
 	for _, ruta := range []string{"/solicitar/movie/603", "/solicitar/show/801"} {
 		estado, cuerpo, _ := e.get(t, e.ana, ruta)
 		if estado != http.StatusOK {
-			t.Fatalf("%s: estado %d", ruta, estado)
+			t.Fatalf("%s: status %d", ruta, estado)
 		}
-		contieneP73(t, "CA-1 "+ruta, cuerpo,
+		contieneP73(t, ruta, cuerpo,
 			`<article class="mk-sol-detalle"`, "<h1", "</h1>",
 			`src="`+ui.URLImagenTMDB("w342", "/p.jpg")+`"`,
 			`src="`+ui.URLImagenTMDB("w780", "/f.jpg")+`"`,
 			"alt=", "width=", "height=",
-			sinopsisP73, "Géneros: ", "Acción", "Drama",
-			`href="/solicitar"`, "Volver a Solicitar",
+			sinopsisP73, "Genres: ", "Acción", "Drama",
+			`href="/solicitar"`, "Back to Request",
 			`href="`+assets.URLSolicitarCSS+`"`)
-		noContieneP73(t, "CA-1 "+ruta, cuerpo, "tmdb.org")
+		noContieneP73(t, ruta, cuerpo, "tmdb.org")
 	}
 	_, peli, _ := e.get(t, e.ana, "/solicitar/movie/603")
-	contieneP73(t, "CA-1 película", peli, "Peli 603", "1999")
+	contieneP73(t, "movie", peli, "Peli 603", "1999")
 	_, serie, _ := e.get(t, e.ana, "/solicitar/show/801")
-	contieneP73(t, "CA-1 serie", serie, "Serie 801", "2010")
+	contieneP73(t, "series", serie, "Serie 801", "2010")
 }
 
-// CA-2: duración de película y número de temporadas (solo las de número > 0).
-func TestAceptacionP73CA2DuracionTemporadas(t *testing.T) {
+// Movie runtime and number of seasons (only those numbered > 0).
+func TestAceptacionDuracionTemporadas(t *testing.T) {
 	e := entornoDetalleP73(t, opcionesP73{})
 	casos := []struct {
 		ruta     string
 		quiere   string
 		noQuiere string
 	}{
-		{"/solicitar/movie/603", "Duración: 2 h 16 min", ""},
-		{"/solicitar/movie/604", "Duración: 45 min", ""},
-		{"/solicitar/movie/605", "", "Duración:"},
-		{"/solicitar/show/801", "2 temporadas", "3 temporadas"},
-		{"/solicitar/show/802", "1 temporada", "2 temporadas"},
+		{"/solicitar/movie/603", "Runtime: 2 h 16 min", ""},
+		{"/solicitar/movie/604", "Runtime: 45 min", ""},
+		{"/solicitar/movie/605", "", "Runtime:"},
+		{"/solicitar/show/801", "2 seasons", "3 seasons"},
+		{"/solicitar/show/802", "1 season", "2 seasons"},
 	}
 	for _, c := range casos {
 		_, cuerpo, _ := e.get(t, e.ana, c.ruta)
 		if c.quiere != "" {
-			contieneP73(t, "CA-2 "+c.ruta, cuerpo, c.quiere)
+			contieneP73(t, c.ruta, cuerpo, c.quiere)
 		}
 		if c.noQuiere != "" {
-			noContieneP73(t, "CA-2 "+c.ruta, cuerpo, c.noQuiere)
+			noContieneP73(t, c.ruta, cuerpo, c.noQuiere)
 		}
 	}
 }
 
-// CA-3: estado en maku y formulario según situación y permiso.
-func TestAceptacionP73CA3Estado(t *testing.T) {
+// Status in maku and form depending on situation and permission.
+func TestAceptacionEstado(t *testing.T) {
 	e := entornoDetalleP73(t, opcionesP73{})
 	_, nueva, _ := e.get(t, e.ana, "/solicitar/movie/603")
-	contieneP73(t, "CA-3 solicitable con permiso", nueva, `method="POST"`, `action="/solicitar"`, `name="kind"`, `value="movie"`, `name="tmdb_id"`, `value="603"`, "Solicitar")
-	noContieneP73(t, "CA-3 solicitable con permiso", nueva, "Tu cuenta no puede solicitar contenido.")
+	contieneP73(t, "requestable with permission", nueva, `method="POST"`, `action="/solicitar"`, `name="kind"`, `value="movie"`, `name="tmdb_id"`, `value="603"`, "Request")
+	noContieneP73(t, "requestable with permission", nueva, "Your account cannot request content.")
 
 	_, ya, _ := e.get(t, e.ana, "/solicitar/movie/700")
-	contieneP73(t, "CA-3 ya está", ya, "Ya está", `href="/title/`)
-	noContieneP73(t, "CA-3 ya está", ya, `action="/solicitar"`)
+	contieneP73(t, "already available", ya, "In library", `href="/title/`)
+	noContieneP73(t, "already available", ya, `action="/solicitar"`)
 
 	_, pedida, _ := e.get(t, e.ana, "/solicitar/movie/701")
-	contieneP73(t, "CA-3 ya solicitada", pedida, "Ya solicitada: pendiente")
-	noContieneP73(t, "CA-3 ya solicitada", pedida, `action="/solicitar"`)
+	contieneP73(t, "already requested", pedida, "Already requested: Pending")
+	noContieneP73(t, "already requested", pedida, `action="/solicitar"`)
 
 	estado, sin, _ := e.get(t, e.luis, "/solicitar/movie/603")
 	if estado != http.StatusOK {
-		t.Fatalf("sin permiso: estado %d", estado)
+		t.Fatalf("without permission: status %d", estado)
 	}
-	contieneP73(t, "CA-3 sin permiso", sin, "Tu cuenta no puede solicitar contenido.", "Peli 603")
-	noContieneP73(t, "CA-3 sin permiso", sin, `action="/solicitar"`, "Volver a Solicitar")
+	contieneP73(t, "without permission", sin, "Your account cannot request content.", "Peli 603")
+	noContieneP73(t, "without permission", sin, `action="/solicitar"`, "Back to Request")
 
 	e2 := entornoDetalleP73(t, opcionesP73{sinRadarr: true})
 	_, nd, _ := e2.get(t, e2.ana, "/solicitar/movie/603")
-	contieneP73(t, "CA-3 no disponible", nd, "No disponible: falta configurar Radarr/Sonarr")
-	noContieneP73(t, "CA-3 no disponible", nd, `action="/solicitar"`)
+	contieneP73(t, "not available", nd, "Not available: Radarr/Sonarr is not configured")
+	noContieneP73(t, "not available", nd, `action="/solicitar"`)
 }
 
-// CA-4: errores y redirección sin sesión.
-func TestAceptacionP73CA4Errores(t *testing.T) {
+// Errors and redirect without a session.
+func TestAceptacionDetalleErrores(t *testing.T) {
 	e := entornoDetalleP73(t, opcionesP73{})
 	for _, ruta := range []string{"/solicitar/person/5", "/solicitar/movie/0", "/solicitar/movie/-3", "/solicitar/movie/abc", "/solicitar/show/0"} {
 		antes := atomic.LoadInt32(e.llamadas)
 		estado, _, _ := e.get(t, e.ana, ruta)
 		if estado != http.StatusNotFound {
-			t.Errorf("CA-4 %s: estado %d, quería 404", ruta, estado)
+			t.Errorf("%s: status %d, want 404", ruta, estado)
 		}
 		if n := atomic.LoadInt32(e.llamadas); n != antes {
-			t.Errorf("CA-4 %s: %d llamadas a TMDB, quería 0", ruta, n-antes)
+			t.Errorf("%s: %d TMDB calls, want 0", ruta, n-antes)
 		}
 	}
 	if estado, _, _ := e.get(t, e.ana, "/solicitar/movie/999"); estado != http.StatusNotFound {
-		t.Errorf("CA-4 TMDB 404: estado %d", estado)
+		t.Errorf("TMDB 404: status %d", estado)
 	}
 	estado, _, cab := e.get(t, nil, "/solicitar/movie/603")
 	if estado < 300 || estado > 399 || !strings.HasPrefix(cab.Get("Location"), "/login") {
-		t.Errorf("CA-4 sin sesión: estado %d, Location %q", estado, cab.Get("Location"))
+		t.Errorf("without a session: status %d, Location %q", estado, cab.Get("Location"))
 	}
 	for nombre, o := range map[string]opcionesP73{"TMDB nil": {sinTMDB: true}, "Solicitudes nil": {sinSolicitudes: true}} {
 		en := entornoDetalleP73(t, o)
 		estado, cuerpo, _ := en.get(t, en.ana, "/solicitar/movie/603")
 		if estado != http.StatusServiceUnavailable {
-			t.Errorf("CA-4 %s: estado %d, quería 503", nombre, estado)
+			t.Errorf("%s: status %d, want 503", nombre, estado)
 		}
-		contieneP73(t, "CA-4 "+nombre, cuerpo, "Las solicitudes no están disponibles.")
+		contieneP73(t, nombre, cuerpo, "Requests are not available.")
 	}
 }

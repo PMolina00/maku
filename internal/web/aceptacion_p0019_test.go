@@ -8,9 +8,9 @@ import (
 	"testing"
 )
 
-// CA-1: NuevoRouter invoca cada función registrada una vez, con el mux y las Deps
-// del router, y después de los registrarX actuales.
-func TestAceptacionCA1RegistrarRutasInvocaUnaVez(t *testing.T) {
+// NuevoRouter calls each registered function once, with the router's mux and Deps,
+// and after the current registrarX functions.
+func TestAceptacionRegistrarRutasInvocaUnaVez(t *testing.T) {
 	var llamadas [2]int
 	var muxes [2]*http.ServeMux
 	var deps [2]Deps
@@ -29,42 +29,42 @@ func TestAceptacionCA1RegistrarRutasInvocaUnaVez(t *testing.T) {
 	_, _, dirImg, st, _ := entornoIdentificar(t, false)
 	for i := range llamadas {
 		if llamadas[i] != 1 {
-			t.Errorf("función %d invocada %d veces, quería 1", i, llamadas[i])
+			t.Errorf("function %d called %d times, want 1", i, llamadas[i])
 		}
 		if muxes[i] == nil {
-			t.Errorf("función %d recibió mux nil", i)
+			t.Errorf("function %d received a nil mux", i)
 		}
 		if deps[i].Store != st || deps[i].DirImg != dirImg || string(deps[i].ClaveHMAC) != string(claveTest) {
-			t.Errorf("función %d no recibió las Deps del router", i)
+			t.Errorf("function %d did not receive the router's Deps", i)
 		}
 		if !rutaExistente[i] {
-			t.Errorf("función %d se invocó antes de los registrarX actuales", i)
+			t.Errorf("function %d was called before the current registrarX functions", i)
 		}
 	}
 	if muxes[0] != muxes[1] {
-		t.Error("las funciones deben recibir el mismo mux")
+		t.Error("the functions must receive the same mux")
 	}
 }
 
-// CA-2: una ruta registrada responde por HTTP y exige sesión como las demás.
-func TestAceptacionCA2RutaRegistradaExigeSesion(t *testing.T) {
+// A registered route answers over HTTP and requires a session like the others.
+func TestAceptacionRutaRegistradaExigeSesion(t *testing.T) {
 	registrarRutas(func(mux *http.ServeMux, d Deps) {
-		mux.HandleFunc("GET /aceptacion-p0019/ping", func(w http.ResponseWriter, r *http.Request) {
-			io.WriteString(w, "pong-p0019")
+		mux.HandleFunc("GET /test/ping", func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, "pong")
 		})
 	})
 	srv, ck, _, _, _ := entornoIdentificar(t, false)
-	ruta := srv.URL + "/aceptacion-p0019/ping"
+	ruta := srv.URL + "/test/ping"
 
 	r, c := pedir(t, ruta, ck, "")
-	if r.StatusCode != http.StatusOK || c != "pong-p0019" {
-		t.Errorf("con sesión: %d %q", r.StatusCode, c)
+	if r.StatusCode != http.StatusOK || c != "pong" {
+		t.Errorf("with a session: %d %q", r.StatusCode, c)
 	}
 	r, _ = pedir(t, ruta, nil, "")
 	if r.Request.URL.Path != "/login" {
-		t.Errorf("sin cookie debe acabar en /login, acabó en %q", r.Request.URL.Path)
+		t.Errorf("without a cookie it must end at /login, ended at %q", r.Request.URL.Path)
 	}
-	// Sin seguir la redirección: debe ser una redirección a /login.
+	// Without following the redirect: it must be a redirect to /login.
 	cli := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, err := cli.Get(ruta)
 	if err != nil {
@@ -72,13 +72,13 @@ func TestAceptacionCA2RutaRegistradaExigeSesion(t *testing.T) {
 	}
 	resp.Body.Close()
 	if resp.StatusCode < 300 || resp.StatusCode > 399 || !strings.HasPrefix(resp.Header.Get("Location"), "/login") {
-		t.Errorf("sin cookie: %d %q", resp.StatusCode, resp.Header.Get("Location"))
+		t.Errorf("without a cookie: %d %q", resp.StatusCode, resp.Header.Get("Location"))
 	}
 }
 
-// CA-3: los POST
-// mantienen su comportamiento (403 con origen cruzado, respuesta normal con origen propio).
-func TestAceptacionCA3MismoOrigen(t *testing.T) {
+// POSTs keep their behaviour
+// (403 with a cross origin, normal response with the same origin).
+func TestAceptacionMismoOrigen(t *testing.T) {
 	srv, ck, _, _, id := entornoIdentificar(t, true)
 	base := srv.URL + "/title/" + itoa64(id)
 	casos := []struct {
@@ -103,11 +103,11 @@ func TestAceptacionCA3MismoOrigen(t *testing.T) {
 	}
 	for _, c := range casos {
 		if r := post(c.ruta, "http://otro.example", c.form); r.StatusCode != http.StatusForbidden {
-			t.Errorf("%s con origen cruzado: %d, quería 403", c.nombre, r.StatusCode)
+			t.Errorf("%s with cross origin: %d, want 403", c.nombre, r.StatusCode)
 		}
 		r := post(c.ruta, srv.URL, c.form)
 		if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/title/"+itoa64(id) {
-			t.Errorf("%s con origen propio: %d %q, quería 303 a la ficha", c.nombre, r.StatusCode, r.Header.Get("Location"))
+			t.Errorf("%s with same origin: %d %q, want 303 to the title page", c.nombre, r.StatusCode, r.Header.Get("Location"))
 		}
 	}
 }

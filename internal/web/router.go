@@ -1,4 +1,4 @@
-// Package web contiene el router HTTP y sus middlewares.
+// Package web holds the HTTP router and its middlewares.
 package web
 
 import (
@@ -13,7 +13,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Deps agrupa las dependencias del router.
+// Deps groups the router's dependencies.
 type Deps struct {
 	Logger    *slog.Logger
 	Auth      *auth.Auth
@@ -21,51 +21,51 @@ type Deps struct {
 	Raices    []string
 	ClaveHMAC []byte
 
-	// PedirEscaneo solicita un escaneo de la biblioteca; si es nil, POST /api/scan responde 503.
+	// PedirEscaneo requests a library scan; if nil, POST /api/scan responds 503.
 	PedirEscaneo func()
 
-	// TokenEscaneo, si no está vacío, permite POST /api/scan sin sesión con ese token en la cabecera.
+	// TokenEscaneo, if not empty, allows POST /api/scan without a session using this token in the header.
 	TokenEscaneo string
 
-	// Sesiones gestiona las reproducciones HLS; si es nil, /api/play y /stream responden 503.
+	// Sesiones manages HLS playback; if nil, /api/play and /stream respond 503.
 	Sesiones *session.Gestor
 
-	// Subs permite servir subtítulos y fuentes (extrae bajo demanda); si es nil, /subs responde 503.
+	// Subs serves subtitles and fonts (extracting on demand); if nil, /subs responds 503.
 	Subs *scan.OpcionesSubs
 
-	// Optim es la cola de versiones compatibles; si es nil, /api/optimizar responde 503.
+	// Optim is the compatible-versions queue; if nil, /api/optimizar responds 503.
 	Optim ColaOptim
 
-	// DirImg es el directorio de pósters y fondos (<dir_datos>/img); vacío = /img responde 404.
+	// DirImg is the posters and backdrops directory (<dir_datos>/img); empty = /img responds 404.
 	DirImg string
 
-	// TMDB es el cliente para identificar a mano; nil = TMDB desactivado.
+	// TMDB is the client for manual identification; nil = TMDB disabled.
 	TMDB *meta.Cliente
 
-	// Admin son los datos de /admin; si es nil, sus secciones dicen "No disponible".
+	// Admin is the data behind /admin; if nil, its sections say "Not available".
 	Admin *AdminDeps
 
-	// Solicitudes es el servicio de solicitudes; nil = función desactivada y sus rutas responden 503.
+	// Solicitudes is the requests service; nil = feature disabled and its routes respond 503.
 	Solicitudes *solicitud.Servicio
 }
 
-// rutasSolicitudes son las rutas de solicitudes que responden 503 mientras Deps.Solicitudes es nil.
+// rutasSolicitudes are the request routes that respond 503 while Deps.Solicitudes is nil.
 var rutasSolicitudes = []string{"/solicitudes", "/api/solicitudes", "/api/solicitudes/"}
 
-// registrarSolicitudesDesactivadas responde 503 en las rutas de solicitudes si el servicio es nil.
+// registrarSolicitudesDesactivadas responds 503 on the request routes if the service is nil.
 func registrarSolicitudesDesactivadas(mux *http.ServeMux, d Deps) {
 	if d.Solicitudes != nil {
 		return
 	}
 	for _, ruta := range rutasSolicitudes {
 		mux.HandleFunc(ruta, func(w http.ResponseWriter, _ *http.Request) {
-			http.Error(w, "Las solicitudes están desactivadas en este servidor.", http.StatusServiceUnavailable)
+			http.Error(w, "Requests are disabled on this server.", http.StatusServiceUnavailable)
 		})
 	}
 }
 
-// NuevoRouter devuelve el manejador HTTP principal con log, recuperación de pánicos y sesión obligatoria
-// (salvo /healthz, /login, /assets/* y /file/*, que decide su propio manejador: sesión o token).
+// NuevoRouter returns the main HTTP handler with logging, panic recovery and mandatory session
+// (except /healthz, /login, /assets/* and /file/*, which their own handler decides: session or token).
 func NuevoRouter(d Deps) http.Handler {
 	logger, a := d.Logger, d.Auth
 	mux := http.NewServeMux()
@@ -92,7 +92,7 @@ func NuevoRouter(d Deps) http.Handler {
 	return envolver(logger, conTokenEscaneo(d.TokenEscaneo, a, mux, exigirSesion(a, mux)))
 }
 
-// envolver aplica los middlewares: el log queda fuera para registrar también los 500.
+// envolver applies the middlewares: logging is outermost so 500s are logged too.
 func envolver(logger *slog.Logger, h http.Handler) http.Handler {
 	return conLog(logger, conRecuperacion(logger, h))
 }

@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// CA-5: URLImagenTMDB construye URLs locales y nunca apunta a tmdb.org.
-func TestAceptacionP0059URLImagenTMDB(t *testing.T) {
+// URLImagenTMDB builds local URLs and never points to tmdb.org.
+func TestURLImagenTMDBLocal(t *testing.T) {
 	casos := []struct{ tam, ruta, quiere string }{
 		{"w342", "/abc.jpg", "/solicitar/img/w342/abc.jpg"},
 		{"w342", "", ""},
@@ -15,10 +15,10 @@ func TestAceptacionP0059URLImagenTMDB(t *testing.T) {
 	for _, c := range casos {
 		got := URLImagenTMDB(c.tam, c.ruta)
 		if got != c.quiere {
-			t.Errorf("URLImagenTMDB(%q, %q) = %q, se esperaba %q", c.tam, c.ruta, got, c.quiere)
+			t.Errorf("URLImagenTMDB(%q, %q) = %q, expected %q", c.tam, c.ruta, got, c.quiere)
 		}
 		if strings.Contains(got, "tmdb.org") {
-			t.Errorf("la URL %q contiene tmdb.org", got)
+			t.Errorf("URL %q contains tmdb.org", got)
 		}
 	}
 }

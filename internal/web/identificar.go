@@ -13,19 +13,19 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-// registrarIdentificar añade GET y POST /title/{id}/identificar (sesión obligatoria).
+// registrarIdentificar adds GET and POST /title/{id}/identificar (session required).
 func registrarIdentificar(mux *http.ServeMux, d Deps) {
 	st := d.Store
-	// titulo valida el id de la ruta y carga el título; si falla ya respondió.
+	// titulo validates the route id and loads the title; on failure it has already responded.
 	titulo := func(w http.ResponseWriter, r *http.Request) (store.Title, bool) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "Identificador de título inválido."))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "Invalid title identifier."))
 			return store.Title{}, false
 		}
 		t, err := st.ObtenerTitle(id)
 		if errors.Is(err, sql.ErrNoRows) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe ese título."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such title."))
 			return t, false
 		}
 		if err != nil {
@@ -55,9 +55,9 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 			cs, err := d.TMDB.Candidatos(r.Context(), t.Kind, q, anio)
 			switch {
 			case errors.Is(err, meta.ErrNoEncontrado):
-				v.Aviso = "TMDB no encontró nada con ese nombre. Probá con otro nombre, con el título original o sin el año."
+				v.Aviso = "TMDB found nothing with that name. Try another name, the original title or no year."
 			case err != nil:
-				v.Aviso = "No se pudo consultar TMDB. Probá de nuevo en un rato."
+				v.Aviso = "Could not query TMDB. Try again in a while."
 			default:
 				for _, c := range cs {
 					v.Candidatos = append(v.Candidatos, ui.CandidatoVista{ID: c.ID, Titulo: c.Titulo, Original: c.Original, Anio: c.Anio, Sinopsis: c.Sinopsis})
@@ -68,12 +68,12 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 	}))
 	mux.HandleFunc("POST /title/{id}/identificar", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		t, ok := titulo(w, r)
@@ -90,19 +90,19 @@ func registrarIdentificar(mux *http.ServeMux, d Deps) {
 		}
 		tmdbID, err := strconv.ParseInt(strings.TrimSpace(r.PostForm.Get("tmdb_id")), 10, 64)
 		if err != nil || tmdbID <= 0 {
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "El ID de TMDB debe ser un número."))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "The TMDB ID must be a number."))
 			return
 		}
 		if d.TMDB == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "TMDB está desactivado."))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "TMDB is disabled."))
 			return
 		}
 		switch err := d.TMDB.Aplicar(r.Context(), st, d.DirImg, t, tmdbID, d.Logger); {
 		case errors.Is(err, meta.ErrNoEncontrado):
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "TMDB no tiene ese ID para este tipo de título."))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "TMDB has no such ID for this kind of title."))
 		case err != nil:
-			d.Logger.Warn("identificación manual", "titulo", t.Name, "error", err)
-			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, "No se pudo consultar TMDB."))
+			d.Logger.Warn("manual identification", "titulo", t.Name, "error", err)
+			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, "Could not query TMDB."))
 		default:
 			http.Redirect(w, r, rutaTitulo(t.ID), http.StatusSeeOther)
 		}

@@ -16,8 +16,8 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// entornoP42 arranca el servidor con la cuenta admin (todas las casillas, 1 perfil, activa)
-// y la cuenta sofi (usuario, solo solicitar, 2 perfiles, desactivada).
+// entornoP42 starts the server with the admin account (all checkboxes, 1 profile, active)
+// and the sofi account (user, only solicitar, 2 profiles, deactivated).
 func entornoP42(t *testing.T) (*httptest.Server, *auth.Auth, *store.Store, *http.Cookie, int64) {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p42.db")
@@ -33,7 +33,7 @@ func entornoP42(t *testing.T) (*httptest.Server, *auth.Auth, *store.Store, *http
 	}
 	admin, hay, err := st.CuentaPorUsuario("admin")
 	if err != nil || !hay {
-		t.Fatalf("falta la cuenta admin: %v", err)
+		t.Fatalf("missing the admin account: %v", err)
 	}
 	admin.Administrar, admin.Solicitar, admin.AutoAprobar, admin.Activa = true, true, true, true
 	if err := st.ActualizarCuenta(admin); err != nil {
@@ -59,8 +59,8 @@ func entornoP42(t *testing.T) (*httptest.Server, *auth.Auth, *store.Store, *http
 	return srv, a, st, &http.Cookie{Name: cookieSesion, Value: tok, Expires: exp}, sofiID
 }
 
-// filaP42 devuelve el texto (sin etiquetas) de la fila de la tabla cuyo usuario es usuario,
-// y cuántas casillas marcadas tiene.
+// filaP42 returns the text (without tags) of the table row whose user is usuario,
+// and how many checked boxes it has.
 func filaP42(t *testing.T, html, usuario string) (string, int) {
 	t.Helper()
 	celda := regexp.MustCompile(`>\s*` + regexp.QuoteMeta(usuario) + `\s*<`)
@@ -74,27 +74,27 @@ func filaP42(t *testing.T, html, usuario string) (string, int) {
 		}
 	}
 	if len(halladas) != 1 {
-		t.Fatalf("filas con el usuario %q: %d, quería 1", usuario, len(halladas))
+		t.Fatalf("rows with user %q: %d, want 1", usuario, len(halladas))
 	}
 	marcadas := strings.Count(halladas[0], "checked")
 	texto := regexp.MustCompile(`<[^>]*>`).ReplaceAllString(halladas[0], " ")
 	return texto, marcadas
 }
 
-// CA-1 y CA-4: el admin recibe 200 con la tabla; la ruta existe sin tocar router.go.
-func TestAceptacionP42CA1AdminVeLaTabla(t *testing.T) {
+// The admin gets 200 with the table; the route exists without touching router.go.
+func TestAceptacionAdminVeLaTabla(t *testing.T) {
 	srv, _, _, ck, _ := entornoP42(t)
 	r, cuerpo := pedir(t, srv.URL+"/admin/usuarios", ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	if !strings.Contains(cuerpo, "<table") || !strings.Contains(cuerpo, "<tr") {
-		t.Errorf("la página no contiene la tabla de cuentas")
+		t.Errorf("the page does not contain the accounts table")
 	}
 }
 
-// CA-2: una cuenta de rol usuario recibe 403, con o sin la casilla administrar.
-func TestAceptacionP42CA2Prohibido(t *testing.T) {
+// An account with the user role gets 403, with or without the administrar checkbox.
+func TestAceptacionUsuariosProhibido(t *testing.T) {
 	srv, a, st, _, _ := entornoP42(t)
 	h, _ := bcrypt.GenerateFromPassword([]byte("x"), bcrypt.MinCost)
 	for _, administrar := range []bool{true, false} {
@@ -112,27 +112,27 @@ func TestAceptacionP42CA2Prohibido(t *testing.T) {
 		}
 		r, cuerpo := pedir(t, srv.URL+"/admin/usuarios", &http.Cookie{Name: cookieSesion, Value: tok}, "")
 		if r.StatusCode != http.StatusForbidden {
-			t.Errorf("administrar=%t: estado %d, quería 403", administrar, r.StatusCode)
+			t.Errorf("administrar=%t: status %d, want 403", administrar, r.StatusCode)
 		}
 		if !strings.Contains(cuerpo, "mk-error") {
-			t.Errorf("administrar=%t: no es la página de error", administrar)
+			t.Errorf("administrar=%t: not the error page", administrar)
 		}
 		if strings.Contains(cuerpo, "sofi") {
-			t.Errorf("administrar=%t: la respuesta incluye usuarios de otras cuentas", administrar)
+			t.Errorf("administrar=%t: the response includes users of other accounts", administrar)
 		}
 	}
 }
 
-// CA-3: una fila por cuenta con usuario, rol, casillas, estado y número de perfiles.
-func TestAceptacionP42CA3FilasDeCuentas(t *testing.T) {
+// One row per account with user, role, checkboxes, status and number of profiles.
+func TestAceptacionFilasDeCuentas(t *testing.T) {
 	srv, _, _, ck, _ := entornoP42(t)
 	_, cuerpo := pedir(t, srv.URL+"/admin/usuarios", ck, "")
 	casos := []struct {
 		usuario, rol, estado, perfiles string
 		marcadas                       int
 	}{
-		{"admin", "admin", "activa", "1", 3},
-		{"sofi", "usuario", "desactivada", "2", 1},
+		{"admin", "admin", "active", "1", 3},
+		{"sofi", "usuario", "disabled", "2", 1},
 	}
 	for _, c := range casos {
 		texto, marcadas := filaP42(t, cuerpo, c.usuario)
@@ -147,35 +147,35 @@ func TestAceptacionP42CA3FilasDeCuentas(t *testing.T) {
 		}
 		for _, s := range []string{c.rol, c.estado, c.perfiles} {
 			if !tiene(s) {
-				t.Errorf("fila de %s: falta %q en %q", c.usuario, s, texto)
+				t.Errorf("row of %s: missing %q in %q", c.usuario, s, texto)
 			}
 		}
-		if c.estado == "activa" && tiene("desactivada") {
-			t.Errorf("fila de %s: no debería decir desactivada: %q", c.usuario, texto)
+		if c.estado == "active" && tiene("disabled") {
+			t.Errorf("row of %s: should not say deactivated: %q", c.usuario, texto)
 		}
 		if marcadas != c.marcadas {
-			t.Errorf("fila de %s: %d casillas marcadas, quería %d", c.usuario, marcadas, c.marcadas)
+			t.Errorf("row of %s: %d checked boxes, want %d", c.usuario, marcadas, c.marcadas)
 		}
 	}
 }
 
-// CA-5: sin japonés, sin "PIN" ni "Infantil" y sin hojas ni estilos nuevos respecto a otra pantalla de admin.
-func TestAceptacionP42CA5TextosYEstilos(t *testing.T) {
+// No Japanese, no "PIN" or "Kids" and no new sheets or styles compared to another admin screen.
+func TestAceptacionTextosYEstilos(t *testing.T) {
 	srv, _, _, ck, _ := entornoP42(t)
 	r, cuerpo := pedir(t, srv.URL+"/admin/usuarios", ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	if regexp.MustCompile(`[\p{Hiragana}\p{Katakana}\p{Han}]`).MatchString(cuerpo) {
-		t.Errorf("el HTML contiene caracteres japoneses")
+		t.Errorf("the HTML contains Japanese characters")
 	}
 	if regexp.MustCompile(`\bPIN\b`).MatchString(cuerpo) || strings.Contains(cuerpo, "Infantil") {
-		t.Errorf("el HTML contiene \"PIN\" o \"Infantil\"")
+		t.Errorf("the HTML contains \"PIN\" or \"Kids\"")
 	}
 	_, base := pedir(t, srv.URL+"/admin", ck, "")
 	for _, etiqueta := range []string{"<style", "<link"} {
 		if n, m := strings.Count(cuerpo, etiqueta), strings.Count(base, etiqueta); n > m {
-			t.Errorf("%d etiquetas %s, más que las %d de /admin", n, etiqueta, m)
+			t.Errorf("%d tags %s, more than the %d on /admin", n, etiqueta, m)
 		}
 	}
 }

@@ -1,21 +1,21 @@
 package ui
 
-// Solicitudes es la pantalla Mis solicitudes: lo que pidió la cuenta y en qué estado está.
+// Solicitudes is the My requests page: what the account requested and its status.
 templ Solicitudes(css string, filas []SolicitudVista) {
-	@LayoutNuevo("Mis solicitudes", css, true) {
+	@LayoutNuevo("My requests", css, true) {
 		<div class="mk-ident">
-			<h1 class="dp-display">Mis solicitudes</h1>
+			<h1 class="dp-display">My requests</h1>
 			if len(filas) == 0 {
 				<section class="dp-frame mk-marco">
 					<div class="mk-vacio-cuerpo">
-						<p class="dp-muted">Todavía no pediste nada.</p>
+						<p class="dp-muted">You haven't requested anything yet.</p>
 						if VisitanteDe(ctx).Solicitar {
-							<a class="dp-btn primary" href="/solicitar">Pedí un título</a>
+							<a class="dp-btn primary" href="/solicitar">Request a title</a>
 						}
 					</div>
 				</section>
 			} else {
-				<ul class="mk-lista" aria-label="Mis solicitudes">
+				<ul class="mk-lista" aria-label="My requests">
 					for _, f := range filas {
 						<li class="dp-frame mk-cand">
 							<div class="mk-cand-texto">
@@ -35,14 +35,14 @@ templ Solicitudes(css string, filas []SolicitudVista) {
 									<span class="dp-muted">{ f.Detalle }</span>
 								}
 								if f.TituloID > 0 {
-									<a href={ templ.SafeURL("/title/" + idTexto(f.TituloID)) }>Ver ficha</a>
+									<a href={ templ.SafeURL("/title/" + idTexto(f.TituloID)) }>View details</a>
 								}
 							</div>
 							<div class="mk-cand-lado">
 								<span class={ "dp-chip mk-estado", claseEstadoSolicitud(f.Estado) }>{ f.Estado }</span>
 								if f.Reintentar {
 									<form method="post" action={ templ.SafeURL("/solicitudes/" + idTexto(f.ID) + "/reintentar") }>
-										<button class="dp-btn ghost sm" type="submit">Reintentar</button>
+										<button class="dp-btn ghost sm" type="submit">Retry</button>
 									</form>
 								}
 							</div>

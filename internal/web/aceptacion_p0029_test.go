@@ -20,10 +20,10 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-const rutaQuienP29 = "/aceptacion-p0029/quien"
+const rutaQuienP29 = "/test/quien"
 
-// Ruta protegida (registrada vía registrarRutas, por tanto bajo exigirSesion) que
-// vuelca lo que ven cuentaDe y perfilDe.
+// Protected route (registered via registrarRutas, hence under exigirSesion) that
+// dumps what cuentaDe and perfilDe see.
 func init() {
 	registrarRutas(func(mux *http.ServeMux, d Deps) {
 		mux.HandleFunc("GET "+rutaQuienP29, func(w http.ResponseWriter, r *http.Request) {
@@ -91,7 +91,7 @@ func (e *entornoP29) sesion(t *testing.T) *http.Cookie {
 	t.Helper()
 	r, _ := e.login(t, "admin", "secreto")
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login admin: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("admin login: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	return r.Cookies()[0]
 }
@@ -105,37 +105,37 @@ func esRedirigeALogin(r *http.Response) bool {
 	return r.StatusCode >= 300 && r.StatusCode <= 399 && strings.HasPrefix(r.Header.Get("Location"), "/login")
 }
 
-// CA-1: login admin con la contraseña sembrada redirige, da cookie y la ruta protegida responde 200.
-func TestAceptacionP29CA1LoginAdmin(t *testing.T) {
+// Admin login with the seeded password redirects, sets a cookie and the protected route answers 200.
+func TestAceptacionLoginAdmin(t *testing.T) {
 	e := montarP29(t)
 	r, _ := e.login(t, "admin", "secreto")
 	if r.StatusCode < 300 || r.StatusCode > 399 || r.Header.Get("Location") != "/" {
-		t.Fatalf("obtenido %d -> %q", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("got %d -> %q", r.StatusCode, r.Header.Get("Location"))
 	}
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("se esperaba una cookie de sesión, hay %d", len(r.Cookies()))
+		t.Fatalf("want a session cookie, got %d", len(r.Cookies()))
 	}
 	if r2, _ := e.get(t, rutaQuienP29, r.Cookies()[0]); r2.StatusCode != http.StatusOK {
-		t.Fatalf("ruta protegida con sesión: %d", r2.StatusCode)
+		t.Fatalf("protected route with a session: %d", r2.StatusCode)
 	}
 }
 
-// CA-2: GET /login muestra los campos usuario y clave.
-func TestAceptacionP29CA2FormularioLogin(t *testing.T) {
+// GET /login shows the username and password fields.
+func TestAceptacionFormularioLogin(t *testing.T) {
 	e := montarP29(t)
 	r, cuerpo := e.get(t, "/login", nil)
 	if r.StatusCode != http.StatusOK {
-		t.Fatalf("obtenido %d", r.StatusCode)
+		t.Fatalf("got %d", r.StatusCode)
 	}
 	for _, campo := range []string{"usuario", "clave"} {
 		if !strings.Contains(cuerpo, `name="`+campo+`"`) {
-			t.Errorf("falta el campo %q en el formulario", campo)
+			t.Errorf("missing field %q in the form", campo)
 		}
 	}
 }
 
-// CA-3: tres casos de 401 con mensaje idéntico y sin cookie.
-func TestAceptacionP29CA3Login401Generico(t *testing.T) {
+// Three 401 cases with an identical message and no cookie.
+func TestAceptacionLogin401Generico(t *testing.T) {
 	e := montarP29(t)
 	h, _ := bcrypt.GenerateFromPassword([]byte("otra"), bcrypt.MinCost)
 	id, err := e.st.CrearCuenta(store.Cuenta{Usuario: "luis", Hash: string(h), Rol: "usuario", Activa: true, Creada: time.Now().Unix()})
@@ -159,40 +159,40 @@ func TestAceptacionP29CA3Login401Generico(t *testing.T) {
 	for i, cs := range casos {
 		r, cuerpo := e.login(t, cs.usuario, cs.clave)
 		if r.StatusCode != http.StatusUnauthorized || len(r.Cookies()) != 0 {
-			t.Fatalf("%s: %d con %d cookies", cs.nombre, r.StatusCode, len(r.Cookies()))
+			t.Fatalf("%s: %d with %d cookies", cs.nombre, r.StatusCode, len(r.Cookies()))
 		}
 		if i == 0 {
 			primero = cuerpo
 		} else if cuerpo != primero {
-			t.Errorf("%s: el mensaje difiere del primer caso", cs.nombre)
+			t.Errorf("%s: message differs from the first case", cs.nombre)
 		}
 	}
 }
 
-// CA-4: el sexto intento en un minuto desde la misma IP responde 429.
-func TestAceptacionP29CA4Limite429(t *testing.T) {
+// The sixth attempt within a minute from the same IP answers 429.
+func TestAceptacionLimite429(t *testing.T) {
 	e := montarP29(t)
 	for i := 0; i < 5; i++ {
 		if r, _ := e.login(t, "admin", "mala"); r.StatusCode != http.StatusUnauthorized {
-			t.Fatalf("intento %d: %d", i+1, r.StatusCode)
+			t.Fatalf("attempt %d: %d", i+1, r.StatusCode)
 		}
 	}
 	if r, _ := e.login(t, "admin", "secreto"); r.StatusCode != http.StatusTooManyRequests {
-		t.Fatalf("sexto intento: %d, se esperaba 429", r.StatusCode)
+		t.Fatalf("sixth attempt: %d, want 429", r.StatusCode)
 	}
 }
 
-// CA-6: cuentaDe y perfilDe dentro de un manejador protegido; cuentaDe sin sesión da ok=false.
-func TestAceptacionP29CA6CuentaYPerfil(t *testing.T) {
+// cuentaDe and perfilDe inside a protected handler; cuentaDe without a session gives ok=false.
+func TestAceptacionCuentaYPerfil(t *testing.T) {
 	e := montarP29(t)
 	if _, ok := cuentaDe(httptest.NewRequest("GET", "/", nil)); ok {
-		t.Error("sin sesión cuentaDe debe dar ok=false")
+		t.Error("without a session cuentaDe must give ok=false")
 	}
 	ck := e.sesion(t)
 	_, cuerpo := e.get(t, rutaQuienP29, ck)
-	// Desde P-02b el login de una cuenta con un solo perfil lo fija solo: aquí solo se comprueba la cuenta.
+	// Logging in with a single-profile account sets the profile automatically: here only the account is checked.
 	if !strings.HasPrefix(cuerpo, "usuario=admin cuenta=true perfil=") {
-		t.Errorf("sesión recién creada: %q", cuerpo)
+		t.Errorf("newly created session: %q", cuerpo)
 	}
 
 	admin, _, err := e.st.CuentaPorUsuario("admin")
@@ -204,25 +204,25 @@ func TestAceptacionP29CA6CuentaYPerfil(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !hay {
-		t.Skip("la cuenta admin no tiene perfiles en el store: no se puede crear una sesión con perfil")
+		t.Skip("the admin account has no profiles in the store: cannot create a session with a profile")
 	}
-	token := "token-aceptacion-p0029"
-	// La sesión se guarda con el hash del token, igual que hace auth.
+	token := "test-token"
+	// The session is stored with the token hash, as auth does.
 	if err := e.st.CrearSesion(hashTokenP29(token), admin.ID, perfil, time.Now().Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	_, cuerpo = e.get(t, rutaQuienP29, &http.Cookie{Name: "maku_sesion", Value: token})
 	if want := fmt.Sprintf("usuario=admin cuenta=true perfil=%d perfilok=true", perfil); cuerpo != want {
-		t.Errorf("sesión con perfil: %q, quería %q", cuerpo, want)
+		t.Errorf("session with a profile: %q, want %q", cuerpo, want)
 	}
 }
 
-// CA-7: al desactivar la cuenta, la ruta protegida redirige a /login.
-func TestAceptacionP29CA7CuentaDesactivada(t *testing.T) {
+// After deactivating the account, the protected route redirects to /login.
+func TestAceptacionCuentaDesactivada(t *testing.T) {
 	e := montarP29(t)
 	ck := e.sesion(t)
 	if r, _ := e.get(t, rutaQuienP29, ck); r.StatusCode != http.StatusOK {
-		t.Fatalf("antes de desactivar: %d", r.StatusCode)
+		t.Fatalf("before deactivating: %d", r.StatusCode)
 	}
 	c, _, _ := e.st.CuentaPorUsuario("admin")
 	c.Activa = false
@@ -230,12 +230,12 @@ func TestAceptacionP29CA7CuentaDesactivada(t *testing.T) {
 		t.Fatal(err)
 	}
 	if r, _ := e.get(t, rutaQuienP29, ck); !esRedirigeALogin(r) {
-		t.Fatalf("cuenta desactivada: %d -> %q", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("deactivated account: %d -> %q", r.StatusCode, r.Header.Get("Location"))
 	}
 }
 
-// CA-8: logout de la sesión A no cierra la sesión B de la misma cuenta.
-func TestAceptacionP29CA8LogoutSoloSesionActual(t *testing.T) {
+// Logging out of session A does not close session B of the same account.
+func TestAceptacionLogoutSoloSesionActual(t *testing.T) {
 	e := montarP29(t)
 	a, b := e.sesion(t), e.sesion(t)
 	req, _ := http.NewRequest("POST", e.srv.URL+"/logout", strings.NewReader(""))
@@ -246,9 +246,9 @@ func TestAceptacionP29CA8LogoutSoloSesionActual(t *testing.T) {
 	}
 	r.Body.Close()
 	if r, _ := e.get(t, rutaQuienP29, a); !esRedirigeALogin(r) {
-		t.Errorf("sesión A tras logout: %d", r.StatusCode)
+		t.Errorf("session A after logout: %d", r.StatusCode)
 	}
 	if r, _ := e.get(t, rutaQuienP29, b); r.StatusCode != http.StatusOK {
-		t.Errorf("sesión B tras logout de A: %d", r.StatusCode)
+		t.Errorf("session B after A's logout: %d", r.StatusCode)
 	}
 }

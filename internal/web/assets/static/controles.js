@@ -1,5 +1,5 @@
-// Controles propios del reproductor: play/pausa, barra de tiempo, volumen, panel de audio y subtítulos,
-// pantalla completa, atajos y ocultado automático. No toca la carga del vídeo (eso es player.js).
+// Custom player controls: play/pause, seek bar, volume, audio and subtitles panel,
+// fullscreen, shortcuts and auto-hide. Video loading is handled by player.js.
 (() => {
   const $ = (id) => document.getElementById(id);
   const lienzo = $('lienzo');
@@ -20,16 +20,16 @@
   function saltar(d) { video.currentTime = limitar(video.currentTime + d, 0, dur() || Infinity); }
   function alternar() { if (video.paused) video.play().catch(() => {}); else video.pause(); }
 
-  // --- Estado: lámpara, carga y botón play ---
+  // --- Status: lamp, loading and play button ---
   let esperando = false;
   function pintarEstado() {
     const cargando = esperando && !video.paused;
     const l = $('lampara');
     l.className = `dp-lamp ${cargando ? 'caution' : video.paused ? 'idle' : ''}`;
-    l.textContent = cargando ? 'Cargando' : video.paused ? 'En pausa' : 'Reproduciendo';
+    l.textContent = cargando ? 'Loading' : video.paused ? 'Paused' : 'Playing';
     $('carga').hidden = !cargando;
     lienzo.toggleAttribute('data-rep', !video.paused);
-    $('btn-play').setAttribute('aria-label', video.paused ? 'Reproducir' : 'Pausar');
+    $('btn-play').setAttribute('aria-label', video.paused ? 'Play' : 'Pause');
   }
   ['waiting', 'stalled'].forEach((e) => video.addEventListener(e, () => { esperando = true; pintarEstado(); }));
   ['playing', 'canplay', 'seeked', 'pause', 'play', 'ended'].forEach((e) => video.addEventListener(e, () => {
@@ -41,7 +41,7 @@
   $('btn-atras').addEventListener('click', () => saltar(-10));
   $('btn-adelante').addEventListener('click', () => saltar(10));
 
-  // --- Barra de tiempo (slider propio: puntero y teclado) ---
+  // --- Seek bar (custom slider: pointer and keyboard) ---
   let arrastrando = false;
   let objetivo = 0;
   function pintarTiempo(t) {
@@ -53,9 +53,9 @@
     $('t-rest').textContent = `-${hms(d - t)}`;
     barra.setAttribute('aria-valuemax', String(Math.floor(d)));
     barra.setAttribute('aria-valuenow', String(Math.floor(t)));
-    barra.setAttribute('aria-valuetext', `${hms(t)} de ${hms(d)}`);
+    barra.setAttribute('aria-valuetext', `${hms(t)} of ${hms(d)}`);
   }
-  // Fin del búfer contiguo a la posición actual (segundos), o 0.
+  // End of the buffered range containing the current position (seconds), or 0.
   function finBufer() {
     const b = video.buffered;
     for (let i = 0; i < b.length; i++) {
@@ -67,11 +67,11 @@
     const d = dur();
     const fin = finBufer();
     $('barra-buf').style.width = `${d ? limitar(fin / d, 0, 1) * 100 : 0}%`;
-    // Lectura técnica discreta (solo escritorio): búfer por delante y, con hls.js, ancho de banda estimado.
+    // Subtle technical readout (desktop only): buffer ahead and, with hls.js, estimated bandwidth.
     const h = window.makuHls && window.makuHls();
-    let t = `Búfer ${Math.max(0, Math.round(fin - video.currentTime))} s`;
+    let t = `Buffer ${Math.max(0, Math.round(fin - video.currentTime))} s`;
     if (h && Number.isFinite(h.bandwidthEstimate) && h.bandwidthEstimate > 0) {
-      t += ` · Red ${(h.bandwidthEstimate / 1e6).toFixed(1)} Mb/s`;
+      t += ` · Net ${(h.bandwidthEstimate / 1e6).toFixed(1)} Mb/s`;
     }
     $('lect').textContent = t;
   }
@@ -100,7 +100,7 @@
   ['pointerup', 'pointercancel'].forEach((e) => barra.addEventListener(e, (ev) => {
     if (!arrastrando) return;
     arrastrando = false;
-    if (e === 'pointerup') video.currentTime = objetivo; // se busca al soltar: evita ráfagas de peticiones HLS
+    if (e === 'pointerup') video.currentTime = objetivo; // seek on release to avoid bursts of HLS requests
   }));
   barra.addEventListener('keydown', (ev) => {
     const paso = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[ev.key];
@@ -112,7 +112,7 @@
     ev.stopPropagation();
   });
 
-  // --- Volumen ---
+  // --- Volume ---
   const vol = $('vol');
   function pintarVolumen() {
     const mudo = video.muted || video.volume === 0;
@@ -129,7 +129,7 @@
   vol.addEventListener('input', () => { video.muted = false; video.volume = Number(vol.value); });
   $('btn-mudo').addEventListener('click', silenciar);
 
-  // --- Velocidad ---
+  // --- Speed ---
   $('vel-lista').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-vel]');
     if (b) video.playbackRate = Number(b.dataset.vel);
@@ -140,7 +140,7 @@
     });
   });
 
-  // --- Panel "Audio y subtítulos" ---
+  // --- "Audio and subtitles" panel ---
   function abrirPanel() {
     panel.hidden = false;
     btnPanel.setAttribute('aria-expanded', 'true');
@@ -155,7 +155,7 @@
   }
   btnPanel.addEventListener('click', () => (panel.hidden ? abrirPanel() : cerrarPanel(true)));
 
-  // --- Pantalla completa (sobre #lienzo, para que subtítulos y controles se vean) ---
+  // --- Fullscreen (on #lienzo, so subtitles and controls stay visible) ---
   function pantallaCompleta() {
     if (document.fullscreenElement || document.webkitFullscreenElement) {
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -164,7 +164,7 @@
     } else if (lienzo.webkitRequestFullscreen) {
       lienzo.webkitRequestFullscreen();
     } else if (video.webkitEnterFullscreen) {
-      // iOS Safari (iPhone) no permite pantalla completa de un div: solo del <video>, con sus controles nativos.
+      // iOS Safari (iPhone) cannot fullscreen a div, only the <video> with its native controls.
       video.webkitEnterFullscreen();
     }
   }
@@ -173,7 +173,7 @@
     $('pantalla').setAttribute('aria-pressed', String(!!document.fullscreenElement));
   });
 
-  // --- Ocultado automático de los controles y del cursor ---
+  // --- Auto-hide of the controls and cursor ---
   let temporizador = 0;
   function mostrar() {
     lienzo.classList.remove('ocultos');
@@ -182,7 +182,7 @@
   }
   function esconder(forzar) {
     if (video.paused || !panel.hidden) return;
-    // Con ratón, no se esconden mientras el puntero está sobre los controles (en táctil :hover se queda pegado).
+    // With a mouse, keep them while the pointer is over the controls (on touch, :hover sticks).
     if (!forzar && !tactil && lienzo.querySelector('.mk-rp-top:hover, .mk-rp-bot:hover')) return;
     lienzo.classList.add('ocultos');
   }
@@ -191,7 +191,7 @@
   lienzo.addEventListener('pointermove', mostrar);
   lienzo.addEventListener('keydown', mostrar);
 
-  // Clic en el vídeo: play/pausa con ratón; con el dedo, el primer toque solo muestra los controles.
+  // Click on the video: play/pause with a mouse; on touch, the first tap only shows the controls.
   lienzo.addEventListener('click', (ev) => {
     if (ev.target.closest('.mk-rp-top, .mk-rp-bot, .mk-rp-optim')) return;
     if (!panel.hidden) { cerrarPanel(false); return; }
@@ -205,7 +205,7 @@
     if (!ev.target.closest('.mk-rp-top, .mk-rp-bot, .mk-rp-optim')) pantallaCompleta();
   });
 
-  // --- Atajos de teclado (no actúan si el foco está en un campo; la barra de tiempo frena sus propias flechas) ---
+  // --- Keyboard shortcuts (ignored while a field has focus; the seek bar stops its own arrow keys) ---
   document.addEventListener('keydown', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const t = ev.target;
@@ -214,7 +214,7 @@
       if (!panel.hidden) { cerrarPanel(true); ev.preventDefault(); }
       return;
     }
-    const enBoton = t.closest && t.closest('button, a'); // Espacio sobre un botón ya lo activa el navegador
+    const enBoton = t.closest && t.closest('button, a'); // the browser already activates a focused button on Space
     const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
     if (k === ' ') { if (enBoton) return; alternar(); }
     else if (k === 'k') alternar();

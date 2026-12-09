@@ -29,14 +29,14 @@ const (
 	tmdbPeliAccZ01b      = 603
 )
 
-// montarAccZ01b levanta el producto con Radarr falso (conmutable) y Sonarr falso que responde 500.
+// montarAccZ01b starts the product with a switchable fake Radarr and a fake Sonarr that answers 500.
 func montarAccZ01b(t *testing.T) (*entornoZ01a, *atomic.Bool) {
 	t.Helper()
 	arriba := &atomic.Bool{}
 	arriba.Store(true)
 	rad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !arriba.Load() {
-			http.Error(w, "caído", http.StatusServiceUnavailable)
+			http.Error(w, "down", http.StatusServiceUnavailable)
 			return
 		}
 		switch {
@@ -87,7 +87,7 @@ func esperarAccZ01b(t *testing.T, e *entornoZ01a, cli *http.Client, ruta string,
 	t.Helper()
 	est, loc, cuerpo := e.getZ01a(t, cli, ruta)
 	if est != esperado {
-		t.Fatalf("GET %s: %d -> %q, se esperaba %d", ruta, est, loc, esperado)
+		t.Fatalf("GET %s: %d -> %q, want %d", ruta, est, loc, esperado)
 	}
 	return cuerpo
 }
@@ -99,47 +99,47 @@ func altaAccZ01b(t *testing.T, e *entornoZ01a, admin *http.Client, usuario, clav
 		d.Set("solicitar", "1")
 	}
 	if est, loc, _ := e.postZ01a(t, admin, "/admin/usuarios", d); est != http.StatusSeeOther {
-		t.Fatalf("alta de %s: %d -> %q, se esperaba 303", usuario, est, loc)
+		t.Fatalf("sign-up of %s: %d -> %q, want 303", usuario, est, loc)
 	}
 }
 
-// TestAceptacionZ01b cubre CA-1 a CA-4 del pedido P-0083 (CA-5 es sobre el diff).
-func TestAceptacionZ01b(t *testing.T) {
+// TestAceptacionAdminConexionesYReintento covers the user menu, admin sections, connections and retry flow.
+func TestAceptacionAdminConexionesYReintento(t *testing.T) {
 	e, radarrArriba := montarAccZ01b(t)
 	admin := clienteZ01a(t)
 	e.entrarZ01a(t, admin, "admin", "secreto")
 
-	// CA-1: menú de usuario.
+	// User menu.
 	menu := esperarAccZ01b(t, e, admin, "/admin", http.StatusOK)
-	for _, txt := range []string{"Cambiar perfil", "Mi cuenta", "Salir"} {
+	for _, txt := range []string{"Switch profile", "My account", "Sign out"} {
 		if !strings.Contains(menu, txt) {
-			t.Errorf("CA-1: el menú de usuario no contiene %q", txt)
+			t.Errorf("the user menu does not contain %q", txt)
 		}
 	}
 
-	// CA-1: cuatro secciones, solo la propia marcada como activa.
+	// Four sections, only its own marked as active.
 	secciones := []string{"/admin", "/admin/solicitudes", "/admin/usuarios", "/admin/conexiones"}
 	for _, ruta := range secciones {
 		cuerpo := esperarAccZ01b(t, e, admin, ruta, http.StatusOK)
 		i := strings.Index(cuerpo, "mk-admin-secciones")
 		if i < 0 {
-			t.Fatalf("CA-1: %s no muestra la barra de secciones", ruta)
+			t.Fatalf("%s does not show the sections bar", ruta)
 		}
 		nav := cuerpo[i:]
 		if j := strings.Index(nav, "</nav>"); j >= 0 {
 			nav = nav[:j]
 		}
 		if n := strings.Count(nav, "aria-current"); n != 1 {
-			t.Errorf("CA-1: %s marca %d secciones activas, se esperaba 1", ruta, n)
+			t.Errorf("%s marks %d active sections, want 1", ruta, n)
 		}
 		if !regexp.MustCompile(`<a href="` + regexp.QuoteMeta(ruta) + `"[^>]*aria-current`).MatchString(nav) {
-			t.Errorf("CA-1: %s no marca su propio enlace como activo", ruta)
+			t.Errorf("%s does not mark its own link as active", ruta)
 		}
 	}
 
-	// CA-1: Nuevo usuario, alta de beto y entrada de beto; sin sesión redirige a /login.
-	if lista := esperarAccZ01b(t, e, admin, "/admin/usuarios", http.StatusOK); !strings.Contains(lista, "Nuevo usuario") {
-		t.Error("CA-1: /admin/usuarios no ofrece \"Nuevo usuario\"")
+	// New user, sign-up of beto and beto's login; without a session it redirects to /login.
+	if lista := esperarAccZ01b(t, e, admin, "/admin/usuarios", http.StatusOK); !strings.Contains(lista, "New user") {
+		t.Error("/admin/usuarios does not offer the new-user link")
 	}
 	esperarAccZ01b(t, e, admin, "/admin/usuarios/nuevo", http.StatusOK)
 	altaAccZ01b(t, e, admin, "beto", "beto1234", false)
@@ -147,57 +147,57 @@ func TestAceptacionZ01b(t *testing.T) {
 	e.entrarZ01a(t, beto, "beto", "beto1234")
 	anon := clienteZ01a(t)
 	if est, loc, _ := e.getZ01a(t, anon, "/admin/usuarios/nuevo"); est < 300 || est > 399 || loc != "/login" {
-		t.Errorf("CA-1: sin sesión GET /admin/usuarios/nuevo: %d -> %q, se esperaba 3xx a /login", est, loc)
+		t.Errorf("without a session GET /admin/usuarios/nuevo: %d -> %q, want 3xx to /login", est, loc)
 	}
 
-	// CA-2: conexiones con Radarr arriba y Sonarr en 500.
+	// Connections with Radarr up and Sonarr returning 500.
 	con := esperarAccZ01b(t, e, admin, "/admin/conexiones", http.StatusOK)
-	for _, txt := range []string{"Radarr", "Conectado", versionRadarrAccZ01b, "Sonarr", "Error"} {
+	for _, txt := range []string{"Radarr", "Connected", versionRadarrAccZ01b, "Sonarr", "Error"} {
 		if !strings.Contains(con, txt) {
-			t.Errorf("CA-2: /admin/conexiones no contiene %q", txt)
+			t.Errorf("/admin/conexiones does not contain %q", txt)
 		}
 	}
 	for _, clave := range []string{claveRadarrAccZ01b, claveSonarrAccZ01b} {
 		if strings.Contains(con, clave) {
-			t.Errorf("CA-2: /admin/conexiones expone la clave %q", clave)
+			t.Errorf("/admin/conexiones exposes the key %q", clave)
 		}
 	}
 
-	// CA-3: sofi solicita con Radarr caído; al aprobar queda fallida.
+	// sofi requests with Radarr down; on approval it becomes failed.
 	altaAccZ01b(t, e, admin, "sofi", "sofi1234", true)
 	sofi := clienteZ01a(t)
 	e.entrarZ01a(t, sofi, "sofi", "sofi1234")
 	if est, loc, _ := e.postZ01a(t, sofi, "/solicitar", url.Values{"kind": {"movie"}, "tmdb_id": {strconv.Itoa(tmdbPeliAccZ01b)}}); est != http.StatusSeeOther {
-		t.Fatalf("sofi solicita: %d -> %q, se esperaba 303", est, loc)
+		t.Fatalf("sofi requests: %d -> %q, want 303", est, loc)
 	}
 	sol, ok, err := e.st.SolicitudActiva("movie", tmdbPeliAccZ01b)
 	if err != nil || !ok {
-		t.Fatalf("no hay solicitud activa: %v", err)
+		t.Fatalf("no active request: %v", err)
 	}
 	id := strconv.FormatInt(sol.ID, 10)
 	radarrArriba.Store(false)
 	e.postZ01a(t, admin, "/admin/solicitudes/"+id+"/aprobar", url.Values{})
 	if got, _, _ := e.st.SolicitudPorID(sol.ID); got.Estado != "fallida" {
-		t.Fatalf("CA-3: estado %q con Radarr caído, se esperaba fallida", got.Estado)
+		t.Fatalf("state %q with Radarr down, want failed", got.Estado)
 	}
 
-	// CA-4: Administración ofrece el reintento.
-	if adm := esperarAccZ01b(t, e, admin, "/admin/solicitudes", http.StatusOK); !strings.Contains(adm, "Reintentar envío") {
-		t.Error("CA-4: /admin/solicitudes no muestra \"Reintentar envío\" en la solicitud fallida")
+	// Administration offers the retry.
+	if adm := esperarAccZ01b(t, e, admin, "/admin/solicitudes", http.StatusOK); !strings.Contains(adm, "Retry sending") {
+		t.Error("/admin/solicitudes does not show the retry action on the failed request")
 	}
 
-	// CA-3: beto recibe 403; sofi reintenta con Radarr arriba y pasa a Enviada.
+	// beto gets 403; sofi retries with Radarr up and it becomes Sent.
 	if est, loc, _ := e.postZ01a(t, beto, "/solicitudes/"+id+"/reintentar", url.Values{}); est != http.StatusForbidden {
-		t.Errorf("CA-3: beto reintenta: %d -> %q, se esperaba 403", est, loc)
+		t.Errorf("beto retries: %d -> %q, want 403", est, loc)
 	}
 	radarrArriba.Store(true)
 	if est, loc, _ := e.postZ01a(t, sofi, "/solicitudes/"+id+"/reintentar", url.Values{}); est != http.StatusSeeOther || loc != "/solicitudes" {
-		t.Fatalf("CA-3: sofi reintenta: %d -> %q, se esperaba 303 a /solicitudes", est, loc)
+		t.Fatalf("sofi retries: %d -> %q, want 303 to /solicitudes", est, loc)
 	}
 	if got, _, _ := e.st.SolicitudPorID(sol.ID); got.Estado != "enviada" {
-		t.Errorf("CA-3: estado %q tras el reintento, se esperaba enviada", got.Estado)
+		t.Errorf("state %q after the retry, want sent", got.Estado)
 	}
-	if pag := esperarAccZ01b(t, e, sofi, "/solicitudes", http.StatusOK); !strings.Contains(pag, "Enviada") {
-		t.Error("CA-3: /solicitudes de sofi no muestra \"Enviada\"")
+	if pag := esperarAccZ01b(t, e, sofi, "/solicitudes", http.StatusOK); !strings.Contains(pag, "Sent") {
+		t.Error("sofi's /solicitudes does not show the sent status")
 	}
 }

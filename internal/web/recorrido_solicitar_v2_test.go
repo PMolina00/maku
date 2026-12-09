@@ -33,7 +33,7 @@ const (
 	tvdbZ2      = 81189
 )
 
-// sonarrZ2 es un Sonarr falso que anota cada POST/PUT por "método ruta" y puede devolver la serie con id.
+// sonarrZ2 is a fake Sonarr that records each POST/PUT as "method path" and can return the series with an id.
 type sonarrZ2 struct {
 	mu    sync.Mutex
 	reg   map[string][]map[string]any
@@ -83,7 +83,7 @@ func temporadasZ2(campo string, nums ...int) []map[string]any {
 	return l
 }
 
-func TestRecorridoSolicitarV2Z2(t *testing.T) {
+func TestRecorridoSolicitar(t *testing.T) {
 	e := montarZ01a(t)
 	var imgs atomic.Int32
 	imgSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -143,16 +143,16 @@ func TestRecorridoSolicitarV2Z2(t *testing.T) {
 	e.entrarZ01a(t, admin, "admin", "secreto")
 	e.entrarZ01a(t, sofi, "sofi", "secreto")
 
-	// get exige 200 y que el cuerpo contenga (o no) las cadenas; quien empieza por "!" no debe estar.
+	// get requires 200 and that the body contains (or not) the strings; those starting with "!" must be absent.
 	get := func(cli *http.Client, ruta string, cadenas ...string) string {
 		t.Helper()
 		est, loc, cuerpo := e.getZ01a(t, cli, ruta)
 		if est != http.StatusOK {
-			t.Fatalf("GET %s: %d -> %q, se esperaba 200", ruta, est, loc)
+			t.Fatalf("GET %s: %d -> %q, want 200", ruta, est, loc)
 		}
 		for _, c := range cadenas {
 			if has := strings.Contains(cuerpo, strings.TrimPrefix(c, "!")); has == strings.HasPrefix(c, "!") {
-				t.Errorf("GET %s: %q (presente=%v)", ruta, c, has)
+				t.Errorf("GET %s: %q (present=%v)", ruta, c, has)
 			}
 		}
 		return cuerpo
@@ -160,7 +160,7 @@ func TestRecorridoSolicitarV2Z2(t *testing.T) {
 	post := func(cli *http.Client, ruta string, datos url.Values, quiere int) {
 		t.Helper()
 		if est, loc, _ := e.postZ01a(t, cli, ruta, datos); est != quiere {
-			t.Fatalf("POST %s: %d -> %q, se esperaba %d", ruta, est, loc, quiere)
+			t.Fatalf("POST %s: %d -> %q, want %d", ruta, est, loc, quiere)
 		}
 	}
 	pedirTemporadas := func(temps ...string) url.Values {
@@ -170,31 +170,31 @@ func TestRecorridoSolicitarV2Z2(t *testing.T) {
 		t.Helper()
 		sols, err := e.st.SolicitudesPorEstado("pendiente")
 		if err != nil || len(sols) != 1 {
-			t.Fatalf("pendientes: %v, %v; se esperaba 1", sols, err)
+			t.Fatalf("pending: %v, %v; want 1", sols, err)
 		}
 		post(admin, "/admin/solicitudes/"+strconv.FormatInt(sols[0].ID, 10)+"/aprobar", url.Values{}, http.StatusSeeOther)
 	}
 
-	// CA-1: destacados sin lo de la biblioteca, búsqueda con portadas de maku, imagen en caché y detalle.
-	get(sofi, "/solicitar", "Películas en tendencia", "Peli Tendencia", "!Peli Biblioteca")
+	// Trending without what is in the library, search with maku covers, cached image and detail.
+	get(sofi, "/solicitar", "Trending movies", "Peli Tendencia", "!Peli Biblioteca")
 	get(sofi, "/solicitar?q=matr&parcial=1", "/solicitar/img/w342/mx.jpg", "Matrix", "!image.tmdb.org")
 	get(sofi, "/solicitar/img/w342/mx.jpg")
 	get(sofi, "/solicitar/img/w342/mx.jpg")
 	if n := imgs.Load(); n != 1 {
-		t.Fatalf("el servidor de imágenes recibió %d peticiones, se esperaba 1", n)
+		t.Fatalf("the image server received %d requests, want 1", n)
 	}
-	get(sofi, "/solicitar/movie/"+strconv.Itoa(peliBuscZ2), ">Solicitar</button>")
+	get(sofi, "/solicitar/movie/"+strconv.Itoa(peliBuscZ2), ">Request</button>")
 
-	// CA-2: temporadas 1 y 2 al Sonarr nuevo; después la 3 con la serie ya creada.
+	// Seasons 1 and 2 to the new Sonarr; then 3 with the series already created.
 	rutaSerie := "/solicitar/show/" + strconv.Itoa(serieZ2)
 	if cuerpo := get(sofi, rutaSerie, `value="1" checked`, `!value="0" checked`); strings.Count(cuerpo, "checked") != 1 {
-		t.Errorf("solo la temporada 1 debía ir marcada")
+		t.Errorf("only season 1 should be checked")
 	}
 	post(sofi, "/solicitar", pedirTemporadas("1", "2"), http.StatusSeeOther)
 	aprobarUltima()
 	altas := sonarr.recibido("POST /api/v3/series")
 	if len(altas) != 1 {
-		t.Fatalf("Sonarr recibió %d altas, se esperaba 1", len(altas))
+		t.Fatalf("Sonarr received %d sign-ups, want 1", len(altas))
 	}
 	mon := map[int]bool{}
 	for _, s := range altas[0]["seasons"].([]any) {
@@ -202,23 +202,23 @@ func TestRecorridoSolicitarV2Z2(t *testing.T) {
 		mon[int(m["seasonNumber"].(float64))] = m["monitored"] == true
 	}
 	if len(mon) != 4 || !mon[1] || !mon[2] || mon[0] || mon[3] {
-		t.Fatalf("temporadas monitorizadas %v, se esperaban solo 1 y 2", mon)
+		t.Fatalf("monitored seasons %v, want only 1 and 2", mon)
 	}
 	sonarr.conID.Store(true)
-	if cuerpo := get(sofi, rutaSerie, "Solicitada: enviada"); strings.Count(cuerpo, "disabled") != 2 {
-		t.Errorf("debían ir deshabilitadas solo las temporadas 1 y 2")
+	if cuerpo := get(sofi, rutaSerie, "Requested: Sent"); strings.Count(cuerpo, "disabled") != 2 {
+		t.Errorf("only seasons 1 and 2 should be disabled")
 	}
 	post(sofi, "/solicitar", pedirTemporadas("3"), http.StatusSeeOther)
 	aprobarUltima()
 	cmds := sonarr.recibido("POST /api/v3/command")
 	if len(sonarr.recibido("PUT /api/v3/series/7")) != 1 || len(cmds) != 1 || cmds[0]["name"] != "SeasonSearch" || cmds[0]["seasonNumber"] != float64(3) {
-		t.Fatalf("PUT %v, comandos %v; se esperaba 1 PUT y un SeasonSearch de la temporada 3", sonarr.recibido("PUT /api/v3/series/7"), cmds)
+		t.Fatalf("PUT %v, commands %v; want 1 PUT and a SeasonSearch for season 3", sonarr.recibido("PUT /api/v3/series/7"), cmds)
 	}
 	if n := len(sonarr.recibido("POST /api/v3/series")); n != 1 {
-		t.Fatalf("Sonarr recibió %d altas en total, se esperaba 1", n)
+		t.Fatalf("Sonarr received %d sign-ups in total, want 1", n)
 	}
 
-	// CA-3: la temporada 3 sigue enviada mientras solo estén 1 y 2; el duplicado da 409 y la serie completa no ofrece formulario.
+	// Season 3 stays sent while only 1 and 2 are present; the duplicate gives 409 and the complete series offers no form.
 	st := e.st
 	titSerie, _ := st.InsertarTitle(store.Title{LibraryID: lib, Kind: "show", Name: "Serie Falsa", Year: 2011})
 	if err := st.GuardarMeta(store.Meta{TitleID: titSerie, TmdbID: serieZ2, Titulo: "Serie Falsa"}, time.Now()); err != nil {
@@ -236,11 +236,11 @@ func TestRecorridoSolicitarV2Z2(t *testing.T) {
 	}
 	sols, _ := st.SolicitudesActivas("show", serieZ2)
 	if len(sols) != 2 || sols[0].Estado != "disponible" || sols[1].Estado != "enviada" {
-		t.Fatalf("estados %+v, se esperaba disponible (1,2) y enviada (3)", sols)
+		t.Fatalf("states %+v, want available (1,2) and sent (3)", sols)
 	}
 	post(sofi, "/solicitar", pedirTemporadas("3"), http.StatusConflict)
 	if _, err := st.CrearSolicitud(store.Solicitud{CuentaID: uid, Kind: "show", TMDBID: serieCompZ2, Titulo: "Serie Entera", Estado: "enviada"}); err != nil {
 		t.Fatal(err)
 	}
-	get(sofi, "/solicitar/show/"+strconv.Itoa(serieCompZ2), "No quedan temporadas por pedir.", "!Solicitar temporadas")
+	get(sofi, "/solicitar/show/"+strconv.Itoa(serieCompZ2), "No seasons left to request.", "!Request seasons")
 }

@@ -6,8 +6,8 @@ import (
 	"testing"
 )
 
-// CA-1: el botón Solicitar de un resultado está en un formulario POST a /solicitar con kind y tmdb_id.
-func TestAceptacionP38CA1FormularioSolicitar(t *testing.T) {
+// The request button of a result is inside a POST form to /solicitar with kind and tmdb_id.
+func TestRequestButtonForm(t *testing.T) {
 	v := SolicitarVista{Q: "matrix", Resultados: []ResultadoSolicitar{
 		{TMDBID: 603, Kind: "movie", Titulo: "Matrix Nueva", Anio: 1999, Sinopsis: "x", Situacion: Solicitar},
 	}}
@@ -24,11 +24,11 @@ func TestAceptacionP38CA1FormularioSolicitar(t *testing.T) {
 		if strings.Contains(f, `action="/solicitar"`) && strings.Contains(f, `method="post"`) &&
 			strings.Contains(f, `name="kind"`) && strings.Contains(f, `value="movie"`) &&
 			strings.Contains(f, `name="tmdb_id"`) && strings.Contains(f, `value="603"`) &&
-			strings.Contains(f, "Solicitar</button>") {
+			strings.Contains(f, "Request</button>") {
 			encontrado = true
 		}
 	}
 	if !encontrado {
-		t.Errorf("no hay formulario POST /solicitar con kind=movie y tmdb_id=603 y el botón: %s", sb.String())
+		t.Errorf("no POST /solicitar form with kind=movie, tmdb_id=603 and the button: %s", sb.String())
 	}
 }

@@ -2,7 +2,7 @@ package ui
 
 import "fmt"
 
-// Situacion es lo que se puede hacer con un resultado de la búsqueda en TMDB.
+// Situacion is what can be done with a TMDB search result.
 type Situacion int
 
 const (
@@ -12,26 +12,26 @@ const (
 	NoDisponible
 )
 
-// sinopsisMax es el máximo de caracteres (runas) de la sinopsis en la lista.
+// sinopsisMax is the maximum synopsis length (in runes) in the list.
 const sinopsisMax = 200
 
-// ResultadoSolicitar es un resultado de TMDB con su situación.
-// Kind es "movie" o "show"; Anio 0 significa sin año.
-// Ficha se usa con YaEsta y Estado con YaSolicitada.
+// ResultadoSolicitar is a TMDB result with its situation.
+// Kind is "movie" or "show"; Anio 0 means no year.
+// Ficha is used with YaEsta and Estado with YaSolicitada.
 type ResultadoSolicitar struct {
 	TMDBID    int64
 	Kind      string
 	Titulo    string
 	Anio      int
 	Sinopsis  string
-	Poster    string // ruta de TMDB; vacía sin póster
+	Poster    string // TMDB path; empty without a poster
 	Situacion Situacion
 	Ficha     string
 	Estado    string
 }
 
-// SolicitarVista es el modelo de la página /solicitar.
-// Mensaje, si no está vacío, es el aviso de un intento de solicitud que no se pudo registrar.
+// SolicitarVista is the model of the /solicitar page.
+// Mensaje, if not empty, reports a request attempt that could not be recorded.
 type SolicitarVista struct {
 	Q          string
 	Resultados []ResultadoSolicitar
@@ -39,7 +39,7 @@ type SolicitarVista struct {
 	Mensaje    string
 }
 
-// FilaSolicitar es una fila de destacados; si no tiene resultados no se pinta.
+// FilaSolicitar is a featured row; it is not rendered without results.
 type FilaSolicitar struct {
 	Titulo     string
 	Resultados []ResultadoSolicitar
@@ -47,9 +47,9 @@ type FilaSolicitar struct {
 
 func (r ResultadoSolicitar) tipo() string {
 	if r.Kind == "movie" {
-		return "Película"
+		return "Movie"
 	}
-	return "Serie"
+	return "Series"
 }
 
 func (r ResultadoSolicitar) linea() string {

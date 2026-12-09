@@ -1,4 +1,4 @@
-// Subtítulos de maku: JASSUB (texto ASS), libpgs (imagen PGS) y un motor propio para VobSub, cargados solo al elegir una pista.
+// maku subtitles: JASSUB (ASS text), libpgs (PGS images) and a custom VobSub renderer, loaded only when a track is picked.
 const V = '/assets/vendor/';
 const CLAVE = 'maku.subs.idioma';
 
@@ -7,14 +7,14 @@ function etiqueta(s, nombreIdioma) {
   if (s.titulo) t += ` (${s.titulo})`;
   if (s.formato === 'sup') t += ' · PGS';
   if (s.formato === 'vob') t += ' · VobSub';
-  if (s.forzado) t += ' · forzado';
+  if (s.forzado) t += ' · forced';
   return t;
 }
 
-// Devuelve la pista inicial: preferencia guardada, la marcada por defecto o -1 (sin subtítulos).
+// Returns the initial track: saved preference, the default one or -1 (no subtitles).
 function inicial(subs, idiomaBase) {
   let g = '';
-  try { g = localStorage.getItem(CLAVE) || ''; } catch (e) { /* sin almacenamiento */ }
+  try { g = localStorage.getItem(CLAVE) || ''; } catch (e) { /* no storage */ }
   if (g === 'off') return -1;
   let i = subs.findIndex((s) => g && s.idioma === g);
   if (i < 0 && g) i = subs.findIndex((s) => idiomaBase(s.idioma) === idiomaBase(g));
@@ -28,9 +28,9 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
   let activo = null; // { destruir() }
   let seq = 0;
 
-  // Botones del panel: "No" (-1) y una por pista.
+  // Panel buttons: "Off" (-1) and one per track.
   const botones = [];
-  [['No', -1], ...subs.map((s, i) => [etiqueta(s, nombreIdioma), i])].forEach(([texto, i]) => {
+  [['Off', -1], ...subs.map((s, i) => [etiqueta(s, nombreIdioma), i])].forEach(([texto, i]) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mk-rp-op';
@@ -43,7 +43,7 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
   document.getElementById('subs-ctl').hidden = false;
 
   function quitar() {
-    if (activo) { try { activo.destruir(); } catch (e) { /* ya liberado */ } }
+    if (activo) { try { activo.destruir(); } catch (e) { /* already released */ } }
     activo = null;
     video.querySelectorAll('track').forEach((t) => t.remove());
   }
@@ -54,7 +54,7 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
     try {
       const r = await fetch(`${base}fonts.json`);
       if (r.ok) fuentes = (await r.json()).map((f) => `${base}font/${encodeURIComponent(f)}`);
-    } catch (e) { /* sin fuentes adjuntas */ }
+    } catch (e) { /* no attached fonts */ }
     const j = new JASSUB({
       video,
       subUrl: `${base}${s.idx}.ass`,
@@ -78,7 +78,7 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
     return { destruir: () => r.dispose() };
   }
 
-  // VobSub: imágenes PNG precalculadas en el servidor, superpuestas sobre el vídeo dentro de #lienzo.
+  // VobSub: PNG images prerendered on the server, overlaid on the video inside #lienzo.
   async function vob(s) {
     const r = await fetch(`${base}${s.idx}.vob.json`);
     if (!r.ok) throw new Error('vob');
@@ -90,7 +90,7 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
     cont.appendChild(img);
     let cur = -1;
     let raf = 0;
-    function buscar(t) { // último cue con ini <= t que aún no ha terminado
+    function buscar(t) { // last cue with ini <= t that has not ended yet
       let a = 0, b = cues.length - 1, i = -1;
       while (a <= b) {
         const m = (a + b) >> 1;
@@ -106,7 +106,7 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
         img.style.display = i >= 0 ? 'block' : 'none';
       }
       if (i < 0) return;
-      // Área visible del vídeo dentro del contenedor (object-fit: contain deja bandas).
+      // Visible video area inside the container (object-fit: contain leaves bars).
       const vw = video.videoWidth || ancho, vh = video.videoHeight || alto;
       const k = Math.min(video.clientWidth / vw, video.clientHeight / vh);
       const dw = vw * k, dh = vh * k;
@@ -151,30 +151,30 @@ export function iniciarSubs({ video, fileID, subs, nombreIdioma, idiomaBase, est
     t.src = `${base}${s.idx}.vtt`;
     video.appendChild(t);
     t.track.mode = 'showing';
-    if (n === seq) estado.textContent = 'Subtítulos en modo básico (sin estilos).';
+    if (n === seq) estado.textContent = 'Subtitles in basic mode (no styling).';
   }
 
   async function elegir(i) {
     const n = ++seq;
     quitar();
-    if (i < 0) { estado.textContent = 'Subtítulos desactivados.'; return; }
+    if (i < 0) { estado.textContent = 'Subtitles off.'; return; }
     const s = subs[i];
-    estado.textContent = 'Cargando subtítulos…';
+    estado.textContent = 'Loading subtitles…';
     try {
       const a = await (s.formato === 'sup' ? pgs(s) : s.formato === 'vob' ? vob(s) : ass(s));
       if (n !== seq) { a.destruir(); return; }
       activo = a;
-      estado.textContent = `Subtítulos: ${etiqueta(s, nombreIdioma)}.`;
+      estado.textContent = `Subtitles: ${etiqueta(s, nombreIdioma)}.`;
     } catch (e) {
       if (n !== seq) return;
-      if (s.formato === 'sup' || s.formato === 'vob') estado.textContent = `No se pudieron cargar los subtítulos ${s.formato === 'vob' ? 'VobSub' : 'PGS'}.`;
+      if (s.formato === 'sup' || s.formato === 'vob') estado.textContent = `Could not load the ${s.formato === 'vob' ? 'VobSub' : 'PGS'} subtitles.`;
       else nativo(s, n);
     }
   }
 
   function cambiar(i) {
     marcar(i);
-    try { localStorage.setItem(CLAVE, i < 0 ? 'off' : subs[i].idioma); } catch (e) { /* ignorar */ }
+    try { localStorage.setItem(CLAVE, i < 0 ? 'off' : subs[i].idioma); } catch (e) { /* ignore */ }
     elegir(i);
   }
   const ini = inicial(subs, idiomaBase);

@@ -13,10 +13,10 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-// umbralSistema es el porcentaje desde el que CPU y RAM pasan a precaución.
+// umbralSistema is the percentage from which CPU and RAM switch to caution.
 const umbralSistema = 85
 
-// lecturaSis es una lectura de contadores acumulados, para sacar tasas por diferencia.
+// lecturaSis is a reading of cumulative counters, used to derive rates by difference.
 type lecturaSis struct {
 	t              time.Time
 	cpuTotal, cpuI uint64
@@ -24,7 +24,7 @@ type lecturaSis struct {
 	tx             uint64
 }
 
-// telemetria guarda la lectura anterior; no hay goroutine: se mide cuando alguien consulta el panel.
+// telemetria keeps the previous reading; there is no goroutine: it measures when someone queries the panel.
 type telemetria struct {
 	mu     sync.Mutex
 	previa *lecturaSis
@@ -33,36 +33,36 @@ type telemetria struct {
 
 var sistema telemetria
 
-// medidoresSistema lee /proc y devuelve los medidores de CPU, RAM y red de salida.
+// medidoresSistema reads /proc and returns the CPU, RAM and outbound network gauges.
 func medidoresSistema() []ui.MedidorVista {
 	leer := func(p string) string { b, _ := os.ReadFile(p); return string(b) }
 	return sistema.medir(leer("/proc/stat"), leer("/proc/meminfo"), leer("/proc/loadavg"), leer("/proc/net/dev"), time.Now())
 }
 
-// medir calcula los medidores a partir del contenido de los archivos de /proc y la hora de la lectura.
+// medir computes the gauges from the contents of the /proc files and the reading time.
 func (s *telemetria) medir(stat, mem, carga, red string, ahora time.Time) []ui.MedidorVista {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.previa != nil && ahora.Sub(s.previa.t) < time.Second && s.ultima != nil {
-		return s.ultima // consultas casi simultáneas: se reutiliza el cálculo
+		return s.ultima // nearly simultaneous queries: reuse the computation
 	}
 	total, ocioso, _ := parseStat(stat)
 	iface, tx := parseNetDev(red)
 	cpu := ui.MedidorVista{Clave: "cpu", Etiqueta: "CPU", Lectura: "—", Pct: -1}
-	net := ui.MedidorVista{Clave: "red", Etiqueta: "Red de salida", Lectura: "—", Pct: -1}
+	net := ui.MedidorVista{Clave: "red", Etiqueta: "Outbound network", Lectura: "—", Pct: -1}
 	if p := s.previa; p != nil {
 		if dt := total - p.cpuTotal; total > p.cpuTotal && dt > 0 {
 			pct := int(min(100, (dt-(ocioso-p.cpuI))*100/dt))
-			cpu.Lectura, cpu.Pct, cpu.Precaucion = fmt.Sprintf("%d %%", pct), pct, pct >= umbralSistema
+			cpu.Lectura, cpu.Pct, cpu.Precaucion = fmt.Sprintf("%d%%", pct), pct, pct >= umbralSistema
 		}
 		if seg := ahora.Sub(p.t).Seconds(); p.iface == iface && iface != "" && tx >= p.tx && seg > 0 {
 			net.Lectura = bitsTexto(float64(tx-p.tx) * 8 / seg)
 		}
 	}
 	if l := primerCampo(carga); l != "" {
-		cpu.Lectura += " · carga " + l
+		cpu.Lectura += " · load " + l
 	}
-	ram := ui.MedidorVista{Clave: "ram", Etiqueta: "Memoria", Lectura: "—", Pct: -1}
+	ram := ui.MedidorVista{Clave: "ram", Etiqueta: "Memory", Lectura: "—", Pct: -1}
 	if tot, disp, ok := parseMeminfo(mem); ok && tot > 0 {
 		usado := tot - min(disp, tot)
 		ram.Pct = int(usado * 100 / tot)
@@ -81,7 +81,7 @@ func primerCampo(s string) string {
 	return ""
 }
 
-// parseStat lee la línea "cpu" de /proc/stat: total de jiffies y los ociosos (idle + iowait).
+// parseStat reads the "cpu" line of /proc/stat: total jiffies and idle ones (idle + iowait).
 func parseStat(txt string) (total, ocioso uint64, ok bool) {
 	for _, l := range strings.Split(txt, "\n") {
 		f := strings.Fields(l)
@@ -93,7 +93,7 @@ func parseStat(txt string) (total, ocioso uint64, ok bool) {
 			if err != nil {
 				return 0, 0, false
 			}
-			if i < 8 { // user..steal; guest ya va dentro de user
+			if i < 8 { // user..steal; guest is already inside user
 				total += n
 			}
 			if i == 3 || i == 4 {
@@ -105,7 +105,7 @@ func parseStat(txt string) (total, ocioso uint64, ok bool) {
 	return 0, 0, false
 }
 
-// parseMeminfo devuelve MemTotal y MemAvailable en bytes.
+// parseMeminfo returns MemTotal and MemAvailable in bytes.
 func parseMeminfo(txt string) (total, disponible uint64, ok bool) {
 	var t, d bool
 	for _, l := range strings.Split(txt, "\n") {
@@ -127,7 +127,7 @@ func parseMeminfo(txt string) (total, disponible uint64, ok bool) {
 	return total, disponible, t && d
 }
 
-// parseNetDev elige la interfaz (que no sea lo) con más tráfico acumulado y devuelve sus bytes transmitidos.
+// parseNetDev picks the interface (other than lo) with the most accumulated traffic and returns its transmitted bytes.
 func parseNetDev(txt string) (iface string, tx uint64) {
 	var mejor uint64
 	for _, l := range strings.Split(txt, "\n") {
@@ -149,7 +149,7 @@ func parseNetDev(txt string) (iface string, tx uint64) {
 	return iface, tx
 }
 
-// bitsTexto formatea bits por segundo ("850 kb/s", "1.2 Mb/s").
+// bitsTexto formats bits per second ("850 kb/s", "1.2 Mb/s").
 func bitsTexto(b float64) string {
 	switch {
 	case b >= 1e9:

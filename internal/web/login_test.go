@@ -16,7 +16,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// clienteLogin devuelve un servidor con auth real y un cliente que no sigue redirecciones.
+// clienteLogin returns a server with real auth and a client that does not follow redirects.
 func clienteLogin(t *testing.T) (*httptest.Server, *http.Client) {
 	t.Helper()
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "t.db"))
@@ -49,18 +49,18 @@ func TestLoginCorrectoDaCookieConFlags(t *testing.T) {
 	srv, c := clienteLogin(t)
 	r := entrar(t, c, srv, "secreto")
 	if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/" {
-		t.Fatalf("obtenido %d -> %q", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("got %d -> %q", r.StatusCode, r.Header.Get("Location"))
 	}
 	ck := r.Cookies()
 	if len(ck) != 1 || !ck[0].HttpOnly || ck[0].SameSite != http.SameSiteLaxMode || ck[0].Path != "/" || ck[0].MaxAge != 30*24*3600 || ck[0].Secure {
-		t.Fatalf("cookie con flags incorrectos: %+v", ck)
+		t.Fatalf("cookie with wrong flags: %+v", ck)
 	}
 }
 
 func TestLoginIncorrecto401(t *testing.T) {
 	srv, c := clienteLogin(t)
 	if r := entrar(t, c, srv, "mala"); r.StatusCode != http.StatusUnauthorized || len(r.Cookies()) != 0 {
-		t.Fatalf("obtenido %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("got %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 }
 
@@ -68,18 +68,18 @@ func TestRutaProtegidaRedirigeYPermiteConSesion(t *testing.T) {
 	srv, c := clienteLogin(t)
 	r, _ := c.Get(srv.URL + "/biblioteca")
 	if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/login" {
-		t.Fatalf("sin sesión: %d -> %q", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("without a session: %d -> %q", r.StatusCode, r.Header.Get("Location"))
 	}
 	for _, p := range []string{"/healthz", "/login"} {
 		if r, _ := c.Get(srv.URL + p); r.StatusCode != 200 {
-			t.Fatalf("%s debe ser público, obtenido %d", p, r.StatusCode)
+			t.Fatalf("%s must be public, got %d", p, r.StatusCode)
 		}
 	}
 	ck := entrar(t, c, srv, "secreto").Cookies()[0]
 	req, _ := http.NewRequest("GET", srv.URL+"/biblioteca", nil)
 	req.AddCookie(ck)
-	if r, _ := c.Do(req); r.StatusCode != http.StatusNotFound { // pasa el middleware; la ruta no existe aún
-		t.Fatalf("con sesión: %d", r.StatusCode)
+	if r, _ := c.Do(req); r.StatusCode != http.StatusNotFound { // passes the middleware; the route does not exist yet
+		t.Fatalf("with a session: %d", r.StatusCode)
 	}
 }
 
@@ -95,11 +95,11 @@ func TestLogoutInvalidaSesion(t *testing.T) {
 	req, _ = http.NewRequest("GET", srv.URL+"/biblioteca", nil)
 	req.AddCookie(ck)
 	if r, _ := c.Do(req); r.StatusCode != http.StatusSeeOther {
-		t.Fatalf("la sesión cerrada debe redirigir, obtenido %d", r.StatusCode)
+		t.Fatalf("the closed session must redirect, got %d", r.StatusCode)
 	}
 }
 
-// Un token que no corresponde a ninguna sesión no llega al manejador protegido.
+// A token that matches no session does not reach the protected handler.
 func TestExigirSesionTokenDesconocido(t *testing.T) {
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -113,7 +113,7 @@ func TestExigirSesionTokenDesconocido(t *testing.T) {
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
 	if llamado || w.Code != http.StatusSeeOther || w.Header().Get("Location") != "/login" {
-		t.Fatalf("llamado=%t, %d -> %q", llamado, w.Code, w.Header().Get("Location"))
+		t.Fatalf("called=%t, %d -> %q", llamado, w.Code, w.Header().Get("Location"))
 	}
 }
 
@@ -121,10 +121,10 @@ func TestLoginLimitaIntentos429(t *testing.T) {
 	srv, c := clienteLogin(t)
 	for i := 0; i < 5; i++ {
 		if r := entrar(t, c, srv, "mala"); r.StatusCode != http.StatusUnauthorized {
-			t.Fatalf("intento %d: %d", i, r.StatusCode)
+			t.Fatalf("attempt %d: %d", i, r.StatusCode)
 		}
 	}
 	if r := entrar(t, c, srv, "secreto"); r.StatusCode != http.StatusTooManyRequests {
-		t.Fatalf("obtenido %d, se esperaba 429", r.StatusCode)
+		t.Fatalf("got %d, want 429", r.StatusCode)
 	}
 }

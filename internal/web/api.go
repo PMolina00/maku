@@ -2,11 +2,11 @@ package web
 
 import "net/http"
 
-// registrarAPI registra los endpoints de la API JSON (la sesión la exige el router).
+// registrarAPI registers the JSON API endpoints (the router enforces the session).
 func registrarAPI(mux *http.ServeMux, d Deps) {
 	escanear := func(w http.ResponseWriter, _ *http.Request) {
 		if d.PedirEscaneo == nil {
-			http.Error(w, "escáner no disponible", http.StatusServiceUnavailable)
+			http.Error(w, "scanner not available", http.StatusServiceUnavailable)
 			return
 		}
 		d.PedirEscaneo()
@@ -15,10 +15,10 @@ func registrarAPI(mux *http.ServeMux, d Deps) {
 		_, _ = w.Write([]byte(`{"estado":"en cola"}`))
 	}
 	conPermiso := exigirPermiso("administrar", escanear)
-	// Con sesión exige el permiso administrar; con el token de escaneo (sin sesión) basta el token.
+	// With a session it requires the administrar permission; with the scan token (no session) the token is enough.
 	mux.HandleFunc("POST /api/scan", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		if porTokenEscaneo(r) {

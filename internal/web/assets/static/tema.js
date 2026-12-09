@@ -1,4 +1,4 @@
-// Tema de color: aplica el guardado antes de pintar (sin parpadeo) y engancha los botones [data-tema].
+// Color theme: applies the saved theme before first paint (no flicker) and wires the [data-tema] buttons.
 (() => {
   const TEMAS = ['sec9', 'neotokyo', 'wired', 'bebop', 'valkyrie'];
   const CLAVE = 'maku-tema';
@@ -9,12 +9,12 @@
   try {
     const t = localStorage.getItem(CLAVE);
     if (TEMAS.includes(t)) raiz.dataset.theme = t;
-  } catch (e) { /* sin almacenamiento: queda el tema por defecto */ }
+  } catch (e) { /* no storage: the default theme stays */ }
   document.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-tema]');
     if (!b || !TEMAS.includes(b.dataset.tema)) return;
     raiz.dataset.theme = b.dataset.tema;
-    try { localStorage.setItem(CLAVE, b.dataset.tema); } catch (e) { /* se aplica solo en esta visita */ }
+    try { localStorage.setItem(CLAVE, b.dataset.tema); } catch (e) { /* applies to this visit only */ }
     marcar();
   });
   document.addEventListener('DOMContentLoaded', marcar);

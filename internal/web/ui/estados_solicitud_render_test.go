@@ -9,14 +9,14 @@ import (
 
 var claseEstadoRe = regexp.MustCompile(`class="([^"]*mk-estado[^"]*)"`)
 
-// modificadoresRender devuelve el modificador mk-estado-* de cada etiqueta, exigiendo dp-chip y mk-estado.
+// modificadoresRender returns the mk-estado-* modifier of each label, requiring dp-chip and mk-estado.
 func modificadoresRender(t *testing.T, out string) map[string]bool {
 	t.Helper()
 	mods := map[string]bool{}
 	for _, m := range claseEstadoRe.FindAllStringSubmatch(out, -1) {
 		clases := strings.Fields(m[1])
 		if !strings.Contains(" "+m[1]+" ", " dp-chip ") || !strings.Contains(" "+m[1]+" ", " mk-estado ") {
-			t.Errorf("etiqueta sin dp-chip mk-estado: %q", m[1])
+			t.Errorf("label without dp-chip mk-estado: %q", m[1])
 		}
 		for _, c := range clases {
 			if strings.HasPrefix(c, "mk-estado-") {
@@ -45,7 +45,7 @@ func TestEtiquetasEstadoSolicitudesYAdmin(t *testing.T) {
 	}
 	for nombre, out := range map[string]string{"Solicitudes": a.String(), "AdminSolicitudes": b.String()} {
 		if mods := modificadoresRender(t, out); len(mods) != len(claves) {
-			t.Errorf("%s: %d modificadores distintos, quiero %d: %v", nombre, len(mods), len(claves), mods)
+			t.Errorf("%s: %d distinct modifiers, want %d: %v", nombre, len(mods), len(claves), mods)
 		}
 	}
 }

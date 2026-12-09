@@ -45,14 +45,14 @@ func (l *logP77) String() string {
 	return l.b.String()
 }
 
-// entornoP77: TMDB falso con 12 películas (1001-1012) y 3 series (2001-2003) en tendencia.
-// movie 1003 está en la biblioteca y movie 1004 tiene solicitud pendiente.
+// entornoP77: fake TMDB with 12 movies (1001-1012) and 3 series (2001-2003) trending.
+// movie 1003 is in the library and movie 1004 has a pending request.
 type entornoP77 struct {
 	srv       *httptest.Server
 	st        *store.Store
 	cookie    *http.Cookie
-	tendencia atomic.Int32 // peticiones a /3/trending/
-	estado    atomic.Int32 // estado que responde a las tendencias (0 = 200)
+	tendencia atomic.Int32 // requests to /3/trending/
+	estado    atomic.Int32 // status answered for trending (0 = 200)
 	log       *logP77
 }
 
@@ -70,7 +70,7 @@ func nuevoEntornoP77(t *testing.T, sinTMDB bool) *entornoP77 {
 		if strings.HasPrefix(r.URL.Path, "/3/trending/") {
 			e.tendencia.Add(1)
 			if c := int(e.estado.Load()); c != 0 {
-				http.Error(w, "fallo", c)
+				http.Error(w, "failure", c)
 				return
 			}
 			var res []map[string]any
@@ -124,7 +124,7 @@ func nuevoEntornoP77(t *testing.T, sinTMDB bool) *entornoP77 {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	e.cookie = r.Cookies()[0]
 	return e
@@ -160,7 +160,7 @@ func (e *entornoP77) post(t *testing.T, kind string, id int) (int, string) {
 	return r.StatusCode, string(b)
 }
 
-// filasP77 devuelve el HTML de cada fila mk-sol-fila.
+// filasP77 returns the HTML of each mk-sol-fila row.
 func filasP77(cuerpo string) []string {
 	partes := strings.Split(cuerpo, filaP77)[1:]
 	for i, p := range partes {
@@ -171,62 +171,62 @@ func filasP77(cuerpo string) []string {
 	return partes
 }
 
-// CA-1: dos filas en orden, con su título, solo de su tipo y máximo 10 tarjetas.
-func TestAceptacionP77CA1Filas(t *testing.T) {
+// Two rows in order, with their title, only of their type and at most 10 cards.
+func TestAceptacionFilas(t *testing.T) {
 	for i, ruta := range []string{"/solicitar", "/solicitar?q=%20%20", "/solicitar?parcial=1"} {
 		t.Run(fmt.Sprintf("caso%d", i), func(t *testing.T) {
 			e := nuevoEntornoP77(t, false)
 			estado, cuerpo := e.get(t, ruta)
 			if estado != http.StatusOK {
-				t.Fatalf("estado %d", estado)
+				t.Fatalf("status %d", estado)
 			}
 			filas := filasP77(cuerpo)
 			if len(filas) != 2 {
-				t.Fatalf("%d filas, quería 2", len(filas))
+				t.Fatalf("%d rows, want 2", len(filas))
 			}
-			if !strings.Contains(filas[0], "Películas en tendencia") || !strings.Contains(filas[1], "Series en tendencia") {
-				t.Errorf("títulos u orden incorrectos: %q / %q", filas[0], filas[1])
+			if !strings.Contains(filas[0], "Trending movies") || !strings.Contains(filas[1], "Trending series") {
+				t.Errorf("wrong titles or order: %q / %q", filas[0], filas[1])
 			}
 			for i, f := range filas {
 				if !strings.Contains(f, "mk-sol-lista") {
-					t.Errorf("fila %d sin la cuadrícula mk-sol-lista", i)
+					t.Errorf("row %d without the mk-sol-lista grid", i)
 				}
 			}
 			if n := strings.Count(filas[0], tarjetaP77); n != 10 {
-				t.Errorf("películas: %d tarjetas, quería 10 (había 12 en tendencia, 2 excluidas)", n)
+				t.Errorf("movies: %d cards, want 10 (12 were trending, 2 excluded)", n)
 			}
 			if strings.Contains(filas[0], "Serie-") || strings.Contains(filas[1], "Peli-") {
-				t.Error("una fila contiene resultados del otro tipo")
+				t.Error("a row contains results of the other type")
 			}
 			if n := strings.Count(filas[1], tarjetaP77); n != 3 {
-				t.Errorf("series: %d tarjetas, quería 3", n)
+				t.Errorf("series: %d cards, want 3", n)
 			}
 		})
 	}
 }
 
-// CA-2: exclusión por biblioteca y solicitud activa, en cada petición aunque haya caché; fila vacía omitida.
-func TestAceptacionP77CA2Exclusiones(t *testing.T) {
+// Exclusion by library and active request, on every request even with a cache; empty row omitted.
+func TestAceptacionExclusiones(t *testing.T) {
 	e := nuevoEntornoP77(t, false)
 	_, cuerpo := e.get(t, "/solicitar")
 	for _, x := range []string{"Peli-1003-x", "Peli-1004-x"} {
 		if strings.Contains(cuerpo, x) {
-			t.Errorf("%s debería estar excluida", x)
+			t.Errorf("%s should be excluded", x)
 		}
 	}
 	if !strings.Contains(cuerpo, "Peli-1001-x") || !strings.Contains(cuerpo, "Peli-1002-x") {
-		t.Error("faltan películas no excluidas")
+		t.Error("missing non-excluded movies")
 	}
 
 	if estado, _ := e.post(t, "movie", 1001); estado != http.StatusSeeOther {
-		t.Fatalf("POST de movie 1001: estado %d, quería 303", estado)
+		t.Fatalf("POST of movie 1001: status %d, want 303", estado)
 	}
 	_, cuerpo = e.get(t, "/solicitar")
 	if strings.Contains(cuerpo, "Peli-1001-x") {
-		t.Error("la película pedida sigue en destacados")
+		t.Error("the requested movie is still in trending")
 	}
 	if !strings.Contains(cuerpo, "Peli-1002-x") {
-		t.Error("desapareció una película no pedida")
+		t.Error("an unrequested movie disappeared")
 	}
 
 	for i := 1; i <= 3; i++ {
@@ -236,21 +236,21 @@ func TestAceptacionP77CA2Exclusiones(t *testing.T) {
 	}
 	_, cuerpo = e.get(t, "/solicitar")
 	filas := filasP77(cuerpo)
-	if len(filas) != 1 || !strings.Contains(filas[0], "Películas en tendencia") {
-		t.Errorf("con todas las series excluidas: %d filas, quería solo la de películas", len(filas))
+	if len(filas) != 1 || !strings.Contains(filas[0], "Trending movies") {
+		t.Errorf("with all series excluded: %d rows, want only the movies one", len(filas))
 	}
 }
 
-// CA-3 (parte observable por HTTP): visitas seguidas hacen una sola petición; tras un error la página
-// carga sin filas y el fallo se recuerda unos minutos (no se reintenta en cada visita).
-// El avance del reloj (>6 h, o la espera tras el fallo) no es alcanzable desde fuera del router:
-// el reintento lo prueba TestDestacadosCache.
-func TestAceptacionP77CA3Cache(t *testing.T) {
+// The part observable over HTTP: consecutive visits make a single request; after an error the page
+// loads without rows and the failure is remembered for a few minutes (no retry on each visit).
+// Advancing the clock (>6 h, or the wait after the failure) is not reachable from outside the router:
+// the retry is tested by TestDestacadosCache.
+func TestAceptacionCache(t *testing.T) {
 	e := nuevoEntornoP77(t, false)
 	e.get(t, "/solicitar")
 	e.get(t, "/solicitar")
 	if n := e.tendencia.Load(); n != 1 {
-		t.Errorf("dos visitas hicieron %d peticiones de tendencias, quería 1", n)
+		t.Errorf("two visits made %d trending requests, want 1", n)
 	}
 
 	f := nuevoEntornoP77(t, false)
@@ -259,20 +259,20 @@ func TestAceptacionP77CA3Cache(t *testing.T) {
 	f.estado.Store(0)
 	_, cuerpo := f.get(t, "/solicitar")
 	if n := f.tendencia.Load(); n != 1 {
-		t.Errorf("tras un error se hicieron %d peticiones, quería 1 (el fallo se recuerda)", n)
+		t.Errorf("after an error %d requests were made, want 1 (the failure is remembered)", n)
 	}
 	if len(filasP77(cuerpo)) != 0 {
-		t.Error("dentro de la espera tras el fallo no debía haber filas")
+		t.Error("within the wait after the failure there should be no rows")
 	}
 }
 
-// CA-4: sin TMDB o con TMDB roto, 200 con buscador y sin filas; con q no se piden tendencias; el 409 no lleva filas.
-func TestAceptacionP77CA4Degradacion(t *testing.T) {
+// Without TMDB or with broken TMDB: 200 with the search box and no rows; with q no trending is requested; the 409 has no rows.
+func TestAceptacionDegradacion(t *testing.T) {
 	t.Run("TMDB nil", func(t *testing.T) {
 		e := nuevoEntornoP77(t, true)
 		estado, cuerpo := e.get(t, "/solicitar")
 		if estado != http.StatusOK || !strings.Contains(cuerpo, `name="q"`) || len(filasP77(cuerpo)) != 0 {
-			t.Errorf("estado %d, buscador=%v, filas=%d", estado, strings.Contains(cuerpo, `name="q"`), len(filasP77(cuerpo)))
+			t.Errorf("status %d, search=%v, rows=%d", estado, strings.Contains(cuerpo, `name="q"`), len(filasP77(cuerpo)))
 		}
 	})
 	t.Run("TMDB 500", func(t *testing.T) {
@@ -280,29 +280,29 @@ func TestAceptacionP77CA4Degradacion(t *testing.T) {
 		e.estado.Store(http.StatusInternalServerError)
 		estado, cuerpo := e.get(t, "/solicitar")
 		if estado != http.StatusOK || !strings.Contains(cuerpo, `name="q"`) || len(filasP77(cuerpo)) != 0 {
-			t.Errorf("estado %d, buscador=%v, filas=%d", estado, strings.Contains(cuerpo, `name="q"`), len(filasP77(cuerpo)))
+			t.Errorf("status %d, search=%v, rows=%d", estado, strings.Contains(cuerpo, `name="q"`), len(filasP77(cuerpo)))
 		}
 		if strings.TrimSpace(e.log.String()) == "" {
-			t.Error("el error no quedó en el log")
+			t.Error("the error was not logged")
 		}
 	})
-	t.Run("con q no se piden tendencias", func(t *testing.T) {
+	t.Run("with q trending is not requested", func(t *testing.T) {
 		e := nuevoEntornoP77(t, false)
 		if estado, _ := e.get(t, "/solicitar?q=matrix"); estado != http.StatusOK {
-			t.Fatalf("estado %d", estado)
+			t.Fatalf("status %d", estado)
 		}
 		if n := e.tendencia.Load(); n != 0 {
-			t.Errorf("%d peticiones de tendencias con q, quería 0", n)
+			t.Errorf("%d trending requests with q, want 0", n)
 		}
 	})
 	t.Run("409 sin destacados", func(t *testing.T) {
 		e := nuevoEntornoP77(t, false)
-		estado, cuerpo := e.post(t, "movie", 1003) // ya está en la biblioteca
+		estado, cuerpo := e.post(t, "movie", 1003) // already in the library
 		if estado != http.StatusConflict {
-			t.Fatalf("estado %d, quería 409", estado)
+			t.Fatalf("status %d, want 409", estado)
 		}
 		if strings.Contains(cuerpo, filaP77) {
-			t.Error("el 409 contiene destacados")
+			t.Error("the 409 contains trending items")
 		}
 	})
 }

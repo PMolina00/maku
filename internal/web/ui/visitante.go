@@ -2,7 +2,7 @@ package ui
 
 import "context"
 
-// Visitante es quien mira la página: su cuenta, perfil y permisos.
+// Visitante is who views the page: their account, profile and permissions.
 type Visitante struct {
 	Usuario, Perfil, Color          string
 	Administrar, Solicitar, Cuentas bool
@@ -10,12 +10,12 @@ type Visitante struct {
 
 type claveVisitante struct{}
 
-// ConVisitante devuelve un contexto derivado que guarda al visitante.
+// ConVisitante returns a derived context that stores the visitor.
 func ConVisitante(ctx context.Context, v Visitante) context.Context {
 	return context.WithValue(ctx, claveVisitante{}, v)
 }
 
-// VisitanteDe devuelve el visitante del contexto, o uno vacío si no hay.
+// VisitanteDe returns the visitor from the context, or an empty one if none.
 func VisitanteDe(ctx context.Context) Visitante {
 	v, _ := ctx.Value(claveVisitante{}).(Visitante)
 	return v

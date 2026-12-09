@@ -16,7 +16,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// cambiarClaveT hace POST /cuenta/clave contra un servidor con una cuenta de prueba.
+// cambiarClaveT does POST /cuenta/clave against a server with a test account.
 func cambiarClaveT(t *testing.T, srv *httptest.Server, cli *http.Client, token, nueva, repetir string) int {
 	t.Helper()
 	f := url.Values{"actual": {"claveanterior"}, "nueva": {nueva}, "repetir": {repetir}}
@@ -33,7 +33,7 @@ func cambiarClaveT(t *testing.T, srv *httptest.Server, cli *http.Client, token, 
 	return r.StatusCode
 }
 
-// Los fallos de longitud o de repetición no cuentan contra el límite por IP.
+// Length or repeat failures do not count against the per-IP limit.
 func TestCuentaClaveFallosDeFormatoNoCuentanIntento(t *testing.T) {
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -59,20 +59,20 @@ func TestCuentaClaveFallosDeFormatoNoCuentanIntento(t *testing.T) {
 		corta := cambiarClaveT(t, srv, cli, token, "corta", "corta")
 		distinta := cambiarClaveT(t, srv, cli, token, "nuevaclave1", "nuevaclave2")
 		if corta != http.StatusBadRequest || distinta != http.StatusBadRequest {
-			t.Fatalf("ronda %d: estados %d y %d, esperado 400", i+1, corta, distinta)
+			t.Fatalf("round %d: statuses %d and %d, want 400", i+1, corta, distinta)
 		}
 	}
 	larga := strings.Repeat("a", 73)
 	if estado := cambiarClaveT(t, srv, cli, token, larga, larga); estado != http.StatusBadRequest {
-		t.Fatalf("nueva de 73 bytes: estado %d, esperado 400", estado)
+		t.Fatalf("new password of 73 bytes: status %d, want 400", estado)
 	}
 	if _, ok := a.VerificarCuenta("anaformato", "claveanterior"); !ok {
-		t.Fatal("la contraseña anterior debía seguir sirviendo")
+		t.Fatal("the previous password should still work")
 	}
 	if !a.Valida(token) {
-		t.Fatal("la sesión debía seguir válida")
+		t.Fatal("the session should still be valid")
 	}
 	if estado := cambiarClaveT(t, srv, cli, token, "nuevaclave1", "nuevaclave1"); estado != http.StatusSeeOther {
-		t.Fatalf("cambio correcto: estado %d, esperado 303", estado)
+		t.Fatalf("successful change: status %d, want 303", estado)
 	}
 }

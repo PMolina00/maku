@@ -9,7 +9,7 @@ package ui
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// Identificar es la página para buscar en TMDB el título correcto y elegirlo, o quitar la identificación.
+// Identificar is the page to search TMDB for the right title and pick it, or remove the identification.
 func Identificar(css string, v IdentificarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -52,7 +52,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\">&lsaquo; Volver a la ficha</a><h1 class=\"dp-display\">Identificar</h1><p class=\"dp-label dp-muted\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "\">&lsaquo; Back to details</a><h1 class=\"dp-display\">Identify</h1><p class=\"dp-label dp-muted\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -65,14 +65,14 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " &middot; archivo: ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " &middot; file: ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(v.Title.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `identificar.templ`, Line: 9, Col: 77}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `identificar.templ`, Line: 9, Col: 74}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -83,7 +83,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if !v.TMDBActivo {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<section class=\"dp-frame mk-marco\"><div class=\"mk-vacio-cuerpo\"><h2 class=\"dp-label dp-signal\">TMDB está desactivado</h2><p class=\"dp-muted\">Para buscar y elegir un título hace falta configurar <code>tmdb.api_key</code> y reiniciar maku. Mientras tanto solo podés quitar la identificación.</p></div></section>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "<section class=\"dp-frame mk-marco\"><div class=\"mk-vacio-cuerpo\"><h2 class=\"dp-label dp-signal\">TMDB is disabled</h2><p class=\"dp-muted\">To search and pick a title, set <code>tmdb.api_key</code> and restart maku. Until then you can only remove the identification.</p></div></section>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -101,7 +101,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" role=\"search\"><label class=\"dp-field\" for=\"q\"><span class=\"mk-solo-lectores\">Nombre a buscar</span> <input id=\"q\" type=\"text\" name=\"q\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" role=\"search\"><label class=\"dp-field\" for=\"q\"><span class=\"mk-solo-lectores\">Name to search</span> <input id=\"q\" type=\"text\" name=\"q\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -114,7 +114,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" placeholder=\"Nombre a buscar\" autocomplete=\"off\" required></label> <label class=\"dp-field mk-ident-anio\" for=\"anio\"><span class=\"mk-solo-lectores\">Año (opcional)</span> <input id=\"anio\" type=\"text\" inputmode=\"numeric\" name=\"anio\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" placeholder=\"Name to search\" autocomplete=\"off\" required></label> <label class=\"dp-field mk-ident-anio\" for=\"anio\"><span class=\"mk-solo-lectores\">Year (optional)</span> <input id=\"anio\" type=\"text\" inputmode=\"numeric\" name=\"anio\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -127,7 +127,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" placeholder=\"Año\" maxlength=\"4\" autocomplete=\"off\"></label> <button class=\"dp-btn primary\" type=\"submit\">Buscar</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\" placeholder=\"Year\" maxlength=\"4\" autocomplete=\"off\"></label> <button class=\"dp-btn primary\" type=\"submit\">Search</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -155,7 +155,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if len(v.Candidatos) > 0 {
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<ul class=\"mk-lista\" aria-label=\"Resultados de TMDB\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<ul class=\"mk-lista\" aria-label=\"TMDB results\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -265,15 +265,15 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var16 string
-						templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Usar " + c.Titulo).Resolve(ctx)
+						templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression("Use " + c.Titulo).Resolve(ctx)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `identificar.templ`, Line: 50, Col: 83}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `identificar.templ`, Line: 50, Col: 82}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\">Usar este</button></form></li>")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\">Use this</button></form></li>")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -283,7 +283,7 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, " <section class=\"dp-frame mk-marco\" aria-labelledby=\"s-id-tmdb\"><div class=\"mk-marco-cab\"><h2 id=\"s-id-tmdb\" class=\"dp-label dp-signal\">Tengo el ID de TMDB</h2></div><div class=\"dp-ruler\"></div><div class=\"mk-marco-cuerpo\"><form class=\"mk-busca mk-ident-busca\" method=\"post\" action=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, " <section class=\"dp-frame mk-marco\" aria-labelledby=\"s-id-tmdb\"><div class=\"mk-marco-cab\"><h2 id=\"s-id-tmdb\" class=\"dp-label dp-signal\">I have the TMDB ID</h2></div><div class=\"dp-ruler\"></div><div class=\"mk-marco-cuerpo\"><form class=\"mk-busca mk-ident-busca\" method=\"post\" action=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -296,12 +296,12 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\"><label class=\"dp-field\" for=\"tmdb_id\"><span class=\"mk-solo-lectores\">ID numérico de TMDB</span> <input id=\"tmdb_id\" type=\"text\" inputmode=\"numeric\" pattern=\"[0-9]+\" name=\"tmdb_id\" placeholder=\"ID numérico de TMDB\" autocomplete=\"off\" required></label> <button class=\"dp-btn ghost\" type=\"submit\">Usar este ID</button></form></div></section>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "\"><label class=\"dp-field\" for=\"tmdb_id\"><span class=\"mk-solo-lectores\">Numeric TMDB ID</span> <input id=\"tmdb_id\" type=\"text\" inputmode=\"numeric\" pattern=\"[0-9]+\" name=\"tmdb_id\" placeholder=\"Numeric TMDB ID\" autocomplete=\"off\" required></label> <button class=\"dp-btn ghost\" type=\"submit\">Use this ID</button></form></div></section>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<section class=\"dp-frame mk-marco\" aria-labelledby=\"s-id-quitar\"><div class=\"mk-marco-cab\"><h2 id=\"s-id-quitar\" class=\"dp-label dp-signal\">Quitar identificación</h2></div><div class=\"dp-ruler\"></div><div class=\"mk-marco-cuerpo\"><p class=\"dp-muted\">El título queda sin póster, sinopsis ni reparto, con el nombre del archivo, y maku no vuelve a identificarlo solo.</p><form method=\"post\" action=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<section class=\"dp-frame mk-marco\" aria-labelledby=\"s-id-quitar\"><div class=\"mk-marco-cab\"><h2 id=\"s-id-quitar\" class=\"dp-label dp-signal\">Remove identification</h2></div><div class=\"dp-ruler\"></div><div class=\"mk-marco-cuerpo\"><p class=\"dp-muted\">The title is left without poster, synopsis or cast, using the file name, and maku will not identify it again on its own.</p><form method=\"post\" action=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -314,13 +314,13 @@ func Identificar(css string, v IdentificarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\"><input type=\"hidden\" name=\"quitar\" value=\"1\"> <button class=\"dp-btn danger\" type=\"submit\">Quitar identificación</button></form></div></section></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 30, "\"><input type=\"hidden\" name=\"quitar\" value=\"1\"> <button class=\"dp-btn danger\" type=\"submit\">Remove identification</button></form></div></section></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Identificar "+v.Nombre, css, "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Identify "+v.Nombre, css, "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

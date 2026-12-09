@@ -16,7 +16,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// entorno45 agrupa un servidor real con dos cuentas (ana y beto) y sesiones abiertas.
+// entorno45 groups a real server with two accounts (ana and beto) and open sessions.
 type entorno45 struct {
 	srv                      *httptest.Server
 	a                        *auth.Auth
@@ -67,7 +67,7 @@ func nuevoEntorno45(t *testing.T) *entorno45 {
 	return e
 }
 
-// get hace GET con la cookie dada (vacía = sin sesión) y devuelve estado, Location y cuerpo.
+// get does a GET with the given cookie (empty = no session) and returns status, Location and body.
 func (e *entorno45) get(t *testing.T, ruta, token string) (int, string, string) {
 	t.Helper()
 	req, _ := http.NewRequest("GET", e.srv.URL+ruta, nil)
@@ -83,7 +83,7 @@ func (e *entorno45) get(t *testing.T, ruta, token string) (int, string, string) 
 	return r.StatusCode, r.Header.Get("Location"), string(b)
 }
 
-// cambiar hace POST /cuenta/clave con el origen dado ("" = el propio servidor).
+// cambiar does POST /cuenta/clave with the given origin ("" = the server itself).
 func (e *entorno45) cambiar(t *testing.T, token, origen string, actual, nueva, repetir string) (*http.Response, string) {
 	t.Helper()
 	if origen == "" {
@@ -108,7 +108,7 @@ func (e *entorno45) sirveClave(clave string) bool {
 	return ok
 }
 
-// etiqueta45 devuelve el tag <input ...> que contiene name="nombre".
+// etiqueta45 returns the <input ...> tag that contains name="nombre".
 func etiqueta45(html, nombre string) string {
 	i := strings.Index(html, `name="`+nombre+`"`)
 	if i < 0 {
@@ -122,7 +122,7 @@ func etiqueta45(html, nombre string) string {
 	return html[ini : i+fin+1]
 }
 
-// CA-1: GET /cuenta muestra usuario, rol, casillas disabled y formulario; sin sesión redirige.
+// GET /cuenta shows user, role, disabled checkboxes and the form; without a session it redirects.
 func TestCuentaMuestraDatosYFormulario(t *testing.T) {
 	e := nuevoEntorno45(t)
 	casos := []struct {
@@ -135,60 +135,60 @@ func TestCuentaMuestraDatosYFormulario(t *testing.T) {
 	for _, c := range casos {
 		estado, _, html := e.get(t, "/cuenta", c.token)
 		if estado != http.StatusOK {
-			t.Fatalf("%s: estado %d", c.usuario, estado)
+			t.Fatalf("%s: status %d", c.usuario, estado)
 		}
 		if !strings.Contains(html, c.usuario) || !strings.Contains(html, c.rol) {
-			t.Errorf("%s: falta usuario o rol %q", c.usuario, c.rol)
+			t.Errorf("%s: missing user or role %q", c.usuario, c.rol)
 		}
 		for nombre, marcada := range c.marcadas {
 			tag := etiqueta45(html, nombre)
 			if tag == "" {
-				t.Errorf("%s: falta la casilla %s", c.usuario, nombre)
+				t.Errorf("%s: missing checkbox %s", c.usuario, nombre)
 				continue
 			}
 			if !strings.Contains(tag, "disabled") {
-				t.Errorf("%s: casilla %s no está disabled: %s", c.usuario, nombre, tag)
+				t.Errorf("%s: checkbox %s is not disabled: %s", c.usuario, nombre, tag)
 			}
 			if strings.Contains(tag, "checked") != marcada {
-				t.Errorf("%s: casilla %s marcada=%t esperado %t: %s", c.usuario, nombre, strings.Contains(tag, "checked"), marcada, tag)
+				t.Errorf("%s: checkbox %s checked=%t want %t: %s", c.usuario, nombre, strings.Contains(tag, "checked"), marcada, tag)
 			}
 		}
 		if !strings.Contains(html, "/cuenta/clave") || !strings.Contains(strings.ToLower(html), `method="post"`) {
-			t.Errorf("%s: falta el formulario POST a /cuenta/clave", c.usuario)
+			t.Errorf("%s: missing POST form to /cuenta/clave", c.usuario)
 		}
 		for _, campo := range []string{"actual", "nueva", "repetir"} {
 			if etiqueta45(html, campo) == "" {
-				t.Errorf("%s: falta el campo %s", c.usuario, campo)
+				t.Errorf("%s: missing field %s", c.usuario, campo)
 			}
 		}
 	}
 	estado, loc, _ := e.get(t, "/cuenta", "")
 	if estado != http.StatusSeeOther || loc != "/login" {
-		t.Errorf("sin sesión: %d -> %q", estado, loc)
+		t.Errorf("without a session: %d -> %q", estado, loc)
 	}
 }
 
-// CA-2: sin mismo origen, 403 y no cambia nada.
+// Without same origin: 403 and nothing changes.
 func TestCuentaClaveOtroOrigen403(t *testing.T) {
 	e := nuevoEntorno45(t)
 	r, _ := e.cambiar(t, e.tokAna, "http://otro.example", "claveanterior", "nuevaclave1", "nuevaclave1")
 	if r.StatusCode != http.StatusForbidden {
-		t.Fatalf("estado %d, esperado 403", r.StatusCode)
+		t.Fatalf("status %d, want 403", r.StatusCode)
 	}
 	if !e.sirveClave("claveanterior") || e.sirveClave("nuevaclave1") {
-		t.Error("la contraseña no debía cambiar")
+		t.Error("the password should not have changed")
 	}
 	if !e.a.Valida(e.tokAna) {
-		t.Error("la sesión debía seguir válida")
+		t.Error("the session should still be valid")
 	}
 }
 
-// CA-3: cambio correcto con rotación de sesiones y perfil conservado.
+// Successful change with session rotation and profile kept.
 func TestCuentaClaveCambioCorrecto(t *testing.T) {
 	e := nuevoEntorno45(t)
 	r, _ := e.cambiar(t, e.tokAna, "", "claveanterior", "nuevaclave1", "nuevaclave1")
 	if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/cuenta" {
-		t.Fatalf("obtenido %d -> %q", r.StatusCode, r.Header.Get("Location"))
+		t.Fatalf("got %d -> %q", r.StatusCode, r.Header.Get("Location"))
 	}
 	var nueva string
 	for _, c := range r.Cookies() {
@@ -197,29 +197,29 @@ func TestCuentaClaveCambioCorrecto(t *testing.T) {
 		}
 	}
 	if nueva == "" || nueva == e.tokAna || nueva == e.tokAna2 {
-		t.Fatalf("falta cookie de sesión nueva: %q", nueva)
+		t.Fatalf("missing new session cookie: %q", nueva)
 	}
 	if !e.sirveClave("nuevaclave1") || e.sirveClave("claveanterior") {
-		t.Error("el login debe funcionar con la nueva y fallar con la anterior")
+		t.Error("login must work with the new password and fail with the old one")
 	}
 	if e.a.Valida(e.tokAna2) || e.a.Valida(e.tokAna) {
-		t.Error("las sesiones previas de la cuenta debían cerrarse")
+		t.Error("the account's previous sessions should have been closed")
 	}
 	if estado, loc, _ := e.get(t, "/cuenta", e.tokAna2); estado != http.StatusSeeOther || loc != "/login" {
-		t.Errorf("la segunda sesión previa aún da acceso: %d -> %q", estado, loc)
+		t.Errorf("the second earlier session still grants access: %d -> %q", estado, loc)
 	}
 	if estado, _, _ := e.get(t, "/cuenta", nueva); estado != http.StatusOK {
-		t.Errorf("con la cookie nueva: %d", estado)
+		t.Errorf("with the new cookie: %d", estado)
 	}
 	if _, perfil, ok := e.a.Sesion(nueva); !ok || perfil != e.perfil {
-		t.Errorf("perfil activo %d (ok=%t), esperado %d", perfil, ok, e.perfil)
+		t.Errorf("active profile %d (ok=%t), want %d", perfil, ok, e.perfil)
 	}
 	if !e.a.Valida(e.tokBeto) {
-		t.Error("la sesión de otra cuenta debía seguir válida")
+		t.Error("the other account's session should still be valid")
 	}
 }
 
-// CA-4: nueva corta o distinta de repetir da 400 con mensaje y no cambia nada.
+// A new password that is short or differs from the repeat gives 400 with a message and nothing changes.
 func TestCuentaClaveNuevaInvalida400(t *testing.T) {
 	e := nuevoEntorno45(t)
 	casos := []struct{ nombre, nueva, repetir string }{
@@ -229,40 +229,40 @@ func TestCuentaClaveNuevaInvalida400(t *testing.T) {
 	for _, c := range casos {
 		r, cuerpo := e.cambiar(t, e.tokAna, "", "claveanterior", c.nueva, c.repetir)
 		if r.StatusCode != http.StatusBadRequest {
-			t.Errorf("%s: estado %d, esperado 400", c.nombre, r.StatusCode)
+			t.Errorf("%s: status %d, want 400", c.nombre, r.StatusCode)
 		}
 		if strings.TrimSpace(cuerpo) == "" {
-			t.Errorf("%s: falta mensaje visible", c.nombre)
+			t.Errorf("%s: missing visible message", c.nombre)
 		}
 		if !e.sirveClave("claveanterior") || e.sirveClave(c.nueva) {
-			t.Errorf("%s: la contraseña no debía cambiar", c.nombre)
+			t.Errorf("%s: the password should not have changed", c.nombre)
 		}
 		if !e.a.Valida(e.tokAna) {
-			t.Errorf("%s: la sesión debía seguir válida", c.nombre)
+			t.Errorf("%s: the session should still be valid", c.nombre)
 		}
 	}
 }
 
-// CA-5: actual incorrecta da 400 y cuenta contra el límite por IP; superado, misma respuesta que el login.
+// A wrong current password gives 400 and counts against the per-IP limit; once exceeded, same response as login.
 func TestCuentaClaveActualIncorrectaYLimite(t *testing.T) {
 	e := nuevoEntorno45(t)
 	for i := 0; i < 5; i++ {
 		r, cuerpo := e.cambiar(t, e.tokAna, "", "mala", "nuevaclave1", "nuevaclave1")
 		if r.StatusCode != http.StatusBadRequest {
-			t.Fatalf("intento %d: estado %d, esperado 400", i+1, r.StatusCode)
+			t.Fatalf("attempt %d: status %d, want 400", i+1, r.StatusCode)
 		}
 		if strings.TrimSpace(cuerpo) == "" {
-			t.Fatalf("intento %d: falta mensaje visible", i+1)
+			t.Fatalf("attempt %d: missing visible message", i+1)
 		}
 		if !e.sirveClave("claveanterior") || !e.a.Valida(e.tokAna) {
-			t.Fatalf("intento %d: no debía cambiar nada", i+1)
+			t.Fatalf("attempt %d: nothing should change", i+1)
 		}
 	}
 	r, _ := e.cambiar(t, e.tokAna, "", "claveanterior", "nuevaclave1", "nuevaclave1")
 	if r.StatusCode != http.StatusTooManyRequests {
-		t.Fatalf("superado el límite: estado %d, esperado 429", r.StatusCode)
+		t.Fatalf("past the limit: status %d, want 429", r.StatusCode)
 	}
 	if !e.sirveClave("claveanterior") || e.sirveClave("nuevaclave1") {
-		t.Error("superado el límite la contraseña no debía cambiar")
+		t.Error("past the limit the password should not have changed")
 	}
 }

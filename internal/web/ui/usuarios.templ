@@ -2,27 +2,27 @@ package ui
 
 import "strconv"
 
-// AdminUsuarios lista las cuentas del servidor, una fila por cuenta.
+// AdminUsuarios lists the server accounts, one row per account.
 templ AdminUsuarios(css string, filas []UsuarioFila) {
-	@LayoutNuevoEn("Usuarios", css, "admin") {
+	@LayoutNuevoEn("Users", css, "admin") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">Usuarios</h1></div>
+			<div class="mk-admin-cab"><h1 class="dp-display">Users</h1></div>
 			@AdminSecciones("/admin/usuarios")
-			@marco("u-cuentas", "Cuentas") {
-				<a class="dp-btn primary" href="/admin/usuarios/nuevo">Nuevo usuario</a>
+			@marco("u-cuentas", "Accounts") {
+				<a class="dp-btn primary" href="/admin/usuarios/nuevo">New user</a>
 				if len(filas) == 0 {
-					<p class="dp-muted">Todavía no hay cuentas.</p>
+					<p class="dp-muted">No accounts yet.</p>
 				} else {
 					<table class="mk-tabla">
 						<thead>
 							<tr>
-								<th class="dp-label dp-dim">Usuario</th>
-								<th class="dp-label dp-dim">Rol</th>
-								<th class="dp-label dp-dim">Administrar</th>
-								<th class="dp-label dp-dim">Solicitar</th>
-								<th class="dp-label dp-dim">Aprobación automática</th>
-								<th class="dp-label dp-dim">Estado</th>
-								<th class="dp-label dp-dim">Perfiles</th>
+								<th class="dp-label dp-dim">Username</th>
+								<th class="dp-label dp-dim">Role</th>
+								<th class="dp-label dp-dim">Administer</th>
+								<th class="dp-label dp-dim">Request</th>
+								<th class="dp-label dp-dim">Auto-approve</th>
+								<th class="dp-label dp-dim">Status</th>
+								<th class="dp-label dp-dim">Profiles</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -30,9 +30,9 @@ templ AdminUsuarios(css string, filas []UsuarioFila) {
 								<tr>
 									<td><a href={ templ.URL("/admin/usuarios/" + strconv.FormatInt(f.ID, 10)) }>{ f.Usuario }</a></td>
 									<td><span class="dp-chip">{ f.Rol }</span></td>
-									<td><input type="checkbox" disabled checked?={ f.Administrar } aria-label="Administrar"/></td>
-									<td><input type="checkbox" disabled checked?={ f.Solicitar } aria-label="Solicitar"/></td>
-									<td><input type="checkbox" disabled checked?={ f.AutoAprobar } aria-label="Aprobación automática"/></td>
+									<td><input type="checkbox" disabled checked?={ f.Administrar } aria-label="Administer"/></td>
+									<td><input type="checkbox" disabled checked?={ f.Solicitar } aria-label="Request"/></td>
+									<td><input type="checkbox" disabled checked?={ f.AutoAprobar } aria-label="Auto-approve"/></td>
 									<td><span class="dp-label">{ f.Estado }</span></td>
 									<td><span class="dp-readout">{ strconv.Itoa(f.Perfiles) }</span></td>
 								</tr>

@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "github.com/PMolina00/maku/internal/store"
 
-// Biblioteca es la portada: héroe, filas y géneros; la búsqueda vive en /buscar.
+// Biblioteca is the home page: hero, rows and genres; search lives at /buscar.
 func Biblioteca(css string, p PortadaVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -56,7 +56,7 @@ func Biblioteca(css string, p PortadaVista) templ.Component {
 					ctx = templ.InitializeContext(ctx)
 					return nil
 				})
-				templ_7745c5c3_Err = estadoVacio("Sin títulos", "Tu biblioteca está vacía", "Todavía no se escaneó nada. Cuando termine el escaneo, tus títulos aparecen acá.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = estadoVacio("No titles", "Your library is empty", "Nothing has been scanned yet. Your titles will show up here when the scan finishes.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -75,11 +75,11 @@ func Biblioteca(css string, p PortadaVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = fila("Mi lista", p.MiLista).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = fila("My list", p.MiLista).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = fila("Añadido recientemente", p.Recientes).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = fila("Recently added", p.Recientes).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -87,11 +87,11 @@ func Biblioteca(css string, p PortadaVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = seccion("Películas", p.Peliculas).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = seccion("Movies", p.Peliculas).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = seccion("Sin clasificar", p.SinClasificar).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = seccion("Unclassified", p.SinClasificar).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -102,7 +102,7 @@ func Biblioteca(css string, p PortadaVista) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Inicio", css, "inicio").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Home", css, "inicio").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -110,7 +110,7 @@ func Biblioteca(css string, p PortadaVista) templ.Component {
 	})
 }
 
-// estadoVacio es el marco de "lista vacía" de los estados del sistema.
+// estadoVacio is the "empty list" frame of the system states.
 func estadoVacio(lampara, titulo, texto string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -184,7 +184,7 @@ func estadoVacio(lampara, titulo, texto string) templ.Component {
 	})
 }
 
-// heroe es el título destacado a todo el ancho.
+// heroe is the full-width featured title.
 func heroe(d DestacadoVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -294,12 +294,12 @@ func heroe(d DestacadoVista) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if d.Continuar {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "Seguí viendo")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "Keep watching")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "Destacado")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "Featured")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -358,7 +358,7 @@ func heroe(d DestacadoVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\">Continuar</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "\">Resume</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -376,7 +376,7 @@ func heroe(d DestacadoVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">Ver ficha</a>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">View details</a>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -389,7 +389,7 @@ func heroe(d DestacadoVista) templ.Component {
 	})
 }
 
-// rejillaTitulos es una sección con cuadrícula de carátulas.
+// rejillaTitulos is a section with a grid of covers.
 func rejillaTitulos(nombre string, ts []store.TituloLista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -466,7 +466,7 @@ func rejillaTitulos(nombre string, ts []store.TituloLista) templ.Component {
 	})
 }
 
-// seccion es una fila con scroll, o cuadrícula si hay muchos títulos.
+// seccion is a scrolling row, or a grid if there are many titles.
 func seccion(nombre string, ts []store.TituloLista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -499,7 +499,7 @@ func seccion(nombre string, ts []store.TituloLista) templ.Component {
 	})
 }
 
-// fila es una fila horizontal de carátulas 2:3.
+// fila is a horizontal row of 2:3 covers.
 func fila(nombre string, ts []store.TituloLista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -576,7 +576,7 @@ func fila(nombre string, ts []store.TituloLista) templ.Component {
 	})
 }
 
-// tarjetaTitulo es una carátula 2:3: el póster o, sin imágenes, una carátula generativa con el nombre.
+// tarjetaTitulo is a 2:3 cover: the poster or, without images, a generative cover with the name.
 func tarjetaTitulo(t store.TituloLista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -741,7 +741,7 @@ func tarjetaTitulo(t store.TituloLista) templ.Component {
 	})
 }
 
-// continuarViendo es la fila de archivos empezados, con tarjetas 16:9 y barra de progreso.
+// continuarViendo is the row of started files, with 16:9 cards and a progress bar.
 func continuarViendo(cs []ContinuarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -760,7 +760,7 @@ func continuarViendo(cs []ContinuarVista) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if len(cs) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "<section class=\"mk-bloque\" aria-labelledby=\"s-continuar-viendo\"><div class=\"mk-sec\"><h2 id=\"s-continuar-viendo\">Continuar viendo</h2></div><ul class=\"mk-row\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "<section class=\"mk-bloque\" aria-labelledby=\"s-continuar-viendo\"><div class=\"mk-sec\"><h2 id=\"s-continuar-viendo\">Continue watching</h2></div><ul class=\"mk-row\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -894,7 +894,7 @@ func continuarViendo(cs []ContinuarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, " de ")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 65, " of ")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -921,7 +921,7 @@ func continuarViendo(cs []ContinuarVista) templ.Component {
 	})
 }
 
-// generos son los chips para explorar por género.
+// generos are the chips to browse by genre.
 func generos(p PortadaVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -940,7 +940,7 @@ func generos(p PortadaVista) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if len(p.Generos) > 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "<section class=\"mk-bloque\" aria-labelledby=\"s-explorar\"><div class=\"mk-sec\"><h2 id=\"s-explorar\">Explorar por género</h2></div><ul class=\"mk-chips mk-chips-pad\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 68, "<section class=\"mk-bloque\" aria-labelledby=\"s-explorar\"><div class=\"mk-sec\"><h2 id=\"s-explorar\">Browse by genre</h2></div><ul class=\"mk-chips mk-chips-pad\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

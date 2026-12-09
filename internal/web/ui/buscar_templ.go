@@ -15,7 +15,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// iconoLupa es la lupa de los campos de búsqueda.
+// iconoLupa is the magnifier icon of the search fields.
 func iconoLupa() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -41,7 +41,7 @@ func iconoLupa() templ.Component {
 	})
 }
 
-// Buscar es la página /buscar: campo grande, chips de género y resultados (buscar.js los actualiza al escribir).
+// Buscar is the /buscar page: large field, genre chips and results (buscar.js updates them while typing).
 func Buscar(css string, v BuscarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -71,7 +71,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"mk-resultados mk-buscar\"><h1 class=\"mk-solo-lectores\">Buscar</h1><div class=\"mk-buscar-cab\"><form id=\"buscar\" class=\"mk-busca grande\" method=\"get\" action=\"/buscar\" role=\"search\"><label class=\"dp-field\" for=\"q\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"mk-resultados mk-buscar\"><h1 class=\"mk-solo-lectores\">Search</h1><div class=\"mk-buscar-cab\"><form id=\"buscar\" class=\"mk-busca grande\" method=\"get\" action=\"/buscar\" role=\"search\"><label class=\"dp-field\" for=\"q\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -79,7 +79,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span class=\"mk-solo-lectores\">Buscar títulos</span> <input id=\"q\" type=\"search\" name=\"q\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<span class=\"mk-solo-lectores\">Search titles</span> <input id=\"q\" type=\"search\" name=\"q\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -92,7 +92,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" placeholder=\"Buscar títulos\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"search\" enterkeyhint=\"search\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "\" placeholder=\"Search titles\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"search\" enterkeyhint=\"search\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -102,7 +102,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "> <button id=\"q-borrar\" class=\"mk-borrar\" type=\"button\" aria-label=\"Borrar texto\" hidden><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"></path></svg></button></label> <input type=\"hidden\" name=\"genero\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "> <button id=\"q-borrar\" class=\"mk-borrar\" type=\"button\" aria-label=\"Clear text\" hidden><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6L6 18\"></path></svg></button></label> <input type=\"hidden\" name=\"genero\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -115,7 +115,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\"> <button class=\"mk-solo-lectores\" type=\"submit\">Buscar</button></form></div><p id=\"anuncio\" class=\"mk-solo-lectores\" role=\"status\" aria-live=\"polite\"></p><div id=\"resultados\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\"> <button class=\"mk-solo-lectores\" type=\"submit\">Search</button></form></div><p id=\"anuncio\" class=\"mk-solo-lectores\" role=\"status\" aria-live=\"polite\"></p><div id=\"resultados\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -129,7 +129,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Buscar", css, "buscar").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Search", css, "buscar").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -137,7 +137,7 @@ func Buscar(css string, v BuscarVista) templ.Component {
 	})
 }
 
-// ResultadosBuscar es el fragmento de resultados: lo pinta la página completa y lo devuelve ?parcial=1.
+// ResultadosBuscar is the results fragment: rendered by the full page and returned by ?parcial=1.
 func ResultadosBuscar(v BuscarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -187,18 +187,18 @@ func ResultadosBuscar(v BuscarVista) templ.Component {
 				ctx = templ.InitializeContext(ctx)
 				return nil
 			})
-			templ_7745c5c3_Err = estadoVacio("Sin títulos", "Tu biblioteca está vacía", "Todavía no se escaneó nada. Cuando termine el escaneo, tus títulos aparecen acá.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = estadoVacio("No titles", "Your library is empty", "Nothing has been scanned yet. Your titles will show up here when the scan finishes.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var8), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		} else {
 			if v.Explorando() {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<h2 class=\"dp-label dp-muted\">Explorar por género</h2>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<h2 class=\"dp-label dp-muted\">Browse by genre</h2>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " <nav aria-label=\"Géneros\"><ul class=\"mk-chips\"><li><a class=\"mk-chip\" href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " <nav aria-label=\"Genres\"><ul class=\"mk-chips\"><li><a class=\"mk-chip\" href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -221,7 +221,7 @@ func ResultadosBuscar(v BuscarVista) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, ">Todos</a></li>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, ">All</a></li>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -297,13 +297,13 @@ func ResultadosBuscar(v BuscarVista) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div><a class=\"dp-btn ghost\" href=\"/buscar\">Limpiar búsqueda</a></div>")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, "<div><a class=\"dp-btn ghost\" href=\"/buscar\">Clear search</a></div>")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = estadoVacio("Sin resultados", "No encontramos nada", "Probá con otro nombre o quitá el filtro de género.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = estadoVacio("No results", "Nothing found", "Try another name or remove the genre filter.").Render(templ.WithChildren(ctx, templ_7745c5c3_Var13), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -338,7 +338,7 @@ func ResultadosBuscar(v BuscarVista) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">¿No está? Solicitalo</a></p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 27, "\">Not here? Request it</a></p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -351,7 +351,7 @@ func ResultadosBuscar(v BuscarVista) templ.Component {
 	})
 }
 
-// Sugerencias es el fragmento del panel flotante de la barra: opciones de un listbox.
+// Sugerencias is the search bar dropdown fragment: options of a listbox.
 func Sugerencias(v SugerenciasVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -370,7 +370,7 @@ func Sugerencias(v SugerenciasVista) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		if len(v.Titulos) == 0 {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"mk-sug-vacio\" role=\"option\" aria-disabled=\"true\">Sin resultados</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 29, "<div class=\"mk-sug-vacio\" role=\"option\" aria-disabled=\"true\">No results</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -394,7 +394,7 @@ func Sugerencias(v SugerenciasVista) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\">Ver todos los resultados</a>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "\">See all results</a>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -402,7 +402,7 @@ func Sugerencias(v SugerenciasVista) templ.Component {
 	})
 }
 
-// sugerencia es una fila compacta: miniatura, nombre y "año · tipo".
+// sugerencia is a compact row: thumbnail, name and "year · type".
 func sugerencia(i int, t store.TituloLista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -544,7 +544,7 @@ func sugerencia(i int, t store.TituloLista) templ.Component {
 	})
 }
 
-// campoBarra es el campo de la barra superior (solo en pantallas anchas): abre el panel de sugerencias al escribir.
+// campoBarra is the top bar search field (wide screens only): typing opens the suggestions dropdown.
 func campoBarra() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -570,7 +570,7 @@ func campoBarra() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<span class=\"mk-solo-lectores\">Buscar títulos</span> <input id=\"q-bar\" type=\"search\" name=\"q\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"sug\" aria-autocomplete=\"list\" placeholder=\"Buscar títulos  ( / )\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"search\" enterkeyhint=\"search\"></label><div id=\"sug\" class=\"dp-frame mk-sug\" role=\"listbox\" aria-label=\"Sugerencias\" hidden></div></form>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 44, "<span class=\"mk-solo-lectores\">Search titles</span> <input id=\"q-bar\" type=\"search\" name=\"q\" role=\"combobox\" aria-expanded=\"false\" aria-controls=\"sug\" aria-autocomplete=\"list\" placeholder=\"Search titles  ( / )\" maxlength=\"100\" autocomplete=\"off\" autocapitalize=\"off\" spellcheck=\"false\" inputmode=\"search\" enterkeyhint=\"search\"></label><div id=\"sug\" class=\"dp-frame mk-sug\" role=\"listbox\" aria-label=\"Suggestions\" hidden></div></form>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

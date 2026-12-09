@@ -19,34 +19,34 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Flujo por HTTP: Radarr falla la primera vez; otra cuenta recibe 403 sin llamadas;
-// la lista solo muestra el formulario en la fallida; la dueña reintenta y queda enviada.
+// Flow over HTTP: Radarr fails the first time; another account gets 403 with no calls;
+// the list shows the form only on the failed request; the owner retries and it becomes sent.
 func TestReintentarFlujoHTTP(t *testing.T) {
 	e := montarP64(t, false)
 	id := e.nueva(t, e.sofiID, "pendiente", "")
 	otra := e.nueva(t, e.sofiID, "pendiente", "")
 	_ = e.svc.Aprobar(context.Background(), id)
 	if got := e.estado(t, id); got != "fallida" {
-		t.Fatalf("estado %q, quería fallida", got)
+		t.Fatalf("state %q, want failed", got)
 	}
 	if est, _, _ := e.reintentar(t, e.luis, id, ""); est != http.StatusForbidden {
-		t.Errorf("otra cuenta: estado %d, quería 403", est)
+		t.Errorf("another account: status %d, want 403", est)
 	}
 	if n := atomic.LoadInt32(e.llamada); n != 1 {
-		t.Errorf("llamadas tras el 403: %d, quería 1", n)
+		t.Errorf("calls after the 403: %d, want 1", n)
 	}
 	p := e.lista(t, e.sofi)
 	if !strings.Contains(p, fmt.Sprintf(`action="/solicitudes/%d/reintentar"`, id)) {
-		t.Errorf("la fallida no tiene el formulario")
+		t.Errorf("the failed request has no form")
 	}
 	if strings.Contains(p, fmt.Sprintf(`action="/solicitudes/%d/reintentar"`, otra)) {
-		t.Errorf("la pendiente tiene formulario")
+		t.Errorf("the pending request has a form")
 	}
 	if est, loc, _ := e.reintentar(t, e.sofi, id, ""); est != http.StatusSeeOther || loc != "/solicitudes" {
-		t.Errorf("estado %d Location %q, quería 303 y /solicitudes", est, loc)
+		t.Errorf("status %d Location %q, want 303 and /solicitudes", est, loc)
 	}
 	if got := e.estado(t, id); got != "enviada" {
-		t.Errorf("estado %q, quería enviada", got)
+		t.Errorf("state %q, want sent", got)
 	}
 }
 
@@ -55,7 +55,7 @@ type radarrNada struct{}
 func (radarrNada) Agregar(context.Context, int64) error { return nil }
 func (radarrNada) Comprobar(context.Context) error      { return nil }
 
-// Un id no numérico da 404.
+// A non-numeric id gives 404.
 func TestReintentarIDInvalido(t *testing.T) {
 	st, err := store.Abrir(t.TempDir() + "/r.db")
 	if err != nil {
@@ -88,6 +88,6 @@ func TestReintentarIDInvalido(t *testing.T) {
 	}
 	r.Body.Close()
 	if r.StatusCode != http.StatusNotFound {
-		t.Errorf("estado %d, quería 404", r.StatusCode)
+		t.Errorf("status %d, want 404", r.StatusCode)
 	}
 }

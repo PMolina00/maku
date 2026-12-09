@@ -33,11 +33,11 @@ func TestImg(t *testing.T) {
 
 	r, cuerpo := pedir(t, srv.URL+"/img/5/poster.jpg", ck, "")
 	if r.StatusCode != 200 || cuerpo != "JPEG" || r.Header.Get("Cache-Control") != "private, max-age=86400" {
-		t.Fatalf("con sesión: %d %q %q", r.StatusCode, cuerpo, r.Header.Get("Cache-Control"))
+		t.Fatalf("with a session: %d %q %q", r.StatusCode, cuerpo, r.Header.Get("Cache-Control"))
 	}
 	for _, ruta := range []string{"/img/5/fondo.jpg", "/img/abc/poster.jpg", "/img/..%2f5/poster.jpg"} {
 		if r, _ := pedir(t, srv.URL+ruta, ck, ""); r.StatusCode != 404 {
-			t.Errorf("%s = %d, quería 404", ruta, r.StatusCode)
+			t.Errorf("%s = %d, want 404", ruta, r.StatusCode)
 		}
 	}
 	cl := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -47,7 +47,7 @@ func TestImg(t *testing.T) {
 	}
 	resp.Body.Close()
 	if resp.StatusCode == 200 {
-		t.Fatalf("sin sesión devolvió 200")
+		t.Fatalf("without a session it returned 200")
 	}
 }
 
@@ -69,11 +69,11 @@ func TestImgEpisodio(t *testing.T) {
 	t.Cleanup(srv.Close)
 
 	if r, c := pedir(t, srv.URL+"/img/5/ep/1x2.jpg", ck, ""); r.StatusCode != 200 || c != "STILL" {
-		t.Fatalf("con sesión: %d %q", r.StatusCode, c)
+		t.Fatalf("with a session: %d %q", r.StatusCode, c)
 	}
 	for _, ruta := range []string{"/img/5/ep/x.jpg", "/img/5/ep/1x2.png", "/img/5/ep/..%2fposter.jpg", "/img/5/ep/1x2.jpg.tmp", "/img/5/ep/9x9.jpg"} {
 		if r, _ := pedir(t, srv.URL+ruta, ck, ""); r.StatusCode != 404 {
-			t.Errorf("%s = %d, quería 404", ruta, r.StatusCode)
+			t.Errorf("%s = %d, want 404", ruta, r.StatusCode)
 		}
 	}
 	cl := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -83,6 +83,6 @@ func TestImgEpisodio(t *testing.T) {
 	}
 	resp.Body.Close()
 	if resp.StatusCode == 200 {
-		t.Fatalf("sin sesión devolvió 200")
+		t.Fatalf("without a session it returned 200")
 	}
 }

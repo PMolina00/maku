@@ -9,7 +9,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// El alta valida usuario, clave, rol y repetidos: 400 con mensaje y sin cambios, o 303.
+// Sign-up validates user, password, role and duplicates: 400 with a message and no changes, or 303.
 func TestUsuariosAltaValidacion(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	if _, err := st.CrearCuenta(store.Cuenta{Usuario: "sofi", Hash: "x", Rol: "usuario", Activa: true, Creada: 1}); err != nil {
@@ -20,15 +20,15 @@ func TestUsuariosAltaValidacion(t *testing.T) {
 		estado                      int
 		campo                       string
 	}{
-		{"corto", "ab", "clave1234", "usuario", 400, "usuario"},
-		{"33 caracteres", strings.Repeat("a", 33), "clave1234", "usuario", 400, "usuario"},
-		{"espacio", "so fi", "clave1234", "usuario", 400, "usuario"},
-		{"signo", "sofi!", "clave1234", "usuario", 400, "usuario"},
-		{"clave de 7", "nuevo", "1234567", "usuario", 400, "clave"},
-		{"clave de 73 bytes", "nuevo", strings.Repeat("c", 73), "usuario", 400, "clave"},
-		{"rol root", "nuevo", "clave1234", "root", 400, "rol"},
-		{"admin repetido", "admin", "clave1234", "usuario", 400, "usuario"},
-		{"SOFI repetido", "SOFI", "clave1234", "usuario", 400, "usuario"},
+		{"corto", "ab", "clave1234", "usuario", 400, "username"},
+		{"33 caracteres", strings.Repeat("a", 33), "clave1234", "usuario", 400, "username"},
+		{"espacio", "so fi", "clave1234", "usuario", 400, "username"},
+		{"signo", "sofi!", "clave1234", "usuario", 400, "username"},
+		{"clave de 7", "nuevo", "1234567", "usuario", 400, "password"},
+		{"clave de 73 bytes", "nuevo", strings.Repeat("c", 73), "usuario", 400, "password"},
+		{"rol root", "nuevo", "clave1234", "root", 400, "role"},
+		{"admin repetido", "admin", "clave1234", "usuario", 400, "username"},
+		{"SOFI repetido", "SOFI", "clave1234", "usuario", 400, "username"},
 		{"3 caracteres", "abc", "clave1234", "usuario", 303, ""},
 		{"32 caracteres", strings.Repeat("b", 32), "clave1234", "usuario", 303, ""},
 		{"signos válidos", "a.b-c_1", "12345678", "usuario", 303, ""},
@@ -48,12 +48,12 @@ func TestUsuariosAltaValidacion(t *testing.T) {
 			}
 			defer r.Body.Close()
 			if r.StatusCode != c.estado {
-				t.Fatalf("estado %d, quería %d", r.StatusCode, c.estado)
+				t.Fatalf("status %d, want %d", r.StatusCode, c.estado)
 			}
 			despues, _ := st.ListarCuentas()
 			if c.estado == 303 {
 				if len(despues) != len(antes)+1 {
-					t.Errorf("no se creó la cuenta")
+					t.Errorf("the account was not created")
 				}
 				return
 			}
@@ -66,17 +66,17 @@ func TestUsuariosAltaValidacion(t *testing.T) {
 					break
 				}
 			}
-			if !strings.Contains(b.String(), "El "+c.campo) && !strings.Contains(b.String(), "La "+c.campo) && !strings.Contains(b.String(), "Ese usuario") {
-				t.Errorf("el HTML no trae el mensaje del campo %s", c.campo)
+			if !strings.Contains(b.String(), "The "+c.campo) && !strings.Contains(b.String(), "That username") {
+				t.Errorf("the HTML does not carry the message for field %s", c.campo)
 			}
 			if len(despues) != len(antes) {
-				t.Errorf("cambió la tabla de cuentas")
+				t.Errorf("the accounts table changed")
 			}
 		})
 	}
 }
 
-// Las cuentas salen ordenadas por usuario sin distinguir mayúsculas.
+// Accounts are sorted by username, case-insensitively.
 func TestUsuariosOrdenSinMayusculas(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	for _, u := range []string{"Zeta", "sofi", "beto"} {
@@ -89,7 +89,7 @@ func TestUsuariosOrdenSinMayusculas(t *testing.T) {
 	for _, u := range []string{">admin<", ">beto<", ">sofi<", ">Zeta<"} {
 		i := strings.Index(cuerpo, u)
 		if i <= pos {
-			t.Fatalf("%s fuera de orden (pos %d, anterior %d)", u, i, pos)
+			t.Fatalf("%s out of order (pos %d, previous %d)", u, i, pos)
 		}
 		pos = i
 	}

@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// D7: sin color no se emite style (antes salía style="background:;"); con color, sí.
+// Without a color no style is emitted; with a color, it is.
 func TestPerfilesSinColorNoEmitenStyle(t *testing.T) {
 	for color, quiere := range map[string]string{"": "", "#aa22cc": `style="background:#aa22cc;"`} {
 		var sb strings.Builder
@@ -17,20 +17,20 @@ func TestPerfilesSinColorNoEmitenStyle(t *testing.T) {
 		}
 		h := sb.String()
 		if strings.Contains(h, "background:;") {
-			t.Errorf("color %q: se emitió un style vacío", color)
+			t.Errorf("color %q: an empty style was emitted", color)
 		}
 		for _, clase := range []string{"mk-menu-usuario-chip", "mk-perfil-btn"} {
 			i := strings.Index(h, clase)
 			if i < 0 {
-				t.Fatalf("color %q: falta %s", color, clase)
+				t.Fatalf("color %q: missing %s", color, clase)
 			}
 			etiqueta := h[i:]
 			etiqueta = etiqueta[:strings.Index(etiqueta, ">")]
 			if quiere == "" && strings.Contains(etiqueta, "style=") {
-				t.Errorf("color %q: %s lleva style: %q", color, clase, etiqueta)
+				t.Errorf("color %q: %s has a style: %q", color, clase, etiqueta)
 			}
 			if quiere != "" && !strings.Contains(etiqueta, quiere) {
-				t.Errorf("color %q: %s sin %s: %q", color, clase, quiere, etiqueta)
+				t.Errorf("color %q: %s without %s: %q", color, clase, quiere, etiqueta)
 			}
 		}
 	}

@@ -21,7 +21,7 @@ func TestVisitanteDeCuenta(t *testing.T) {
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
 			if got := visitanteDeCuenta(c.cuenta); got != c.want {
-				t.Errorf("got %+v, quería %+v", got, c.want)
+				t.Errorf("got %+v, want %+v", got, c.want)
 			}
 		})
 	}

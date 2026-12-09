@@ -87,43 +87,40 @@ func (e *entornoP41) perfilActivo(t *testing.T) int64 {
 	t.Helper()
 	_, perfil, ok := e.a.Sesion(e.token)
 	if !ok {
-		t.Fatal("la sesión dejó de ser válida")
+		t.Fatal("the session stopped being valid")
 	}
 	return perfil
 }
 
-// CA-3
-func TestAceptacionP41CA3PantallaPerfiles(t *testing.T) {
+func TestAceptacionPantallaPerfiles(t *testing.T) {
 	e := nuevoEntornoP41(t)
 	estado, _, cuerpo := e.peticion(t, "GET", "/perfiles", "", nil)
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d, quería 200", estado)
+		t.Fatalf("status %d, want 200", estado)
 	}
-	for _, s := range []string{"¿Quién mira?", "Anita Uno", "Anita Dos"} {
+	for _, s := range []string{"Who&#39;s watching?", "Anita Uno", "Anita Dos"} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("el HTML no contiene %q", s)
+			t.Errorf("the HTML does not contain %q", s)
 		}
 	}
 	if strings.Contains(cuerpo, "Betito Ajeno") {
-		t.Error("el HTML muestra un perfil de otra cuenta")
+		t.Error("the HTML shows a profile of another account")
 	}
 }
 
-// CA-4
-func TestAceptacionP41CA4ElegirPerfil(t *testing.T) {
+func TestAceptacionElegirPerfil(t *testing.T) {
 	e := nuevoEntornoP41(t)
 	estado, cab, _ := e.peticion(t, "POST", "/perfiles/elegir", e.srv.URL,
 		url.Values{"perfil": {strconv.FormatInt(e.propio2, 10)}})
 	if estado != http.StatusSeeOther || cab.Get("Location") != "/" {
-		t.Errorf("estado %d Location %q, quería 303 y /", estado, cab.Get("Location"))
+		t.Errorf("status %d Location %q, want 303 and /", estado, cab.Get("Location"))
 	}
 	if got := e.perfilActivo(t); got != e.propio2 {
-		t.Errorf("perfil activo %d, quería %d", got, e.propio2)
+		t.Errorf("active profile %d, want %d", got, e.propio2)
 	}
 }
 
-// CA-5
-func TestAceptacionP41CA5ElegirRechazado(t *testing.T) {
+func TestAceptacionElegirRechazado(t *testing.T) {
 	casos := []struct {
 		nombre string
 		origen func(e *entornoP41) string
@@ -141,10 +138,10 @@ func TestAceptacionP41CA5ElegirRechazado(t *testing.T) {
 			estado, _, _ := e.peticion(t, "POST", "/perfiles/elegir", c.origen(e),
 				url.Values{"perfil": {strconv.FormatInt(c.perfil(e), 10)}})
 			if estado != http.StatusForbidden {
-				t.Errorf("estado %d, quería 403", estado)
+				t.Errorf("status %d, want 403", estado)
 			}
 			if got := e.perfilActivo(t); got != e.propio {
-				t.Errorf("perfil activo %d, quería %d", got, e.propio)
+				t.Errorf("active profile %d, want %d", got, e.propio)
 			}
 		})
 	}

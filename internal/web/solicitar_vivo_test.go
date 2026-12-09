@@ -6,26 +6,26 @@ import (
 	"testing"
 )
 
-// TestSolicitarJSContenidoV204 comprueba que el script publicado trae los comportamientos de la búsqueda en vivo.
-func TestSolicitarJSContenidoV204(t *testing.T) {
+// TestSolicitarJSContenido checks that the published script carries the live search behaviours.
+func TestSolicitarJSContenido(t *testing.T) {
 	estado, js := entornoTarjetas(t)("/assets/solicitar.js")
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d, quería 200", estado)
+		t.Fatalf("status %d, want 200", estado)
 	}
 	for nombre, quiere := range map[string]string{
-		"espera":     "300",
-		"umbral":     "texto.length < 2",
-		"cancelar":   "AbortController",
-		"parcial":    "parcial=1",
-		"url":        "history.replaceState",
-		"vacío":      "/solicitar?parcial=1",
-		"fallo":      "/solicitar?q=",
-		"anuncio":    "sol-anuncio",
-		"resultados": "sol-resultados",
-		"cancelado":  "AbortError",
+		"wait":      "300",
+		"threshold": "texto.length < 2",
+		"cancel":    "AbortController",
+		"partial":   "parcial=1",
+		"url":       "history.replaceState",
+		"empty":     "/solicitar?parcial=1",
+		"failure":   "/solicitar?q=",
+		"notice":    "sol-anuncio",
+		"results":   "sol-resultados",
+		"cancelled": "AbortError",
 	} {
 		if !strings.Contains(js, quiere) {
-			t.Errorf("%s: solicitar.js no contiene %q", nombre, quiere)
+			t.Errorf("%s: solicitar.js does not contain %q", nombre, quiere)
 		}
 	}
 }

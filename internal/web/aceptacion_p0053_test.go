@@ -20,14 +20,14 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// agregadorP53 es un destino de pruebas: Comprobar devuelve err.
+// agregadorP53 is a fake destination: Comprobar returns err.
 type agregadorP53 struct{ err error }
 
 func (agregadorP53) Agregar(context.Context, int64) error { return nil }
 func (a agregadorP53) Comprobar(context.Context) error    { return a.err }
 
-// paginaAdminP53 monta /admin con el servicio de solicitudes dado, siembra solicitudes
-// por estado y devuelve el código y el HTML de GET /admin con sesión admin.
+// paginaAdminP53 mounts /admin with the given requests service, seeds requests
+// by status and returns the code and HTML of GET /admin with an admin session.
 func paginaAdminP53(t *testing.T, radarr, sonarr solicitud.Agregador, estados []string) (int, string) {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p53.db")
@@ -62,35 +62,35 @@ func paginaAdminP53(t *testing.T, radarr, sonarr solicitud.Agregador, estados []
 	return r.StatusCode, cuerpo
 }
 
-// V2-24: /admin ya no muestra el estado de Radarr/Sonarr (está en Conexiones).
-// Antes (S-14) comprobaba esas líneas y las pendientes en /admin; ahora comprueba que no están.
+// /admin no longer shows the Radarr/Sonarr status (it lives under Connections).
+// It used to check those lines and the pending ones on /admin; now it checks they are absent.
 func comprobarSinSolicitudesP53(t *testing.T, codigo int, cuerpo string) {
 	t.Helper()
 	if codigo != 200 {
-		t.Fatalf("estado %d, quería 200", codigo)
+		t.Fatalf("status %d, want 200", codigo)
 	}
-	for _, s := range []string{"Panel", "Apariencia", `href="/admin/conexiones"`} {
+	for _, s := range []string{"Dashboard", "Appearance", `href="/admin/conexiones"`} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("la página no contiene %q", s)
+			t.Errorf("the page does not contain %q", s)
 		}
 	}
 	for _, s := range []string{"Radarr:", "Sonarr:", "Pendientes: "} {
 		if strings.Contains(cuerpo, s) {
-			t.Errorf("la página contiene %q", s)
+			t.Errorf("the page contains %q", s)
 		}
 	}
 }
 
-// CA-1 (conectado, sin configurar) y CA-4 (caídos): /admin no tiene la sección Solicitudes.
-func TestAceptacionP53CA1SinSeccionSolicitudes(t *testing.T) {
+// Connected (not configured) and down: /admin has no Requests section.
+func TestAceptacionSinSeccionSolicitudes(t *testing.T) {
 	codigo, cuerpo := paginaAdminP53(t, agregadorP53{}, nil, []string{"pendiente", "enviada"})
 	comprobarSinSolicitudesP53(t, codigo, cuerpo)
 	codigo, cuerpo = paginaAdminP53(t,
-		agregadorP53{err: errors.New("radarr caido")}, agregadorP53{err: errors.New("sonarr caido")}, nil)
+		agregadorP53{err: errors.New("radarr down")}, agregadorP53{err: errors.New("sonarr down")}, nil)
 	comprobarSinSolicitudesP53(t, codigo, cuerpo)
 }
 
-// lentoP53 cuenta sus llamadas a Comprobar y tarda 10 s.
+// lentoP53 counts its calls to Comprobar and takes 10 s.
 type lentoP53 struct{ llamadas *atomic.Int32 }
 
 func (lentoP53) Agregar(context.Context, int64) error { return nil }
@@ -103,12 +103,12 @@ func (l lentoP53) Comprobar(ctx context.Context) error {
 	return nil
 }
 
-// CA-2: cargar /admin no llama a Comprobar y responde en menos de 2 s.
-func TestAceptacionP53CA2NoEspera(t *testing.T) {
+// Loading /admin does not call Comprobar and answers in under 2 s.
+func TestAceptacionNoEspera(t *testing.T) {
 	var n atomic.Int32
 	ini := time.Now()
 	codigo, _ := paginaAdminP53(t, lentoP53{&n}, lentoP53{&n}, nil)
 	if codigo != 200 || time.Since(ini) > 2*time.Second || n.Load() != 0 {
-		t.Fatalf("estado %d en %v con %d llamadas", codigo, time.Since(ini), n.Load())
+		t.Fatalf("status %d in %v with %d calls", codigo, time.Since(ini), n.Load())
 	}
 }

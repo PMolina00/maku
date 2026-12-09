@@ -7,25 +7,25 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// ItemLista es un elemento de la lista de una sección del panel; con Href es un enlace.
+// ItemLista is an item of a dashboard section list; with Href it is a link.
 type ItemLista struct{ Texto, Href string }
 
-// CandidatoVista es un resultado de la búsqueda en TMDB.
+// CandidatoVista is a TMDB search result.
 type CandidatoVista struct {
 	ID                         int64
 	Titulo, Original, Sinopsis string
 	Anio                       int
 }
 
-// IdentificarVista es la página para corregir la identificación de un título.
+// IdentificarVista is the page to fix a title's identification.
 type IdentificarVista struct {
 	Title      store.Title
-	Nombre     string // título que se muestra (el identificado si lo hay)
+	Nombre     string // displayed title (the identified one if any)
 	TMDBActivo bool
-	Q, Anio    string // valores del formulario de búsqueda
+	Q, Anio    string // search form values
 	Buscado    bool
 	Candidatos []CandidatoVista
-	Aviso      string // mensaje de la búsqueda (sin resultados, error de TMDB)
+	Aviso      string // search message (no results, TMDB error)
 }
 
 func rutaIdentificar(id int64) string { return fmt.Sprintf("/title/%d/identificar", id) }

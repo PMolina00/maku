@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Las funciones se invocan en el orden en que se registraron.
+// The functions are called in the order they were registered.
 func TestRegistrarRutasConservaOrden(t *testing.T) {
 	previa := rutasRegistradas
 	t.Cleanup(func() { rutasRegistradas = previa })
@@ -20,6 +20,6 @@ func TestRegistrarRutasConservaOrden(t *testing.T) {
 		f(mux, Deps{})
 	}
 	if len(orden) != 3 || orden[0] != 1 || orden[1] != 2 || orden[2] != 3 {
-		t.Errorf("orden = %v, quería [1 2 3]", orden)
+		t.Errorf("order = %v, want [1 2 3]", orden)
 	}
 }

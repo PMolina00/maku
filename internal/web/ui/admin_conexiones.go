@@ -1,15 +1,15 @@
 package ui
 
-// ConexionFila es el estado de una conexión externa; nunca lleva claves de API.
+// ConexionFila is the status of an external connection; it never carries API keys.
 type ConexionFila struct {
 	Titulo      string
-	Estado      string // "Conectado", "Sin configurar" o "Error"
+	Estado      string // "Connected", "Not configured" or "Error"
 	URL         string
 	Version     string
 	UltimoError string
 }
 
-// ConexionesVista son las filas de Admin → Conexiones y, si hace falta, una nota.
+// ConexionesVista holds the rows of Admin → Connections and an optional note.
 type ConexionesVista struct {
 	Filas []ConexionFila
 	Nota  string

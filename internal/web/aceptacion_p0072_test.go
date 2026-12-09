@@ -20,14 +20,14 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// getDirectoP72 llama al handler de /solicitar sin pasar por el router.
+// getDirectoP72 calls the /solicitar handler without going through the router.
 func getDirectoP72(d Deps, ruta string) *httptest.ResponseRecorder {
 	w := httptest.NewRecorder()
 	solicitarGET(d)(w, httptest.NewRequest("GET", ruta, nil))
 	return w
 }
 
-// tmdbRotoP72 devuelve un cliente TMDB que responde 500.
+// tmdbRotoP72 returns a TMDB client that answers 500.
 func tmdbRotoP72(t *testing.T) *meta.Cliente {
 	t.Helper()
 	roto := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -37,26 +37,26 @@ func tmdbRotoP72(t *testing.T) *meta.Cliente {
 	return &meta.Cliente{Base: roto.URL, BaseImg: roto.URL, Clave: "K", Idioma: "es-MX", HTTP: roto.Client()}
 }
 
-// CA-1: fragmento con resultados, vacío sin texto y sin llamar a TMDB.
-func TestAceptacionP0072ParcialCA1(t *testing.T) {
+// Fragment with results, empty without text and without calling TMDB.
+func TestAceptacionParcial(t *testing.T) {
 	get := entornoTarjetas(t)
 	estado, cuerpo := get("/solicitar?q=matrix&parcial=1")
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d, quería 200", estado)
+		t.Fatalf("status %d, want 200", estado)
 	}
 	if !strings.Contains(cuerpo, aperturaTarjetaTarj) && !strings.Contains(cuerpo, "Sin resultados") {
-		t.Errorf("el fragmento no trae tarjetas ni «Sin resultados»: %q", cuerpo)
+		t.Errorf("the fragment has neither cards nor the no-results message: %q", cuerpo)
 	}
 	for _, no := range []string{"<html", "<nav"} {
 		if strings.Contains(strings.ToLower(cuerpo), no) {
-			t.Errorf("el fragmento contiene %q", no)
+			t.Errorf("the fragment contains %q", no)
 		}
 	}
 
-	// Sin texto: cuerpo vacío y 0 llamadas a TMDB.
+	// Without text: empty body and 0 TMDB calls.
 	var llamadas atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Las tendencias (P-0077) se piden sin q y no cuentan como búsqueda.
+		// Trending items are requested without q and do not count as a search.
 		if !strings.HasPrefix(r.URL.Path, "/3/trending/") {
 			llamadas.Add(1)
 		}
@@ -67,13 +67,13 @@ func TestAceptacionP0072ParcialCA1(t *testing.T) {
 		Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)}
 	w := getDirectoP72(d, "/solicitar?parcial=1")
 	if w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != "" {
-		t.Errorf("sin texto: estado %d, cuerpo %q", w.Code, w.Body.String())
+		t.Errorf("without text: status %d, body %q", w.Code, w.Body.String())
 	}
 	if n := llamadas.Load(); n != 0 {
-		t.Errorf("TMDB recibió %d llamadas, quería 0", n)
+		t.Errorf("TMDB received %d calls, want 0", n)
 	}
 
-	// Errores: igual que la página completa.
+	// Errors: same as the full page.
 	casos := map[string]Deps{
 		"tmdb nil":     {TMDB: nil, Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)},
 		"tmdb falla":   {TMDB: tmdbRotoP72(t), Solicitudes: solicitud.Nuevo(nil, nil, nil, nil)},
@@ -84,20 +84,20 @@ func TestAceptacionP0072ParcialCA1(t *testing.T) {
 			completa := getDirectoP72(dd, "/solicitar?q=matrix")
 			parcial := getDirectoP72(dd, "/solicitar?q=matrix&parcial=1")
 			if completa.Code < 500 {
-				t.Fatalf("la página completa dio %d, se esperaba 5xx", completa.Code)
+				t.Fatalf("the full page gave %d, want 5xx", completa.Code)
 			}
 			if parcial.Code != completa.Code {
-				t.Errorf("parcial %d, la página completa %d", parcial.Code, completa.Code)
+				t.Errorf("fragment %d, full page %d", parcial.Code, completa.Code)
 			}
 		})
 	}
 	if w := getDirectoP72(casos["sin servicio"], "/solicitar?q=matrix&parcial=1"); w.Code != http.StatusServiceUnavailable {
-		t.Errorf("servicio nil: estado %d, quería 503", w.Code)
+		t.Errorf("nil service: status %d, want 503", w.Code)
 	}
 }
 
-// CA-1: cuenta sin permiso solicitar → 403 también con parcial=1.
-func TestAceptacionP0072ParcialSinPermisoCA1(t *testing.T) {
+// An account without the solicitar permission gets 403 also with parcial=1.
+func TestAceptacionParcialSinPermiso(t *testing.T) {
 	st, err := store.Abrir(t.TempDir() + "/p72.db")
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +118,7 @@ func TestAceptacionP0072ParcialSinPermisoCA1(t *testing.T) {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	for _, ruta := range []string{"/solicitar?q=matrix", "/solicitar?q=matrix&parcial=1"} {
 		req, _ := http.NewRequest("GET", srv.URL+ruta, nil)
@@ -129,18 +129,18 @@ func TestAceptacionP0072ParcialSinPermisoCA1(t *testing.T) {
 		}
 		resp.Body.Close()
 		if resp.StatusCode != http.StatusForbidden {
-			t.Errorf("%s: estado %d, quería 403", ruta, resp.StatusCode)
+			t.Errorf("%s: status %d, want 403", ruta, resp.StatusCode)
 		}
 	}
 }
 
-// CA-2: la página completa trae contenedor, anuncio, script y formulario.
-func TestAceptacionP0072PaginaCompletaCA2(t *testing.T) {
+// The full page brings the container, notice, script and form.
+func TestAceptacionPaginaCompleta(t *testing.T) {
 	get := entornoTarjetas(t)
 	for _, ruta := range []string{"/solicitar", "/solicitar?q=matrix"} {
 		estado, cuerpo := get(ruta)
 		if estado != http.StatusOK {
-			t.Fatalf("%s: estado %d", ruta, estado)
+			t.Fatalf("%s: status %d", ruta, estado)
 		}
 		for _, quiere := range []string{
 			`<div id="sol-resultados">`,
@@ -151,41 +151,41 @@ func TestAceptacionP0072PaginaCompletaCA2(t *testing.T) {
 			`<label`,
 		} {
 			if !strings.Contains(cuerpo, quiere) {
-				t.Errorf("%s: falta %s", ruta, quiere)
+				t.Errorf("%s: missing %s", ruta, quiere)
 			}
 		}
 		if strings.Contains(cuerpo, `id="resultados"`) {
-			t.Errorf("%s: contiene id=\"resultados\"", ruta)
+			t.Errorf("%s: contains id=\"resultados\"", ruta)
 		}
 		if !regexp.MustCompile(`/assets/solicitar\.js\?v=[^"'\s>]+`).MatchString(cuerpo) {
-			t.Errorf("%s: la versión del script está vacía", ruta)
+			t.Errorf("%s: the script version is empty", ruta)
 		}
 		if !regexp.MustCompile(`<label[^>]*\bfor="[^"]+"`).MatchString(cuerpo) {
-			t.Errorf("%s: la label no está asociada a un campo", ruta)
+			t.Errorf("%s: label is not associated with a field", ruta)
 		}
 	}
 	_, cuerpo := get("/solicitar?q=matrix")
 	if !strings.Contains(cuerpo, aperturaTarjetaTarj) {
-		t.Error("con q=matrix la página completa no trae tarjetas")
+		t.Error("with q=matrix the full page has no cards")
 	}
 }
 
-// CA-3: el script publicado contiene los comportamientos pedidos.
-func TestAceptacionP0072ScriptCA3(t *testing.T) {
+// The published script contains the required behaviours.
+func TestAceptacionScript(t *testing.T) {
 	get := entornoTarjetas(t)
 	estado, js := get("/assets/solicitar.js")
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d, quería 200", estado)
+		t.Fatalf("status %d, want 200", estado)
 	}
 	for _, quiere := range []string{
 		"300", "AbortController", "parcial=1", "history.replaceState",
 		"/solicitar?parcial=1", "sol-anuncio", "sol-resultados", "AbortError", "/solicitar?q=",
 	} {
 		if !strings.Contains(js, quiere) {
-			t.Errorf("solicitar.js no contiene %q", quiere)
+			t.Errorf("solicitar.js does not contain %q", quiere)
 		}
 	}
 	if !regexp.MustCompile(`(?:length|\.length)\s*<\s*2|>=\s*2`).MatchString(js) {
-		t.Error("solicitar.js no muestra el umbral de 2 caracteres")
+		t.Error("solicitar.js does not show the 2-character threshold")
 	}
 }

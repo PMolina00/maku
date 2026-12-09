@@ -9,7 +9,7 @@ package ui
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// enlaceSeccion es un enlace de la barra de secciones; el de la sección activa se marca.
+// enlaceSeccion is a link of the sections bar; the active section's link is highlighted.
 func enlaceSeccion(href, texto, activa string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -71,7 +71,7 @@ func enlaceSeccion(href, texto, activa string) templ.Component {
 	})
 }
 
-// AdminSecciones es la barra de secciones de Administración; activa es la ruta de la sección actual.
+// AdminSecciones is the Admin sections bar; activa is the path of the current section.
 func AdminSecciones(activa string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -89,25 +89,25 @@ func AdminSecciones(activa string) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<nav class=\"mk-admin-secciones\" aria-label=\"Secciones de administración\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<nav class=\"mk-admin-secciones\" aria-label=\"Admin sections\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = enlaceSeccion("/admin", "Biblioteca y escaneo", activa).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = enlaceSeccion("/admin", "Library and scan", activa).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = enlaceSeccion("/admin/solicitudes", "Solicitudes", activa).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = enlaceSeccion("/admin/solicitudes", "Requests", activa).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if VisitanteDe(ctx).Cuentas {
-			templ_7745c5c3_Err = enlaceSeccion("/admin/usuarios", "Usuarios", activa).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = enlaceSeccion("/admin/usuarios", "Users", activa).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = enlaceSeccion("/admin/conexiones", "Conexiones", activa).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = enlaceSeccion("/admin/conexiones", "Connections", activa).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

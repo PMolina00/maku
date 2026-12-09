@@ -10,7 +10,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// CA-2: la página de edición trae el formulario POST de contraseña nueva.
+// The edit page carries the POST form for a new password.
 func TestClaveFormularioEnEdicion(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	id, err := st.CrearCuenta(store.Cuenta{Usuario: "sofi", Hash: "x", Rol: "usuario", Activa: true, Creada: 1})
@@ -19,7 +19,7 @@ func TestClaveFormularioEnEdicion(t *testing.T) {
 	}
 	r, cuerpo := pedir(t, fmt.Sprintf("%s/admin/usuarios/%d", srv.URL, id), ck, "")
 	if r.StatusCode != http.StatusOK {
-		t.Fatalf("estado %d", r.StatusCode)
+		t.Fatalf("status %d", r.StatusCode)
 	}
 	for _, s := range []string{
 		`method="post"`,
@@ -28,12 +28,12 @@ func TestClaveFormularioEnEdicion(t *testing.T) {
 		`name="clave"`,
 	} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("falta %s en la página", s)
+			t.Errorf("missing %s on the page", s)
 		}
 	}
 }
 
-// Cuenta inexistente o id inválido: 404 sin tocar nada.
+// Nonexistent account or invalid id: 404 without touching anything.
 func TestClaveCuentaInexistente(t *testing.T) {
 	srv, ck, _ := entornoAdmin(t, new(int))
 	for _, id := range []string{"9999", "abc"} {
@@ -47,7 +47,7 @@ func TestClaveCuentaInexistente(t *testing.T) {
 		}
 		r.Body.Close()
 		if r.StatusCode != http.StatusNotFound {
-			t.Errorf("id %s: estado %d, quería 404", id, r.StatusCode)
+			t.Errorf("id %s: status %d, want 404", id, r.StatusCode)
 		}
 	}
 }

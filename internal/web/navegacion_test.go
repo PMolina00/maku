@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestNavegacionAdminEnlaces comprueba los enlaces de /admin: Usuarios solo para el rol admin.
+// TestNavegacionAdminEnlaces checks the /admin links: Users only for the admin role.
 func TestNavegacionAdminEnlaces(t *testing.T) {
 	e := montarP29(t)
 	_, gestor := cuentaP36(t, e, "gestora", false, true)
@@ -24,28 +24,28 @@ func TestNavegacionAdminEnlaces(t *testing.T) {
 			t.Fatalf("%s: GET /admin: %d", c.nombre, r.StatusCode)
 		}
 		if !strings.Contains(cuerpo, `href="/admin/solicitudes"`) {
-			t.Errorf("%s: falta /admin/solicitudes", c.nombre)
+			t.Errorf("%s: missing /admin/solicitudes", c.nombre)
 		}
 		if got := strings.Contains(cuerpo, "/admin/usuarios"); got != c.usuarios {
-			t.Errorf("%s: enlace a /admin/usuarios = %t", c.nombre, got)
+			t.Errorf("%s: link to /admin/usuarios = %t", c.nombre, got)
 		}
 	}
 }
 
-// TestNavegacionQuienMiraAdministrar comprueba el enlace a Administrar perfiles en "¿Quién mira?".
+// TestNavegacionQuienMiraAdministrar checks the Manage profiles link on the profile chooser.
 func TestNavegacionQuienMiraAdministrar(t *testing.T) {
 	e := montarP29(t)
 	r, cuerpo := e.get(t, "/perfiles", e.sesion(t))
 	if r.StatusCode != http.StatusOK {
 		t.Fatalf("GET /perfiles: %d", r.StatusCode)
 	}
-	if !strings.Contains(cuerpo, `href="/perfiles/administrar"`) || !strings.Contains(cuerpo, "Administrar perfiles") {
-		t.Error("falta el enlace Administrar perfiles")
+	if !strings.Contains(cuerpo, `href="/perfiles/administrar"`) || !strings.Contains(cuerpo, "Manage profiles") {
+		t.Error("missing the Manage profiles link")
 	}
 }
 
-// TestNavegacionSegunVisitantecomprueba la barra de navegación de la misma página
-// con una cuenta admin y con una cuenta sin casillas.
+// TestNavegacionSegunVisitante checks the navigation bar of the same page
+// with an admin account and with an account without checkboxes.
 func TestNavegacionSegunVisitante(t *testing.T) {
 	e := montarP29(t)
 	_, sin := cuentaP36(t, e, "sincasillas", false, false)
@@ -63,22 +63,22 @@ func TestNavegacionSegunVisitante(t *testing.T) {
 		if r.StatusCode != http.StatusOK {
 			t.Fatalf("%s: GET /: %d", c.nombre, r.StatusCode)
 		}
-		if !strings.Contains(cuerpo, "Salir") {
-			t.Errorf("%s: falta Salir", c.nombre)
+		if !strings.Contains(cuerpo, "Sign out") {
+			t.Errorf("%s: missing sign-out link", c.nombre)
 		}
 		for _, h := range c.enlaces {
 			if !strings.Contains(cuerpo, `href="`+h+`"`) {
-				t.Errorf("%s: falta %s", c.nombre, h)
+				t.Errorf("%s: missing %s", c.nombre, h)
 			}
 		}
 		for _, h := range c.ausentes {
 			if strings.Contains(cuerpo, `href="`+h+`"`) {
-				t.Errorf("%s: no debe ver %s", c.nombre, h)
+				t.Errorf("%s: must not see %s", c.nombre, h)
 			}
 		}
 		tab := cuerpo[strings.LastIndex(cuerpo, "dp-tabbar"):]
 		if got := strings.Contains(tab, `href="/solicitar"`); got != (len(c.ausentes) == 0) {
-			t.Errorf("%s: Solicitar en dp-tabbar = %t", c.nombre, got)
+			t.Errorf("%s: Request in dp-tabbar = %t", c.nombre, got)
 		}
 	}
 }

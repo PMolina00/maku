@@ -13,7 +13,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// altaP43 hace POST /admin/usuarios sin seguir redirecciones. origen vacío = el del servidor.
+// altaP43 does POST /admin/usuarios without following redirects. Empty origin = the server's.
 func altaP43(t *testing.T, srvURL string, ck *http.Cookie, origen string, datos url.Values) (int, string, string) {
 	t.Helper()
 	req, _ := http.NewRequest("POST", srvURL+"/admin/usuarios", strings.NewReader(datos.Encode()))
@@ -53,13 +53,13 @@ func cuentasP43(t *testing.T, st *store.Store) int {
 	return len(l)
 }
 
-// CA-1: el formulario de alta está en la página.
-// Pide /admin/usuarios/nuevo: el formulario se mudó allí desde la lista.
-func TestAceptacionP43CA1Formulario(t *testing.T) {
+// The sign-up form is on the page.
+// It requests /admin/usuarios/nuevo: the form moved there from the list.
+func TestAceptacionAltaFormulario(t *testing.T) {
 	srv, ck, _ := entornoAdmin(t, new(int))
 	r, cuerpo := pedir(t, srv.URL+"/admin/usuarios/nuevo", ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	form := regexp.MustCompile(`(?is)<form[^>]*>`)
 	hallado := false
@@ -70,61 +70,61 @@ func TestAceptacionP43CA1Formulario(t *testing.T) {
 		}
 	}
 	if !hallado {
-		t.Fatal("no hay un form method=post action=/admin/usuarios")
+		t.Fatal("no form method=post action=/admin/usuarios")
 	}
 	for _, n := range []string{"usuario", "clave", "rol", "administrar", "solicitar", "auto_aprobar"} {
 		if !regexp.MustCompile(`name="` + n + `"`).MatchString(cuerpo) {
-			t.Errorf("falta el campo %q", n)
+			t.Errorf("missing field %q", n)
 		}
 	}
 	for _, v := range []string{`value="admin"`, `value="usuario"`} {
 		if !strings.Contains(cuerpo, v) {
-			t.Errorf("falta la opción %s", v)
+			t.Errorf("missing option %s", v)
 		}
 	}
 }
 
-// CA-2: alta correcta, hash bcrypt y login de la cuenta nueva.
-func TestAceptacionP43CA2Alta(t *testing.T) {
+// Successful sign-up, bcrypt hash and login of the new account.
+func TestAceptacionAlta(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	est, loc, _ := altaP43(t, srv.URL, ck, "", url.Values{"usuario": {"sofi"}, "clave": {"sofi1234"}, "rol": {"usuario"}, "solicitar": {"on"}})
 	if est != http.StatusSeeOther || loc != "/admin/usuarios" {
-		t.Fatalf("estado %d Location %q, quería 303 /admin/usuarios", est, loc)
+		t.Fatalf("status %d Location %q, want 303 /admin/usuarios", est, loc)
 	}
 	c, hay, err := st.CuentaPorUsuario("sofi")
 	if err != nil || !hay {
-		t.Fatalf("no se creó sofi: %v", err)
+		t.Fatalf("sofi was not created: %v", err)
 	}
 	if c.Rol != "usuario" || !c.Solicitar || c.Administrar || c.AutoAprobar {
-		t.Errorf("rol/casillas incorrectos: %+v", c)
+		t.Errorf("wrong role/checkboxes: %+v", c)
 	}
 	if !strings.HasPrefix(c.Hash, "$2") || c.Hash == "sofi1234" || bcrypt.CompareHashAndPassword([]byte(c.Hash), []byte("sofi1234")) != nil {
-		t.Errorf("hash no es bcrypt de la clave: %q", c.Hash)
+		t.Errorf("hash is not a bcrypt of the password: %q", c.Hash)
 	}
 	if e := loginP43(t, srv.URL, "sofi", "sofi1234"); e != http.StatusSeeOther {
-		t.Errorf("login correcto: estado %d, quería 303", e)
+		t.Errorf("successful login: status %d, want 303", e)
 	}
 	if e := loginP43(t, srv.URL, "sofi", "otra-clave"); e == http.StatusSeeOther || e == 200 {
-		t.Errorf("login con clave errónea no debería abrir sesión: estado %d", e)
+		t.Errorf("login with a wrong password should not open a session: status %d", e)
 	}
 }
 
-// CA-3: 403 sin crear la cuenta, con rol usuario y con Origin de otro host.
-func TestAceptacionP43CA3Prohibido(t *testing.T) {
+// 403 without creating the account, with the user role and with an Origin from another host.
+func TestAceptacionAltaProhibido(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	datos := url.Values{"usuario": {"nueva"}, "clave": {"nueva1234"}, "rol": {"usuario"}}
 
 	est, _, _ := altaP43(t, srv.URL, ck, "http://otro.example", datos)
 	if est != http.StatusForbidden {
-		t.Errorf("origen ajeno: estado %d, quería 403", est)
+		t.Errorf("foreign origin: status %d, want 403", est)
 	}
 	if _, hay, _ := st.CuentaPorUsuario("nueva"); hay {
-		t.Error("origen ajeno: se creó la cuenta")
+		t.Error("foreign origin: the account was created")
 	}
 }
 
-// CA-3 (rol usuario): una cuenta de rol usuario, aunque tenga administrar=1, recibe 403.
-func TestAceptacionP43CA3RolUsuario(t *testing.T) {
+// User role: an account with the user role, even with administrar=1, gets 403.
+func TestAceptacionRolUsuario(t *testing.T) {
 	srv, _, st := entornoAdmin(t, new(int))
 	h, _ := bcrypt.GenerateFromPassword([]byte("luis1234"), bcrypt.MinCost)
 	if _, err := st.CrearCuenta(store.Cuenta{Usuario: "luis", Hash: string(h), Rol: "usuario", Administrar: true, Activa: true, Creada: 1}); err != nil {
@@ -143,19 +143,19 @@ func TestAceptacionP43CA3RolUsuario(t *testing.T) {
 		}
 	}
 	if ck == nil {
-		t.Fatal("luis no obtuvo sesión")
+		t.Fatal("luis got no session")
 	}
 	est, _, cuerpo := altaP43(t, srv.URL, ck, "", url.Values{"usuario": {"nueva"}, "clave": {"nueva1234"}, "rol": {"usuario"}})
 	if est != http.StatusForbidden || !strings.Contains(cuerpo, "mk-error") {
-		t.Errorf("estado %d, quería 403 con la página de error", est)
+		t.Errorf("status %d, want 403 with the error page", est)
 	}
 	if _, hay, _ := st.CuentaPorUsuario("nueva"); hay {
-		t.Error("se creó la cuenta")
+		t.Error("the account was created")
 	}
 }
 
-// CA-4: validaciones con 400 y mensaje; límites aceptados con 303.
-func TestAceptacionP43CA4Validacion(t *testing.T) {
+// Validations with 400 and a message; accepted limits with 303.
+func TestAceptacionValidacion(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	h, _ := bcrypt.GenerateFromPassword([]byte("x"), bcrypt.MinCost)
 	if _, err := st.CrearCuenta(store.Cuenta{Usuario: "sofi", Hash: string(h), Rol: "usuario", Activa: true, Creada: 1}); err != nil {
@@ -177,13 +177,13 @@ func TestAceptacionP43CA4Validacion(t *testing.T) {
 			antes := cuentasP43(t, st)
 			est, _, cuerpo := altaP43(t, srv.URL, ck, "", url.Values{"usuario": {c.usuario}, "clave": {c.clave}, "rol": {c.rol}})
 			if est != http.StatusBadRequest {
-				t.Errorf("estado %d, quería 400", est)
+				t.Errorf("status %d, want 400", est)
 			}
 			if cuerpo == base || !strings.Contains(cuerpo, "<form") {
-				t.Errorf("la página no muestra un mensaje de error junto al formulario")
+				t.Errorf("the page shows no error message next to the form")
 			}
 			if cuentasP43(t, st) != antes {
-				t.Errorf("cambió el número de cuentas")
+				t.Errorf("the number of accounts changed")
 			}
 		})
 	}
@@ -196,27 +196,27 @@ func TestAceptacionP43CA4Validacion(t *testing.T) {
 		t.Run(c.nombre, func(t *testing.T) {
 			est, _, _ := altaP43(t, srv.URL, ck, "", url.Values{"usuario": {c.usuario}, "clave": {c.clave}, "rol": {"usuario"}})
 			if est != http.StatusSeeOther {
-				t.Errorf("estado %d, quería 303", est)
+				t.Errorf("status %d, want 303", est)
 			}
 			if _, hay, _ := st.CuentaPorUsuario(c.usuario); !hay {
-				t.Errorf("no se creó %q", c.usuario)
+				t.Errorf("%q was not created", c.usuario)
 			}
 		})
 	}
 }
 
-// CA-5: rol admin activa las tres casillas aunque no se envíen.
-func TestAceptacionP43CA5RolAdmin(t *testing.T) {
+// The admin role enables the three checkboxes even if they are not sent.
+func TestAceptacionRolAdmin(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	est, _, _ := altaP43(t, srv.URL, ck, "", url.Values{"usuario": {"jefa"}, "clave": {"jefa1234"}, "rol": {"admin"}})
 	if est != http.StatusSeeOther {
-		t.Fatalf("estado %d, quería 303", est)
+		t.Fatalf("status %d, want 303", est)
 	}
 	c, hay, err := st.CuentaPorUsuario("jefa")
 	if err != nil || !hay {
-		t.Fatalf("no se creó jefa: %v", err)
+		t.Fatalf("jefa was not created: %v", err)
 	}
 	if c.Rol != "admin" || !c.Administrar || !c.Solicitar || !c.AutoAprobar {
-		t.Errorf("casillas incorrectas: %+v", c)
+		t.Errorf("wrong checkboxes: %+v", c)
 	}
 }

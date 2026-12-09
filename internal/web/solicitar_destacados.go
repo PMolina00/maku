@@ -11,15 +11,15 @@ import (
 
 const (
 	ttlDestacados         = 6 * time.Hour
-	topeDestacados        = 3 * time.Second // por llamada a TMDB
-	esperaFalloDestacados = 2 * time.Minute // tras un fallo, no se reintenta antes
+	topeDestacados        = 3 * time.Second // per TMDB call
+	esperaFalloDestacados = 2 * time.Minute // after a failure, no retry before this
 	maxDestacados         = 10
-	tituloPelis           = "Películas en tendencia"
-	tituloSeries          = "Series en tendencia"
+	tituloPelis           = "Trending movies"
+	tituloSeries          = "Trending series"
 )
 
-// destacados guarda en memoria las tendencias de TMDB hasta que vence el TTL.
-// Nunca hay más de una llamada a TMDB en vuelo y el candado no se mantiene durante ella.
+// destacados keeps TMDB trending in memory until the TTL expires.
+// There is never more than one TMDB call in flight and the lock is not held during it.
 type destacados struct {
 	d           Deps
 	ahora       func() time.Time
@@ -30,16 +30,16 @@ type destacados struct {
 	datos     []meta.Resultado
 	vence     time.Time
 	reintento time.Time     // tras un fallo, antes de este instante no se llama a TMDB
-	enVuelo   chan struct{} // no nil mientras hay una llamada; se cierra al terminar
+	enVuelo   chan struct{} // non-nil while a call is in flight; closed when it ends
 }
 
 func nuevosDestacados(d Deps) *destacados {
 	return &destacados{d: d, ahora: time.Now, tope: topeDestacados, esperaFallo: esperaFalloDestacados}
 }
 
-// tendencias devuelve las tendencias cacheadas o las pide a TMDB. Si hay una llamada en vuelo,
-// devuelve lo último conocido o, si no hay nada, espera a esa llamada (como mucho su tope).
-// Tras un fallo devuelve lo último conocido (o nada) sin reintentar durante esperaFallo.
+// tendencias returns the cached trending items or fetches them from TMDB. If a call is in flight,
+// it returns the last known value or, if there is none, waits for that call (at most its limit).
+// After a failure it returns the last known value (or nothing) without retrying during esperaFallo.
 func (c *destacados) tendencias(ctx context.Context) ([]meta.Resultado, error) {
 	c.mu.Lock()
 	ahora := c.ahora()
@@ -67,7 +67,7 @@ func (c *destacados) tendencias(ctx context.Context) ([]meta.Resultado, error) {
 	c.enVuelo = listo
 	c.mu.Unlock()
 
-	// La llamada no depende de que siga abierta la visita que la lanzó: otras pueden estar esperándola.
+	// The call does not depend on the visit that started it staying open: others may be waiting for it.
 	cctx, cancelar := context.WithTimeout(context.WithoutCancel(ctx), c.tope)
 	rs, err := c.d.TMDB.Tendencias(cctx)
 	cancelar()
@@ -87,15 +87,15 @@ func (c *destacados) tendencias(ctx context.Context) ([]meta.Resultado, error) {
 	return rs, nil
 }
 
-// filas devuelve las filas de películas y series en tendencia, sin lo que ya está o está solicitado.
-// Ante cualquier error lo registra y devuelve cero filas (o, si TMDB falla, lo último conocido).
+// filas returns the trending movie and series rows, excluding what is already available or requested.
+// On any error it logs it and returns zero rows (or, if TMDB fails, the last known value).
 func (c *destacados) filas(ctx context.Context) []ui.FilaSolicitar {
 	if c.d.TMDB == nil {
 		return nil
 	}
 	rs, err := c.tendencias(ctx)
 	if err != nil {
-		c.d.Logger.Error("destacados: tendencias", "err", err)
+		c.d.Logger.Error("destacados: trending", "err", err)
 		if rs == nil {
 			return nil
 		}
@@ -114,7 +114,7 @@ func (c *destacados) filas(ctx context.Context) []ui.FilaSolicitar {
 		}
 		s, err := situacionSolicitar(c.d, x.Kind, x.ID)
 		if err != nil {
-			c.d.Logger.Error("destacados: exclusiones", "err", err)
+			c.d.Logger.Error("destacados: exclusions", "err", err)
 			return nil
 		}
 		if s.Situacion == ui.YaEsta || s.Situacion == ui.YaSolicitada {

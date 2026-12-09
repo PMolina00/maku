@@ -36,8 +36,8 @@ type entornoPostP38 struct {
 	sinPerm *http.Cookie
 }
 
-// entornoPostP38 monta el router con Radarr (sin Sonarr). Datos:
-// movie 603 libre; movie 700 en la biblioteca; movie 701 con solicitud pendiente.
+// entornoPostP38 mounts the router with Radarr (no Sonarr). Data:
+// movie 603 free; movie 700 in the library; movie 701 with a pending request.
 func nuevoEntornoPostP38(t *testing.T, servicio bool) entornoPostP38 {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p38.db")
@@ -92,14 +92,14 @@ func nuevoEntornoPostP38(t *testing.T, servicio bool) entornoPostP38 {
 		}
 		r.Body.Close()
 		if len(r.Cookies()) != 1 {
-			t.Fatalf("login de %s: %d con %d cookies", usuario, r.StatusCode, len(r.Cookies()))
+			t.Fatalf("login of %s: %d with %d cookies", usuario, r.StatusCode, len(r.Cookies()))
 		}
 		return r.Cookies()[0]
 	}
 	return entornoPostP38{srv: srv, st: st, conPerm: login("ana"), sinPerm: login("luis")}
 }
 
-// post envía POST /solicitar; origen vacío = mismo origen del servidor.
+// post sends POST /solicitar; empty origin = the server's own origin.
 func (e entornoPostP38) post(t *testing.T, ck *http.Cookie, origen string, datos url.Values) (int, http.Header, string) {
 	t.Helper()
 	req, _ := http.NewRequest("POST", e.srv.URL+"/solicitar", strings.NewReader(datos.Encode()))
@@ -130,16 +130,16 @@ func (e entornoPostP38) pendientes(t *testing.T) int {
 
 func datosP38(kind, id string) url.Values { return url.Values{"kind": {kind}, "tmdb_id": {id}} }
 
-// CA-2: POST válido registra una solicitud (Pedir una vez) y redirige 303 a /solicitudes.
-func TestAceptacionP38CA2Pedir(t *testing.T) {
+// A valid POST records a request (Pedir once) and redirects 303 to /solicitudes.
+func TestAceptacionPedir(t *testing.T) {
 	e := nuevoEntornoPostP38(t, true)
 	antes := e.pendientes(t)
 	estado, cab, _ := e.post(t, e.conPerm, "", datosP38("movie", "603"))
 	if estado != http.StatusSeeOther || cab.Get("Location") != "/solicitudes" {
-		t.Errorf("estado %d Location %q, quería 303 y /solicitudes", estado, cab.Get("Location"))
+		t.Errorf("status %d Location %q, want 303 and /solicitudes", estado, cab.Get("Location"))
 	}
 	if n := e.pendientes(t); n != antes+1 {
-		t.Errorf("solicitudes pendientes %d, quería %d", n, antes+1)
+		t.Errorf("pending requests %d, want %d", n, antes+1)
 	}
 	xs, _ := e.st.SolicitudesPorEstado("pendiente")
 	var hay bool
@@ -149,12 +149,12 @@ func TestAceptacionP38CA2Pedir(t *testing.T) {
 		}
 	}
 	if !hay {
-		t.Error("no se registró la solicitud de movie 603")
+		t.Error("the request for movie 603 was not recorded")
 	}
 }
 
-// CA-3: sin permiso o con Origin ajeno, 403 y sin solicitud nueva.
-func TestAceptacionP38CA3Rechazos(t *testing.T) {
+// Without permission or with a foreign Origin: 403 and no new request.
+func TestAceptacionSolicitarPostRechazos(t *testing.T) {
 	casos := []struct {
 		nombre  string
 		sinPerm bool
@@ -173,29 +173,29 @@ func TestAceptacionP38CA3Rechazos(t *testing.T) {
 			}
 			estado, _, _ := e.post(t, ck, c.origen, datosP38("movie", "603"))
 			if estado != http.StatusForbidden {
-				t.Errorf("estado %d, quería 403", estado)
+				t.Errorf("status %d, want 403", estado)
 			}
 			if n := e.pendientes(t); n != antes {
-				t.Errorf("Pedir se llamó: %d pendientes, quería %d", n, antes)
+				t.Errorf("Pedir was called: %d pending, want %d", n, antes)
 			}
 		})
 	}
 }
 
-// CA-4: con el servicio desactivado (nil), 503 con mensaje en español.
-func TestAceptacionP38CA4ServicioDesactivado(t *testing.T) {
+// With the service disabled (nil): 503 with a message.
+func TestAceptacionSolicitarPostServicioDesactivado(t *testing.T) {
 	e := nuevoEntornoPostP38(t, false)
 	estado, _, cuerpo := e.post(t, e.conPerm, "", datosP38("movie", "603"))
 	if estado != http.StatusServiceUnavailable {
-		t.Errorf("estado %d, quería 503", estado)
+		t.Errorf("status %d, want 503", estado)
 	}
-	if !strings.Contains(strings.ToLower(cuerpo), "solicitudes no están disponibles") {
-		t.Errorf("falta el mensaje de solicitudes no disponibles: %q", cuerpo)
+	if !strings.Contains(strings.ToLower(cuerpo), "requests are not available") {
+		t.Errorf("missing the requests-unavailable message: %q", cuerpo)
 	}
 }
 
-// CA-5: ErrYaDisponible, ErrYaSolicitada y ErrSinDestino vuelven a la búsqueda con 409 y mensaje distinto.
-func TestAceptacionP38CA5ErroresDePedir(t *testing.T) {
+// ErrYaDisponible, ErrYaSolicitada and ErrSinDestino go back to the search with 409 and distinct messages.
+func TestAceptacionErroresDePedir(t *testing.T) {
 	e := nuevoEntornoPostP38(t, true)
 	antes := e.pendientes(t)
 	base := func() string {
@@ -222,20 +222,20 @@ func TestAceptacionP38CA5ErroresDePedir(t *testing.T) {
 	for _, c := range casos {
 		estado, _, cuerpo := e.post(t, e.conPerm, "", datosP38(c.kind, c.id))
 		if estado != http.StatusConflict {
-			t.Errorf("%s: estado %d, quería 409", c.nombre, estado)
+			t.Errorf("%s: status %d, want 409", c.nombre, estado)
 		}
 		if !strings.Contains(cuerpo, `name="q"`) {
-			t.Errorf("%s: no es la pantalla de búsqueda", c.nombre)
+			t.Errorf("%s: not the search page", c.nombre)
 		}
 		if cuerpo == base {
-			t.Errorf("%s: no muestra ningún mensaje", c.nombre)
+			t.Errorf("%s: shows no message", c.nombre)
 		}
 		if otro, ok := vistos[cuerpo]; ok {
-			t.Errorf("%s: mismo mensaje que %s", c.nombre, otro)
+			t.Errorf("%s: same message as %s", c.nombre, otro)
 		}
 		vistos[cuerpo] = c.nombre
 	}
 	if n := e.pendientes(t); n != antes {
-		t.Errorf("los errores no deben crear solicitudes: %d pendientes, quería %d", n, antes)
+		t.Errorf("errors must not create requests: %d pending, want %d", n, antes)
 	}
 }

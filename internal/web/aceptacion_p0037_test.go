@@ -18,8 +18,8 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// entornoP37 arma un servidor con sesión de admin, una cuenta "sofi" y otra sin permisos ("luis").
-// Devuelve también la ruta de la base para fijar 'actualizada' con una segunda conexión.
+// entornoP37 builds a server with an admin session, an account "sofi" and another without permissions ("luis").
+// It also returns the database path to set 'actualizada' through a second connection.
 type entornoP37 struct {
 	srv     *httptest.Server
 	admin   *http.Cookie
@@ -59,13 +59,13 @@ func nuevoEntornoP37(t *testing.T) *entornoP37 {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login de luis: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login of luis: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	return &entornoP37{srv: srv, admin: &http.Cookie{Name: cookieSesion, Value: tok, Expires: exp}, luis: r.Cookies()[0],
 		st: st, rutaDB: ruta, sofiID: sofi, proximo: 1000, titulos: map[int64]string{}}
 }
 
-// solicitud crea una solicitud de sofi con ese estado y 'actualizada' fija, y devuelve su id.
+// solicitud creates a request from sofi with that status and a fixed 'actualizada', and returns its id.
 func (e *entornoP37) solicitud(t *testing.T, estado, motivo string, actualizada int64) int64 {
 	t.Helper()
 	e.proximo++
@@ -95,14 +95,14 @@ func accionP37(id int64, accion string) string {
 	return fmt.Sprintf("/admin/solicitudes/%d/%s", id, accion)
 }
 
-// posicion devuelve dónde aparece la fila de la solicitud (por su título, que es único), o -1.
-// No se busca por la acción de aprobar porque solo la llevan las pendientes.
+// posicion returns where the request's row appears (by its title, which is unique), or -1.
+// It does not search by the approve action because only pending requests have it.
 func (e *entornoP37) posicion(cuerpo string, id int64) int {
 	return strings.Index(cuerpo, e.titulos[id]+" ·")
 }
 
-// CA-1: arriba solo pendientes y fallidas, con nombre de usuario y motivo en las fallidas.
-func TestAceptacionP37CA1Abiertas(t *testing.T) {
+// At the top only pending and failed requests, with username and, for failed ones, the reason.
+func TestAceptacionAbiertas(t *testing.T) {
 	e := nuevoEntornoP37(t)
 	pend := e.solicitud(t, "pendiente", "", 5000)
 	fall := e.solicitud(t, "fallida", "motivo-de-fallo-p37", 5001)
@@ -112,34 +112,34 @@ func TestAceptacionP37CA1Abiertas(t *testing.T) {
 
 	r, cuerpo := pedir(t, e.srv.URL+"/admin/solicitudes", e.admin, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	pp, pf := e.posicion(cuerpo, pend), e.posicion(cuerpo, fall)
 	if pp < 0 || pf < 0 {
-		t.Fatalf("faltan abiertas en la pantalla: pendiente=%d fallida=%d", pp, pf)
+		t.Fatalf("missing open requests on the screen: pending=%d failed=%d", pp, pf)
 	}
 	for _, res := range []int64{env, disp, rech} {
 		pr := e.posicion(cuerpo, res)
 		if pr < 0 {
-			t.Fatalf("falta la resuelta %d", res)
+			t.Fatalf("missing resolved request %d", res)
 		}
 		if pr < pp || pr < pf {
-			t.Errorf("la resuelta %d aparece antes que las abiertas", res)
+			t.Errorf("resolved request %d appears before the open ones", res)
 		}
 	}
 	if !strings.Contains(cuerpo, "sofi") {
-		t.Errorf("no aparece el nombre de usuario 'sofi'")
+		t.Errorf("the username 'sofi' does not appear")
 	}
 	if !strings.Contains(cuerpo, "motivo-de-fallo-p37") {
-		t.Errorf("no aparece el motivo de la fallida")
+		t.Errorf("the reason of the failed request does not appear")
 	}
 }
 
-// CA-2: con 51 resueltas salen 50 en orden descendente de 'actualizada'; sin pendientes ni fallidas.
-func TestAceptacionP37CA2Resueltas(t *testing.T) {
+// With 51 resolved requests, 50 appear in descending 'actualizada' order; no pending or failed ones.
+func TestAceptacionResueltas(t *testing.T) {
 	e := nuevoEntornoP37(t)
 	estados := []string{"enviada", "disponible", "rechazada"}
-	// 'actualizada' = 2000 + (i*7 % 51): permutación distinta del orden de creación.
+	// 'actualizada' = 2000 + (i*7 % 51): a permutation different from creation order.
 	ids := map[int64]int64{} // id -> actualizada
 	for i := 0; i < 51; i++ {
 		act := int64(2000 + (i*7)%51)
@@ -151,7 +151,7 @@ func TestAceptacionP37CA2Resueltas(t *testing.T) {
 	_, cuerpo := pedir(t, e.srv.URL+"/admin/solicitudes", e.admin, "")
 	pa, pf := e.posicion(cuerpo, abierta), e.posicion(cuerpo, fallida)
 	if pa < 0 || pf < 0 {
-		t.Fatalf("faltan las abiertas: %d %d", pa, pf)
+		t.Fatalf("missing the open requests: %d %d", pa, pf)
 	}
 	type fila struct {
 		pos int
@@ -162,45 +162,45 @@ func TestAceptacionP37CA2Resueltas(t *testing.T) {
 		if p := e.posicion(cuerpo, id); p >= 0 {
 			visibles = append(visibles, fila{p, act})
 			if p < pa || p < pf {
-				t.Errorf("la resuelta %d aparece antes que las abiertas", id)
+				t.Errorf("resolved request %d appears before the open ones", id)
 			}
 		} else if act != 2000 {
-			t.Errorf("falta la resuelta %d (actualizada %d), solo debía faltar la más antigua", id, act)
+			t.Errorf("missing resolved request %d (actualizada %d), only the oldest should be missing", id, act)
 		}
 	}
 	if len(visibles) != 50 {
-		t.Fatalf("resueltas visibles: %d, quería 50", len(visibles))
+		t.Fatalf("visible resolved requests: %d, want 50", len(visibles))
 	}
 	for _, a := range visibles {
 		if a.act == 2000 {
-			t.Errorf("aparece la resuelta más antigua")
+			t.Errorf("the oldest resolved request appears")
 		}
 		for _, b := range visibles {
 			if a.act > b.act && a.pos > b.pos {
-				t.Fatalf("orden incorrecto: actualizada %d aparece después de %d", a.act, b.act)
+				t.Fatalf("wrong order: actualizada %d appears after %d", a.act, b.act)
 			}
 		}
 	}
 }
 
-// CA-3: cuenta sin "administrar" recibe 403 y ningún dato de solicitudes.
-func TestAceptacionP37CA3SinPermiso(t *testing.T) {
+// An account without "administrar" gets 403 and no request data.
+func TestAceptacionSinPermiso(t *testing.T) {
 	e := nuevoEntornoP37(t)
 	id := e.solicitud(t, "fallida", "motivo-secreto-p37", 5000)
 	r, cuerpo := pedir(t, e.srv.URL+"/admin/solicitudes", e.luis, "")
 	if r.StatusCode != http.StatusForbidden {
-		t.Fatalf("estado %d, quería 403", r.StatusCode)
+		t.Fatalf("status %d, want 403", r.StatusCode)
 	}
 	for _, s := range []string{"sofi", "motivo-secreto-p37", accionP37(id, "aprobar"), "Titulo "} {
 		if strings.Contains(cuerpo, s) {
-			t.Errorf("la respuesta 403 contiene %q", s)
+			t.Errorf("the 403 response contains %q", s)
 		}
 	}
 }
 
-// CA-4: las pendientes llevan Aprobar y Rechazar (con el campo motivo), las fallidas solo Reintentar
-// y las resueltas ninguna acción; todos son formularios post hacia las rutas de S-11b.
-func TestAceptacionP37CA4Formularios(t *testing.T) {
+// Pending requests have Approve and Reject (with the motivo field), failed ones only Retry
+// and resolved ones no action; all are post forms to the action routes.
+func TestAceptacionFormularios(t *testing.T) {
 	e := nuevoEntornoP37(t)
 	ids := []int64{
 		e.solicitud(t, "pendiente", "", 5000),
@@ -213,14 +213,14 @@ func TestAceptacionP37CA4Formularios(t *testing.T) {
 		for _, a := range []string{"aprobar", "rechazar", "reintentar"} {
 			hay := strings.Contains(cuerpo, `action="`+accionP37(id, a)+`"`)
 			if debe := slices.Contains(quiero[id], a); hay != debe {
-				t.Errorf("solicitud %d: formulario %q presente = %v, quería %v", id, a, hay, debe)
+				t.Errorf("request %d: form %q present = %v, want %v", id, a, hay, debe)
 			}
 		}
 	}
 	if n := strings.Count(cuerpo, `method="post"`); n < 3 {
-		t.Errorf("formularios method=\"post\": %d, quería al menos 3", n)
+		t.Errorf("method=\"post\" forms: %d, want at least 3", n)
 	}
 	if !strings.Contains(cuerpo, `name="motivo"`) {
-		t.Errorf(`falta el campo name="motivo"`)
+		t.Errorf(`missing field name="motivo"`)
 	}
 }

@@ -6,8 +6,8 @@ import (
 	"github.com/PMolina00/maku/internal/web/assets"
 )
 
-// SolicitarDetalle es la página /solicitar/{kind}/{tmdbID}: ficha completa y estado en maku.
-// r trae la situación (Situacion, Ficha, Estado) calculada por el servidor.
+// SolicitarDetalle is the /solicitar/{kind}/{tmdbID} page: full details and status in maku.
+// r carries the situation (Situacion, Ficha, Estado) computed by the server.
 templ SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) {
 	@LayoutNuevoEn(d.Titulo, css, "solicitar") {
 		<link rel="stylesheet" href={ assets.URLSolicitarCSS }/>
@@ -19,11 +19,11 @@ templ SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) {
 				</div>
 			}
 			if VisitanteDe(ctx).Solicitar {
-				// /solicitar exige el permiso; sin él el enlace solo llevaría a un 403.
-				<a class="dp-btn quiet sm mk-sol-volver" href="/solicitar">&lsaquo; Volver a Solicitar</a>
+				// /solicitar requires the permission; without it the link would only lead to a 403.
+				<a class="dp-btn quiet sm mk-sol-volver" href="/solicitar">&lsaquo; Back to Request</a>
 			}
 			if d.Poster != "" {
-				<img class="mk-sol-poster" src={ URLImagenTMDB("w342", d.Poster) } alt={ "Póster de " + d.Titulo } width="342" height="513"/>
+				<img class="mk-sol-poster" src={ URLImagenTMDB("w342", d.Poster) } alt={ "Poster of " + d.Titulo } width="342" height="513"/>
 			} else {
 				<span class="dp-poster p23 mk-sol-poster" aria-hidden="true">{ d.Titulo }</span>
 			}
@@ -39,7 +39,7 @@ templ SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) {
 						<p class="dp-label dp-muted">{ TextoDuracion(d.Minutos) }</p>
 					}
 					if len(d.Generos) > 0 {
-						<p class="dp-label dp-muted">Géneros: { strings.Join(d.Generos, ", ") }</p>
+						<p class="dp-label dp-muted">Genres: { strings.Join(d.Generos, ", ") }</p>
 					}
 				</div>
 				if d.Sinopsis != "" {
@@ -53,48 +53,48 @@ templ SolicitarDetalle(css string, d DetalleSolicitar, r ResultadoSolicitar) {
 	}
 }
 
-// estadoDetalle: como en la búsqueda; solo las películas solicitables llevan formulario, y solo con permiso.
+// estadoDetalle works as in the search; only requestable movies get a form, and only with the permission.
 templ estadoDetalle(d DetalleSolicitar, r ResultadoSolicitar) {
 	if d.Kind == "show" && r.Situacion != NoDisponible {
 		@temporadasDetalle(d)
 	} else {
 		switch r.Situacion {
 			case YaEsta:
-				<a class="dp-btn ghost lg" href={ templ.SafeURL(r.Ficha) }>Ya está</a>
+				<a class="dp-btn ghost lg" href={ templ.SafeURL(r.Ficha) }>In library</a>
 			case YaSolicitada:
-				<span class="dp-chip mk-estado">Ya solicitada: { r.Estado }</span>
+				<span class="dp-chip mk-estado">Already requested: { EtiquetaEstadoSolicitud(r.Estado) }</span>
 			case NoDisponible:
-				<p class="dp-label mk-sol-nota">No disponible: falta configurar Radarr/Sonarr</p>
+				<p class="dp-label mk-sol-nota">Not available: Radarr/Sonarr is not configured</p>
 			default:
 				if d.Kind == "movie" {
 					if VisitanteDe(ctx).Solicitar {
 						<form method="POST" action="/solicitar">
 							<input type="hidden" name="kind" value={ d.Kind }/>
 							<input type="hidden" name="tmdb_id" value={ itoa(d.TMDBID) }/>
-							<button class="dp-btn primary lg" type="submit">Solicitar</button>
+							<button class="dp-btn primary lg" type="submit">Request</button>
 						</form>
 					} else {
-						<p class="dp-label mk-sol-nota">Tu cuenta no puede solicitar contenido.</p>
+						<p class="dp-label mk-sol-nota">Your account cannot request content.</p>
 					}
 				}
 		}
 	}
 }
 
-// temporadasDetalle: formulario con una casilla por temporada; si todas están cubiertas, la misma lista
-// deshabilitada con su estado y sin botón; sin permiso, solo la lista.
+// temporadasDetalle renders a form with one checkbox per season; if all are covered, the same list
+// disabled with its status and no button; without the permission, just the list.
 templ temporadasDetalle(d DetalleSolicitar) {
 	if VisitanteDe(ctx).Solicitar && !d.Completa {
 		<form method="post" action="/solicitar" class="mk-sol-temporadas">
 			<input type="hidden" name="kind" value={ d.Kind }/>
 			<input type="hidden" name="tmdb_id" value={ itoa(d.TMDBID) }/>
 			@casillasTemporadas(d)
-			<button class="dp-btn primary lg" type="submit">Solicitar temporadas</button>
+			<button class="dp-btn primary lg" type="submit">Request seasons</button>
 		</form>
 	} else if VisitanteDe(ctx).Solicitar {
 		<div class="mk-sol-temporadas">
 			@casillasTemporadas(d)
-			<p class="dp-label mk-sol-nota">No quedan temporadas por pedir.</p>
+			<p class="dp-label mk-sol-nota">No seasons left to request.</p>
 		</div>
 	} else {
 		<ul class="mk-sol-temp-lista">
@@ -107,10 +107,10 @@ templ temporadasDetalle(d DetalleSolicitar) {
 	}
 }
 
-// casillasTemporadas: una casilla por temporada; las cubiertas, deshabilitadas y con su estado.
+// casillasTemporadas renders one checkbox per season; covered ones are disabled and show their status.
 templ casillasTemporadas(d DetalleSolicitar) {
 	<fieldset>
-		<legend>Temporadas</legend>
+		<legend>Seasons</legend>
 		for _, t := range d.Lista {
 			<label class={ "mk-sol-temp", templ.KV("mk-sol-temp-cubierta", t.Etiqueta != "") }>
 				<input type="checkbox" name="temporada" value={ itoa(int64(t.Numero)) } checked?={ t.Marcada } disabled?={ t.Etiqueta != "" }/>
@@ -120,10 +120,10 @@ templ casillasTemporadas(d DetalleSolicitar) {
 	</fieldset>
 }
 
-// textoTemporada: nombre, episodios y, si está cubierta, su estado a la derecha.
+// textoTemporada renders the name, episodes and, if covered, its status on the right.
 templ textoTemporada(t TemporadaDetalle) {
 	<span class="mk-sol-temp-nombre">{ t.Nombre }</span>
-	<span class="dp-label dp-dim">{ itoa(int64(t.Episodios)) } episodios</span>
+	<span class="dp-label dp-dim">{ itoa(int64(t.Episodios)) } episodes</span>
 	if t.Etiqueta != "" {
 		<span class="dp-chip mk-sol-temp-estado">{ t.Etiqueta }</span>
 	}

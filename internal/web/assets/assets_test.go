@@ -9,7 +9,7 @@ func TestVendorSubtitulosEmbebido(t *testing.T) {
 		"vendor/libpgs/libpgs.js", "vendor/libpgs/libpgs.worker.js", "vendor/libpgs/LICENSE",
 	} {
 		if b, err := FS.ReadFile("static/" + f); err != nil || len(b) == 0 {
-			t.Errorf("falta %s: %v", f, err)
+			t.Errorf("missing %s: %v", f, err)
 		}
 	}
 }

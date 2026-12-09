@@ -30,7 +30,7 @@ const (
 	tvdbSerieP56 = 81189
 )
 
-// registroP56 anota los POST de alta que recibe un Radarr o Sonarr falso.
+// registroP56 records the sign-up POSTs received by a fake Radarr or Sonarr.
 type registroP56 struct {
 	mu      sync.Mutex
 	cuerpos []map[string]any
@@ -147,7 +147,7 @@ func (e *entornoP56) entrarP56(t *testing.T, usuario string) *http.Client {
 	z := &entornoZ01a{srv: e.srv}
 	est, loc, _ := z.postZ01a(t, cli, "/login", url.Values{"usuario": {usuario}, "clave": {"secreto"}})
 	if est != http.StatusSeeOther {
-		t.Fatalf("login de %s: %d -> %q", usuario, est, loc)
+		t.Fatalf("login of %s: %d -> %q", usuario, est, loc)
 	}
 	return cli
 }
@@ -163,7 +163,7 @@ func (e *entornoP56) solicitud(t *testing.T, kind string, tmdb int64) store.Soli
 	t.Helper()
 	s, ok, err := e.st.SolicitudActiva(kind, tmdb)
 	if err != nil || !ok {
-		t.Fatalf("no hay solicitud activa de %s %d: %v", kind, tmdb, err)
+		t.Fatalf("no active request for %s %d: %v", kind, tmdb, err)
 	}
 	return s
 }
@@ -172,63 +172,63 @@ func datosSolP56(kind string, id int64) url.Values {
 	return url.Values{"kind": {kind}, "tmdb_id": {strconv.FormatInt(id, 10)}}
 }
 
-// CA-1, CA-2, CA-3 y CA-4: recorrido de solicitudes por HTTP con TMDB, Radarr y Sonarr falsos.
-func TestAceptacionP56Recorrido(t *testing.T) {
+// Requests flow over HTTP with fake TMDB, Radarr and Sonarr.
+func TestAceptacionRecorrido(t *testing.T) {
 	e := montarP56(t)
 
-	// CA-1: sofi solicita una película; queda pendiente y Radarr no recibe nada.
+	// sofi requests a movie; it stays pending and Radarr receives nothing.
 	if est, _ := e.postP56(t, e.sofi, "/solicitar", datosSolP56("movie", tmdbPeliP56)); est != http.StatusSeeOther {
-		t.Fatalf("CA-1: sofi solicita: %d, se esperaba 303", est)
+		t.Fatalf("sofi requests: %d, want 303", est)
 	}
 	sol := e.solicitud(t, "movie", tmdbPeliP56)
 	if sol.Estado != "pendiente" {
-		t.Fatalf("CA-1: estado %q, se esperaba pendiente", sol.Estado)
+		t.Fatalf("state %q, want pending", sol.Estado)
 	}
 	if n := len(e.radarr.todos()); n != 0 {
-		t.Fatalf("CA-1: Radarr recibió %d altas, se esperaban 0", n)
+		t.Fatalf("Radarr received %d sign-ups, want 0", n)
 	}
 
-	// CA-2: admin aprueba; Radarr recibe 1 alta con el id de TMDB y la solicitud queda enviada.
+	// admin approves; Radarr receives 1 sign-up with the TMDB id and the request becomes sent.
 	if est, _ := e.postP56(t, e.admin, "/admin/solicitudes/"+strconv.FormatInt(sol.ID, 10)+"/aprobar", url.Values{}); est != http.StatusSeeOther {
-		t.Fatalf("CA-2: aprobar: %d, se esperaba 303", est)
+		t.Fatalf("approve: %d, want 303", est)
 	}
 	altas := e.radarr.todos()
 	if len(altas) != 1 {
-		t.Fatalf("CA-2: Radarr recibió %d altas, se esperaba 1", len(altas))
+		t.Fatalf("Radarr received %d sign-ups, want 1", len(altas))
 	}
 	if id, _ := altas[0]["tmdbId"].(float64); int64(id) != tmdbPeliP56 {
-		t.Fatalf("CA-2: tmdbId %v, se esperaba %d", altas[0]["tmdbId"], tmdbPeliP56)
+		t.Fatalf("tmdbId %v, want %d", altas[0]["tmdbId"], tmdbPeliP56)
 	}
 	if got, _, _ := e.st.SolicitudPorID(sol.ID); got.Estado != "enviada" {
-		t.Fatalf("CA-2: estado %q, se esperaba enviada", got.Estado)
+		t.Fatalf("state %q, want sent", got.Estado)
 	}
 
-	// CA-3: admin solicita una serie y Sonarr la recibe al instante con el id de TVDB.
-	// Una serie sin temporadas ahora da 400, así que se envía temporada=1.
+	// admin requests a series and Sonarr receives it immediately with the TVDB id.
+	// A series without seasons now gives 400, so season=1 is sent.
 	serie := datosSolP56("show", tmdbSerieP56)
 	serie.Set("temporada", "1")
 	if est, _ := e.postP56(t, e.admin, "/solicitar", serie); est != http.StatusSeeOther {
-		t.Fatalf("CA-3: admin solicita serie: %d, se esperaba 303", est)
+		t.Fatalf("admin requests series: %d, want 303", est)
 	}
 	altasS := e.sonarr.todos()
 	if len(altasS) != 1 {
-		t.Fatalf("CA-3: Sonarr recibió %d altas, se esperaba 1", len(altasS))
+		t.Fatalf("Sonarr received %d sign-ups, want 1", len(altasS))
 	}
 	if id, _ := altasS[0]["tvdbId"].(float64); int64(id) != tvdbSerieP56 {
-		t.Fatalf("CA-3: tvdbId %v, se esperaba %d", altasS[0]["tvdbId"], tvdbSerieP56)
+		t.Fatalf("tvdbId %v, want %d", altasS[0]["tvdbId"], tvdbSerieP56)
 	}
 
-	// CA-3: pedir otra vez la misma película responde 409 y no crea otra solicitud.
+	// requesting the same movie again answers 409 and does not create another request.
 	antes, _ := e.st.SolicitudesPorEstado("pendiente", "enviada", "disponible", "fallida", "rechazada")
 	if est, _ := e.postP56(t, e.sofi, "/solicitar", datosSolP56("movie", tmdbPeliP56)); est != http.StatusConflict {
-		t.Fatalf("CA-3: duplicado: %d, se esperaba 409", est)
+		t.Fatalf("duplicate: %d, want 409", est)
 	}
 	despues, _ := e.st.SolicitudesPorEstado("pendiente", "enviada", "disponible", "fallida", "rechazada")
 	if len(despues) != len(antes) {
-		t.Fatalf("CA-3: el duplicado creó solicitudes: %d antes, %d después", len(antes), len(despues))
+		t.Fatalf("the duplicate created requests: %d before, %d after", len(antes), len(despues))
 	}
 
-	// CA-4: con el título dado de alta, MarcarDisponibles la pasa a disponible y sofi la ve enlazada.
+	// with the title signed up, MarcarDisponibles makes it available and sofi sees it linked.
 	lib, err := e.st.InsertarLibrary(store.Library{Kind: "movie", Root: "/p56"})
 	if err != nil {
 		t.Fatal(err)
@@ -241,13 +241,13 @@ func TestAceptacionP56Recorrido(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := e.svc.MarcarDisponibles(context.Background()); err != nil {
-		t.Fatalf("CA-4: MarcarDisponibles: %v", err)
+		t.Fatalf("MarcarDisponibles: %v", err)
 	}
 	if got, _, _ := e.st.SolicitudPorID(sol.ID); got.Estado != "disponible" {
-		t.Fatalf("CA-4: estado %q, se esperaba disponible", got.Estado)
+		t.Fatalf("state %q, want available", got.Estado)
 	}
 	est, _, pagina := (&entornoZ01a{srv: e.srv}).getZ01a(t, e.sofi, "/solicitudes")
 	if est != http.StatusOK || !strings.Contains(pagina, "/title/"+strconv.FormatInt(tit, 10)) {
-		t.Fatalf("CA-4: /solicitudes de sofi: %d sin enlace a /title/%d", est, tit)
+		t.Fatalf("sofi's /solicitudes: %d without link to /title/%d", est, tit)
 	}
 }

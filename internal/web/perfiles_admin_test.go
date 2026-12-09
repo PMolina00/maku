@@ -14,21 +14,21 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Errores del store: 400, mensaje distinto en la página y sin cambios en el store.
+// Store errors: 400, a distinct message on the page and no changes in the store.
 func TestPerfilesAdminErroresMensaje(t *testing.T) {
 	casos := []struct {
 		nombre  string
-		extra   int // perfiles añadidos al inicial "ana"
+		extra   int // profiles added to the initial "ana"
 		ruta    string
 		nombreF string
 		mensaje string
 	}{
-		{"crear nombre vacío", 1, "/perfiles/crear", "", "Escribí un nombre"},
-		{"editar nombre vacío", 1, "/perfiles/%d/editar", "", "Escribí un nombre"},
-		{"crear nombre repetido", 1, "/perfiles/crear", "ana", "Ya tenés un perfil con ese nombre"},
-		{"editar nombre repetido", 1, "/perfiles/%d/editar", "ana", "Ya tenés un perfil con ese nombre"},
-		{"crear séptimo", 5, "/perfiles/crear", "Séptimo", "máximo de 6 perfiles"},
-		{"borrar el único", 0, "/perfiles/%d/borrar", "", "tu único perfil"},
+		{"crear nombre vacío", 1, "/perfiles/crear", "", "Enter a name"},
+		{"editar nombre vacío", 1, "/perfiles/%d/editar", "", "Enter a name"},
+		{"crear nombre repetido", 1, "/perfiles/crear", "ana", "You already have a profile with that name"},
+		{"editar nombre repetido", 1, "/perfiles/%d/editar", "ana", "You already have a profile with that name"},
+		{"crear séptimo", 5, "/perfiles/crear", "Séptimo", "maximum of 6 profiles"},
+		{"borrar el único", 0, "/perfiles/%d/borrar", "", "your only profile"},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
@@ -71,14 +71,14 @@ func TestPerfilesAdminErroresMensaje(t *testing.T) {
 			defer r.Body.Close()
 			b, _ := io.ReadAll(r.Body)
 			if r.StatusCode != http.StatusBadRequest {
-				t.Fatalf("estado %d, quería 400", r.StatusCode)
+				t.Fatalf("status %d, want 400", r.StatusCode)
 			}
 			if !strings.Contains(string(b), c.mensaje) {
-				t.Errorf("falta el mensaje %q en el HTML", c.mensaje)
+				t.Errorf("missing message %q in the HTML", c.mensaje)
 			}
 			despues, _ := st.PerfilesDe(cuenta)
 			if fmt.Sprint(despues) != fmt.Sprint(antes) {
-				t.Errorf("cambió el store: %v -> %v", antes, despues)
+				t.Errorf("the store changed: %v -> %v", antes, despues)
 			}
 		})
 	}

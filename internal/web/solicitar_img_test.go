@@ -27,16 +27,16 @@ func TestArchivoImgTMDB(t *testing.T) {
 	}
 	for n, ok := range casos {
 		if archivoImgTMDB.MatchString(n) != ok {
-			t.Errorf("%q: se esperaba %v", n, ok)
+			t.Errorf("%q: expected %v", n, ok)
 		}
 	}
 }
 
-// D1: una descarga lenta no bloquea las imágenes cacheadas ni las de otros archivos, y tiene tope.
+// A slow download does not block cached images or those of other files, and has a limit.
 func TestImgTMDBDescargaLentaNoBloquea(t *testing.T) {
 	llego, liberar := make(chan string, 4), make(chan struct{})
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.Contains(r.URL.Path, "colgada") { // no responde nunca: debe cortarla el tope
+		if strings.Contains(r.URL.Path, "colgada") { // never responds: the limit must cut it off
 			<-r.Context().Done()
 			return
 		}
@@ -99,30 +99,30 @@ func TestImgTMDBDescargaLentaNoBloquea(t *testing.T) {
 	go func() {
 		c, _, err := get("w342/lenta.jpg")
 		if err == nil && c != http.StatusOK {
-			err = fmt.Errorf("estado %d", c)
+			err = fmt.Errorf("status %d", c)
 		}
 		lenta <- err
 	}()
 	select {
 	case <-llego:
 	case <-time.After(3 * time.Second):
-		t.Fatal("el TMDB falso no recibió la descarga lenta")
+		t.Fatal("the fake TMDB did not receive the slow download")
 	}
 	if c, b, err := get("w342/cache.jpg"); err != nil || c != http.StatusOK || b != "EN DISCO" {
-		t.Fatalf("cacheada durante una descarga lenta: %d %q %v", c, b, err)
+		t.Fatalf("cached during a slow download: %d %q %v", c, b, err)
 	}
 	if c, b, err := get("w500/otra.jpg"); err != nil || c != http.StatusOK || b != "IMG:/w500/otra.jpg" {
-		t.Fatalf("otra descarga durante una lenta: %d %q %v", c, b, err)
+		t.Fatalf("another download during a slow one: %d %q %v", c, b, err)
 	}
 	soltar()
 	if err := <-lenta; err != nil {
-		t.Fatalf("descarga lenta: %v", err)
+		t.Fatalf("slow download: %v", err)
 	}
 
 	antes := topeDescargaImg
 	topeDescargaImg = 50 * time.Millisecond
 	t.Cleanup(func() { topeDescargaImg = antes })
 	if c, _, err := get("w342/colgada.jpg"); err != nil || c != http.StatusBadGateway {
-		t.Fatalf("con el tope vencido: %d %v, se esperaba 502", c, err)
+		t.Fatalf("with the limit expired: %d %v, want 502", c, err)
 	}
 }

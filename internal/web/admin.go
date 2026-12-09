@@ -20,22 +20,22 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-// AdminDeps son los datos de solo lectura de la página /admin; ninguno incluye secretos.
+// AdminDeps is the read-only data behind the /admin page; none of it includes secrets.
 type AdminDeps struct {
-	EstadoEscaneo func() scan.Estado // nil = sección de escaneo no disponible
+	EstadoEscaneo func() scan.Estado // nil = scan section unavailable
 	Version       string             // vacío = se omite
 	FFmpeg        string
 	Escuchar      []string
 	DirCache      string
 	DirDatos      string
-	TopeSegmentos int64 // bytes; 0 = sin tope
+	TopeSegmentos int64 // bytes; 0 = no limit
 	OptimTope     int64
 	OptimAuto     bool
 	TMDBActivo    bool
 	cache         adminCache
 }
 
-// adminCache evita recorrer los directorios y lanzar ffmpeg en cada refresco.
+// adminCache avoids walking directories and spawning ffmpeg on every refresh.
 type adminCache struct {
 	mu      sync.Mutex
 	hasta   time.Time
@@ -45,7 +45,7 @@ type adminCache struct {
 
 var inicioProceso = time.Now()
 
-// tamanoDir suma el tamaño de los archivos de un directorio (0 si no existe).
+// tamanoDir sums the size of the files in a directory (0 if it does not exist).
 func tamanoDir(dir string) int64 {
 	var n int64
 	_ = filepath.WalkDir(dir, func(_ string, e fs.DirEntry, err error) error {
@@ -59,7 +59,7 @@ func tamanoDir(dir string) int64 {
 	return n
 }
 
-// tamanos devuelve el tamaño de cada caché, recalculado como mucho cada 30 s.
+// tamanos returns the size of each cache, recomputed at most every 30 s.
 func (a *AdminDeps) tamanos() map[string]int64 {
 	c := &a.cache
 	c.mu.Lock()
@@ -79,14 +79,14 @@ func (a *AdminDeps) tamanos() map[string]int64 {
 			t["db"] += i.Size()
 		}
 	}
-	// Subtítulos ya extraídos: directorios con listo.json.
+	// Subtitles already extracted: directories with listo.json.
 	listos, _ := filepath.Glob(filepath.Join(a.DirCache, "subs", "*", "listo.json"))
 	t["subs_listos"] = int64(len(listos))
 	c.tamanos, c.hasta = t, time.Now().Add(30*time.Second)
 	return t
 }
 
-// versionFFmpeg devuelve la primera línea de `ffmpeg -version` (cacheada).
+// versionFFmpeg returns the first line of `ffmpeg -version` (cached).
 func (a *AdminDeps) versionFFmpeg() string {
 	c := &a.cache
 	c.mu.Lock()
@@ -95,18 +95,18 @@ func (a *AdminDeps) versionFFmpeg() string {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		out, err := exec.CommandContext(ctx, a.FFmpeg, "-version").Output()
-		c.ffmpeg = "desconocida"
+		c.ffmpeg = "unknown"
 		if err == nil {
 			c.ffmpeg, _, _ = strings.Cut(strings.TrimSpace(string(out)), "\n")
 		}
 	}
 	if c.ffmpeg == "" {
-		return "No disponible"
+		return "Not available"
 	}
 	return c.ffmpeg
 }
 
-// bytesTexto formatea bytes en KB, MB o GB.
+// bytesTexto formats bytes as KB, MB or GB.
 func bytesTexto(n int64) string {
 	switch {
 	case n >= 1<<30:
@@ -118,7 +118,7 @@ func bytesTexto(n int64) string {
 	}
 }
 
-// duracionTexto formatea una duración como "2 h 05 min", "3 min 04 s" o "12 s".
+// duracionTexto formats a duration such as "2 h 05 min", "3 min 04 s" or "12 s".
 func duracionTexto(d time.Duration) string {
 	s := int(d.Seconds())
 	switch {
@@ -134,7 +134,7 @@ func horaTexto(t time.Time) string {
 	if t.IsZero() {
 		return "—"
 	}
-	return t.Local().Format("02/01/2006 15:04:05")
+	return t.Local().Format("2006-01-02 15:04:05")
 }
 
 func fila(etiqueta, valor string) ui.Fila { return ui.Fila{Etiqueta: etiqueta, Valor: valor} }
@@ -148,16 +148,16 @@ func anioTexto(y int) string {
 
 func topeTexto(n int64) string {
 	if n <= 0 {
-		return "sin tope"
+		return "no limit"
 	}
 	return bytesTexto(n)
 }
 
 var fasesTexto = map[string]string{
-	scan.FaseInactivo:    "Sin actividad",
-	scan.FaseRecorriendo: "Recorriendo carpetas",
-	scan.FasePreparando:  "Preparando archivos",
-	scan.FaseSubtitulos:  "Extrayendo subtítulos",
+	scan.FaseInactivo:    "Idle",
+	scan.FaseRecorriendo: "Walking folders",
+	scan.FasePreparando:  "Preparing files",
+	scan.FaseSubtitulos:  "Extracting subtitles",
 }
 
 func escaneoVista(e scan.Estado, puede bool) *ui.EscaneoVista {
@@ -178,22 +178,22 @@ func escaneoVista(e scan.Estado, puede bool) *ui.EscaneoVista {
 	}
 	n := func(v int) string { return fmt.Sprint(v) }
 	r := e.Resumen
-	lamp, lampTxt := "idle", "En reposo"
+	lamp, lampTxt := "idle", "Idle"
 	switch {
 	case e.Fase == scan.FaseRecorriendo:
-		lamp, lampTxt = "live", "Escaneando"
+		lamp, lampTxt = "live", "Scanning"
 	case e.Fase == scan.FasePreparando || e.Fase == scan.FaseSubtitulos:
-		lamp, lampTxt = "live", "Preparando"
+		lamp, lampTxt = "live", "Preparing"
 	case e.Errores > 0:
-		lamp, lampTxt = "caution", "Con errores"
+		lamp, lampTxt = "caution", "With errors"
 	}
 	v := &ui.EscaneoVista{Fase: e.Fase, FaseTexto: txt, Archivo: e.ArchivoActual, Lampara: lamp, LamparaTexto: lampTxt, Hechos: e.Hechos, Total: e.Total, PuedeEscanear: puede,
 		Filas: []ui.Fila{
-			k("inicio", "Inicio del ciclo", horaTexto(e.Inicio)), k("fin", "Fin del ciclo", horaTexto(e.Fin)), k("duracion", "Duración", dur),
-			k("progreso", "Progreso", fmt.Sprintf("%d / %d", e.Hechos, e.Total)),
-			k("nuevos", "Nuevos", n(r.Nuevos)), k("actualizados", "Modificados", n(r.Actualizados)), k("sin_cambios", "Sin cambios", n(r.SinCambios)),
-			k("borrados", "Borrados", n(r.Borrados)), k("sin_clasificar", "Sin clasificar", n(r.SinClasificar)),
-			k("errores_recorrido", "Errores del recorrido", n(r.Errores)), k("errores_ciclo", "Errores del ciclo", n(e.Errores)),
+			k("inicio", "Cycle start", horaTexto(e.Inicio)), k("fin", "Cycle end", horaTexto(e.Fin)), k("duracion", "Duration", dur),
+			k("progreso", "Progress", fmt.Sprintf("%d / %d", e.Hechos, e.Total)),
+			k("nuevos", "New", n(r.Nuevos)), k("actualizados", "Modified", n(r.Actualizados)), k("sin_cambios", "Unchanged", n(r.SinCambios)),
+			k("borrados", "Deleted", n(r.Borrados)), k("sin_clasificar", "Unclassified", n(r.SinClasificar)),
+			k("errores_recorrido", "Walk errors", n(r.Errores)), k("errores_ciclo", "Cycle errors", n(e.Errores)),
 		}}
 	for _, x := range e.UltimosErrores {
 		v.Errores = append(v.Errores, ui.ErrorVista{Archivo: x.Archivo, Error: x.Error})
@@ -201,7 +201,7 @@ func escaneoVista(e scan.Estado, puede bool) *ui.EscaneoVista {
 	return v
 }
 
-// jsonEscaneo aplana la sección de escaneo para admin.js: cada Clave de las filas es una propiedad.
+// jsonEscaneo flattens the scan section for admin.js: each row Clave is a property.
 func jsonEscaneo(v *ui.EscaneoVista) map[string]any {
 	m := map[string]any{"lampara": v.Lampara, "lampara_texto": v.LamparaTexto, "fase": v.Fase, "fase_texto": v.FaseTexto, "archivo": v.Archivo, "hechos": v.Hechos, "total": v.Total}
 	for _, f := range v.Filas {
@@ -210,85 +210,85 @@ func jsonEscaneo(v *ui.EscaneoVista) map[string]any {
 	return m
 }
 
-// secciones calcula las demás secciones; las que no pueden calcularse quedan con Filas nil.
+// secciones computes the other sections; those that cannot be computed keep nil Filas.
 func (d Deps) secciones(a *AdminDeps) []ui.SeccionVista {
 	sino := func(b bool) string {
 		if b {
-			return "Activado"
+			return "Enabled"
 		}
-		return "Desactivado"
+		return "Disabled"
 	}
 	var bib, met, opt, alm, sis ui.SeccionVista
-	bib.Titulo, met.Titulo, opt.Titulo, alm.Titulo, sis.Titulo = "Biblioteca", "Metadatos", "Versiones compatibles", "Almacenamiento", "Sistema"
+	bib.Titulo, met.Titulo, opt.Titulo, alm.Titulo, sis.Titulo = "Library", "Metadata", "Compatible versions", "Storage", "System"
 	tam := a.tamanos()
 
 	if d.Store != nil {
 		if r, err := d.Store.ResumenBiblioteca(); err == nil {
 			bib.Filas = []ui.Fila{
-				fila("Películas", fmt.Sprint(r.Peliculas)), fila("Series", fmt.Sprint(r.Series)), fila("Sin clasificar", fmt.Sprint(r.SinClasificar)),
-				fila("Temporadas", fmt.Sprint(r.Temporadas)), fila("Episodios", fmt.Sprint(r.Episodios)), fila("Archivos", fmt.Sprint(r.Archivos)),
-				fila("Preparados", fmt.Sprintf("%d de %d (%d pendientes)", r.Preparados, r.Archivos, r.Archivos-r.Preparados)),
-				fila("Subtítulos extraídos", fmt.Sprintf("%d de %d archivos con subtítulos", min(tam["subs_listos"], r.ConSubs), r.ConSubs)),
-				fila("Duración total", duracionTexto(time.Duration(r.Duracion*float64(time.Second)))), fila("Tamaño total", bytesTexto(r.Bytes)),
+				fila("Movies", fmt.Sprint(r.Peliculas)), fila("Series", fmt.Sprint(r.Series)), fila("Unclassified", fmt.Sprint(r.SinClasificar)),
+				fila("Seasons", fmt.Sprint(r.Temporadas)), fila("Episodes", fmt.Sprint(r.Episodios)), fila("Files", fmt.Sprint(r.Archivos)),
+				fila("Prepared", fmt.Sprintf("%d of %d (%d pending)", r.Preparados, r.Archivos, r.Archivos-r.Preparados)),
+				fila("Subtitles extracted", fmt.Sprintf("%d of %d files with subtitles", min(tam["subs_listos"], r.ConSubs), r.ConSubs)),
+				fila("Total duration", duracionTexto(time.Duration(r.Duracion*float64(time.Second)))), fila("Total size", bytesTexto(r.Bytes)),
 			}
 		}
 		if r, err := d.Store.ResumenMeta(); err == nil {
 			met.Filas = []ui.Fila{
-				fila("TMDB", sino(a.TMDBActivo)), fila("Identificados", fmt.Sprintf("%d (%d con imágenes descargadas)", r.Identificados, r.ConImagenes)),
-				fila("No encontrados", fmt.Sprint(len(r.NoEncontrados))), fila("Pendientes", fmt.Sprint(r.Pendientes)),
-				fila("Series con episodios completos", fmt.Sprintf("%d de %d", r.SeriesCompletas, r.SeriesTotal)),
+				fila("TMDB", sino(a.TMDBActivo)), fila("Identified", fmt.Sprintf("%d (%d with downloaded images)", r.Identificados, r.ConImagenes)),
+				fila("Not found", fmt.Sprint(len(r.NoEncontrados))), fila("Pending", fmt.Sprint(r.Pendientes)),
+				fila("Series with complete episodes", fmt.Sprintf("%d of %d", r.SeriesCompletas, r.SeriesTotal)),
 			}
-			met.Aviso = "Títulos no encontrados"
+			met.Aviso = "Titles not found"
 			for _, t := range r.NoEncontrados {
 				met.Lista = append(met.Lista, ui.ItemLista{Texto: strings.TrimSpace(t.Name + " " + anioTexto(t.Year)), Href: fmt.Sprintf("/title/%d/identificar", t.ID)})
 			}
 		}
 	}
 
-	opt.Filas = []ui.Fila{fila("Modo automático", sino(a.OptimAuto)), fila("Artefactos", bytesTexto(tam["optim"])+" en disco"), fila("Tope", topeTexto(a.OptimTope))}
+	opt.Filas = []ui.Fila{fila("Automatic mode", sino(a.OptimAuto)), fila("Artifacts", bytesTexto(tam["optim"])+" on disk"), fila("Limit", topeTexto(a.OptimTope))}
 	if c, ok := d.Optim.(interface {
 		Resumen() (*optim.EnCurso, int)
 	}); ok {
 		cur, esperan := c.Resumen()
-		trabajo := "Ninguno"
+		trabajo := "None"
 		if cur != nil {
-			trabajo = fmt.Sprintf("Archivo %d (%.0f %%)", cur.FileID, cur.Porcentaje)
+			trabajo = fmt.Sprintf("File %d (%.0f%%)", cur.FileID, cur.Porcentaje)
 		}
-		opt.Filas = append(opt.Filas, fila("En curso", trabajo), fila("En cola", fmt.Sprint(esperan)))
+		opt.Filas = append(opt.Filas, fila("In progress", trabajo), fila("Queued", fmt.Sprint(esperan)))
 	}
 
-	libre := "desconocido"
+	libre := "unknown"
 	if n, ok := espacioLibre(a.DirCache); ok {
 		libre = bytesTexto(n)
 	}
 	alm.Filas = []ui.Fila{
-		fila("Segmentos", fmt.Sprintf("%s (tope %s)", bytesTexto(tam["seg"]), topeTexto(a.TopeSegmentos))),
-		fila("Subtítulos y fuentes", bytesTexto(tam["subs"])),
-		fila("Versiones compatibles", fmt.Sprintf("%s (tope %s)", bytesTexto(tam["optim"]), topeTexto(a.OptimTope))),
-		fila("Imágenes", bytesTexto(tam["img"])), fila("Base de datos", bytesTexto(tam["db"])), fila("Espacio libre en el disco de la caché", libre),
+		fila("Segments", fmt.Sprintf("%s (limit %s)", bytesTexto(tam["seg"]), topeTexto(a.TopeSegmentos))),
+		fila("Subtitles and fonts", bytesTexto(tam["subs"])),
+		fila("Compatible versions", fmt.Sprintf("%s (limit %s)", bytesTexto(tam["optim"]), topeTexto(a.OptimTope))),
+		fila("Images", bytesTexto(tam["img"])), fila("Database", bytesTexto(tam["db"])), fila("Free space on the cache disk", libre),
 	}
 
 	for _, r := range d.Raices {
-		estado := "accesible"
+		estado := "accessible"
 		if i, err := os.Stat(r); err != nil || !i.IsDir() {
-			estado = "no accesible"
+			estado = "not accessible"
 		}
-		sis.Filas = append(sis.Filas, fila("Raíz", r+" ("+estado+")"))
+		sis.Filas = append(sis.Filas, fila("Root", r+" ("+estado+")"))
 	}
 	if a.Version != "" {
-		sis.Filas = append(sis.Filas, fila("Versión de maku", a.Version))
+		sis.Filas = append(sis.Filas, fila("maku version", a.Version))
 	}
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
-	sis.Filas = append(sis.Filas, fila("ffmpeg", a.versionFFmpeg()), fila("Escucha en", strings.Join(a.Escuchar, ", ")),
-		fila("Tiempo en marcha", duracionTexto(time.Since(inicioProceso))), fila("Memoria del proceso", fmt.Sprintf("%.0f MB", float64(ms.Sys)/(1<<20))))
+	sis.Filas = append(sis.Filas, fila("ffmpeg", a.versionFFmpeg()), fila("Listening on", strings.Join(a.Escuchar, ", ")),
+		fila("Uptime", duracionTexto(time.Since(inicioProceso))), fila("Process memory", fmt.Sprintf("%.0f MB", float64(ms.Sys)/(1<<20))))
 	if d.Sesiones != nil {
-		sis.Filas = append(sis.Filas, fila("Sesiones de reproducción activas", fmt.Sprint(d.Sesiones.Activas())))
+		sis.Filas = append(sis.Filas, fila("Active playback sessions", fmt.Sprint(d.Sesiones.Activas())))
 	}
 	return []ui.SeccionVista{bib, met, opt, alm, sis}
 }
 
-// escaneoDe devuelve la sección de escaneo, o nil si no hay servicio.
+// escaneoDe returns the scan section, or nil if there is no service.
 func (d Deps) escaneoDe() *ui.EscaneoVista {
 	if d.Admin == nil || d.Admin.EstadoEscaneo == nil {
 		return nil
@@ -296,7 +296,7 @@ func (d Deps) escaneoDe() *ui.EscaneoVista {
 	return escaneoVista(d.Admin.EstadoEscaneo(), d.PedirEscaneo != nil)
 }
 
-// registrarAdmin añade GET /admin, POST /admin/escanear y GET /api/admin/estado (sesión obligatoria).
+// registrarAdmin adds GET /admin, POST /admin/escanear and GET /api/admin/estado (session required).
 func registrarAdmin(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /admin", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		v := ui.AdminVista{Escaneo: d.escaneoDe(), JS: assets.URLAdmin, Sesiones: d.sesionesVista()}
@@ -304,7 +304,7 @@ func registrarAdmin(mux *http.ServeMux, d Deps) {
 		if d.Admin != nil {
 			v.Secciones = d.secciones(d.Admin)
 		} else {
-			for _, t := range []string{"Biblioteca", "Metadatos", "Versiones compatibles", "Almacenamiento", "Sistema"} {
+			for _, t := range []string{"Library", "Metadata", "Compatible versions", "Storage", "System"} {
 				v.Secciones = append(v.Secciones, ui.SeccionVista{Titulo: t})
 			}
 		}
@@ -312,7 +312,7 @@ func registrarAdmin(mux *http.ServeMux, d Deps) {
 	}))
 	mux.HandleFunc("POST /admin/escanear", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		if d.PedirEscaneo == nil {
-			http.Error(w, "escáner no disponible", http.StatusServiceUnavailable)
+			http.Error(w, "scanner not available", http.StatusServiceUnavailable)
 			return
 		}
 		d.PedirEscaneo()
@@ -321,7 +321,7 @@ func registrarAdmin(mux *http.ServeMux, d Deps) {
 	mux.HandleFunc("GET /api/admin/estado", exigirPermiso("administrar", func(w http.ResponseWriter, _ *http.Request) {
 		esc := d.escaneoDe()
 		if esc == nil {
-			http.Error(w, "escáner no disponible", http.StatusServiceUnavailable)
+			http.Error(w, "scanner not available", http.StatusServiceUnavailable)
 			return
 		}
 		m := jsonEscaneo(esc)
@@ -337,15 +337,15 @@ func registrarAdmin(mux *http.ServeMux, d Deps) {
 	}))
 }
 
-// viasTexto son las etiquetas de la vía de cada sesión HLS.
+// viasTexto holds the labels for the route of each HLS session.
 var viasTexto = map[string]string{
 	"remux":   "REMUX",
-	"audio":   "AUDIO TRANSCODIFICADO",
-	"version": "VERSIÓN COMPATIBLE",
+	"audio":   "TRANSCODED AUDIO",
+	"version": "COMPATIBLE VERSION",
 }
 
-// sesionesVista resume las sesiones HLS activas. La reproducción directa por Range (/file)
-// no pasa por el gestor de sesiones y por eso no figura aquí.
+// sesionesVista summarizes the active HLS sessions. Direct playback through Range (/file)
+// does not go through the session manager, so it is not listed here.
 func (d Deps) sesionesVista() []ui.SesionVista {
 	out := []ui.SesionVista{}
 	if d.Sesiones == nil {
@@ -356,12 +356,12 @@ func (d Deps) sesionesVista() []ui.SesionVista {
 		if via == "" {
 			via = strings.ToUpper(r.Via)
 		}
-		out = append(out, ui.SesionVista{Archivo: r.Archivo, Via: via, Desde: "desde hace " + duracionTexto(time.Since(r.Desde))})
+		out = append(out, ui.SesionVista{Archivo: r.Archivo, Via: via, Desde: "for " + duracionTexto(time.Since(r.Desde))})
 	}
 	return out
 }
 
-// medidor arma una tarjeta con medidor si hay tope; por encima del 80 % pasa a precaución.
+// medidor builds a gauge card when there is a limit; above 80 % it switches to caution.
 func medidor(clave, etiqueta string, usado, tope int64, lectura string) ui.MedidorVista {
 	m := ui.MedidorVista{Clave: clave, Etiqueta: etiqueta, Lectura: lectura, Pct: -1}
 	if tope > 0 {
@@ -371,14 +371,14 @@ func medidor(clave, etiqueta string, usado, tope int64, lectura string) ui.Medid
 	return m
 }
 
-// medidores calcula la fila de medidores del panel con datos que maku ya tiene.
+// medidores computes the panel's gauge row from data maku already has.
 func (d Deps) medidores(esc *ui.EscaneoVista) []ui.MedidorVista {
 	rep := 0
 	if d.Sesiones != nil {
 		rep = d.Sesiones.Activas()
 	}
-	ms := []ui.MedidorVista{{Clave: "reproducciones", Etiqueta: "Reproducciones activas", Lectura: fmt.Sprint(rep), Pct: -1}}
-	prog := ui.MedidorVista{Clave: "progreso", Etiqueta: "Escaneo y preparación", Lectura: "—", Pct: -1}
+	ms := []ui.MedidorVista{{Clave: "reproducciones", Etiqueta: "Active playbacks", Lectura: fmt.Sprint(rep), Pct: -1}}
+	prog := ui.MedidorVista{Clave: "progreso", Etiqueta: "Scan and preparation", Lectura: "—", Pct: -1}
 	if esc != nil && esc.Total > 0 {
 		prog.Lectura = fmt.Sprintf("%d/%d", esc.Hechos, esc.Total)
 		prog.Pct = min(esc.Hechos*100/esc.Total, 100)
@@ -387,13 +387,13 @@ func (d Deps) medidores(esc *ui.EscaneoVista) []ui.MedidorVista {
 	if a := d.Admin; a != nil {
 		tam := a.tamanos()
 		ms = append(ms,
-			medidor("cache", "Caché de segmentos", tam["seg"], a.TopeSegmentos, bytesTexto(tam["seg"])+" / "+topeTexto(a.TopeSegmentos)),
-			medidor("versiones", "Versiones compatibles", tam["optim"], a.OptimTope, bytesTexto(tam["optim"])+" / "+topeTexto(a.OptimTope)))
+			medidor("cache", "Segment cache", tam["seg"], a.TopeSegmentos, bytesTexto(tam["seg"])+" / "+topeTexto(a.TopeSegmentos)),
+			medidor("versiones", "Compatible versions", tam["optim"], a.OptimTope, bytesTexto(tam["optim"])+" / "+topeTexto(a.OptimTope)))
 		libre := "?"
 		if n, ok := espacioLibre(a.DirCache); ok {
 			libre = bytesTexto(n)
 		}
-		ms = append(ms, ui.MedidorVista{Clave: "libre", Etiqueta: "Espacio libre", Lectura: libre, Pct: -1})
+		ms = append(ms, ui.MedidorVista{Clave: "libre", Etiqueta: "Free space", Lectura: libre, Pct: -1})
 	}
 	return append(ms, medidoresSistema()...)
 }

@@ -34,15 +34,15 @@ type entornoP35 struct {
 	busquedas *int
 }
 
-// Sinopsis larga de 500 caracteres (CA-2).
+// Long 500-character synopsis.
 var sinopsisP35 = strings.Repeat("a", 500)
 
-// entornoSolicitarP35 monta el router con un TMDB falso que devuelve cuatro resultados:
+// entornoSolicitarP35 mounts the router with a fake TMDB that returns four results:
 //
-//	movie 603 "Matrix Nueva" (1999, sinopsis larga)  -> sin biblioteca ni solicitud, Radarr configurado: Solicitar
-//	movie 700 "Titulo Biblioteca"                    -> en la biblioteca: Ya está
-//	movie 701 "Titulo Pedido"                        -> solicitud pendiente: Ya solicitada
-//	show  800 "Serie Sin Destino" (2010)             -> sin Sonarr: No disponible
+//	movie 603 (1999, long synopsis)  -> not in library or requested, Radarr configured: requestable
+//	movie 700                        -> in the library: already available
+//	movie 701                        -> pending request: already requested
+//	show  800 (2010)                 -> no Sonarr: not available
 func entornoSolicitarP35(t *testing.T, servicio bool) entornoP35 {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p35.db")
@@ -95,7 +95,7 @@ func entornoSolicitarP35(t *testing.T, servicio bool) entornoP35 {
 	d := Deps{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: auth.Nuevo(string(h), st), Store: st, ClaveHMAC: claveTest,
 		TMDB: &meta.Cliente{Base: ts.URL, BaseImg: ts.URL, Clave: "K", Idioma: "es-MX", HTTP: ts.Client()}}
 	if servicio {
-		d.Solicitudes = solicitud.Nuevo(st, nil, agregadorP35{}, nil) // Radarr sí, Sonarr no
+		d.Solicitudes = solicitud.Nuevo(st, nil, agregadorP35{}, nil) // Radarr yes, Sonarr no
 	}
 	srv := httptest.NewServer(NuevoRouter(d))
 	t.Cleanup(srv.Close)
@@ -108,7 +108,7 @@ func entornoSolicitarP35(t *testing.T, servicio bool) entornoP35 {
 		}
 		r.Body.Close()
 		if len(r.Cookies()) != 1 {
-			t.Fatalf("login de %s: %d con %d cookies", usuario, r.StatusCode, len(r.Cookies()))
+			t.Fatalf("login of %s: %d with %d cookies", usuario, r.StatusCode, len(r.Cookies()))
 		}
 		return r.Cookies()[0]
 	}
@@ -129,120 +129,120 @@ func (e entornoP35) get(t *testing.T, ruta string, ck *http.Cookie) (int, string
 	return r.StatusCode, string(b)
 }
 
-// CA-1: sin el permiso "solicitar" 403 y sin resultados; con el permiso 200.
-func TestAceptacionP35CA1Permiso(t *testing.T) {
+// Without the "solicitar" permission: 403 and no results; with the permission: 200.
+func TestAceptacionPermiso(t *testing.T) {
 	e := entornoSolicitarP35(t, true)
 	for _, ruta := range []string{"/solicitar", "/solicitar?q=matrix"} {
 		estado, cuerpo := e.get(t, ruta, e.sinPerm)
 		if estado != http.StatusForbidden {
-			t.Errorf("%s sin permiso: %d, quería 403", ruta, estado)
+			t.Errorf("%s without permission: %d, want 403", ruta, estado)
 		}
 		if strings.Contains(cuerpo, "Matrix Nueva") {
-			t.Errorf("%s sin permiso muestra resultados", ruta)
+			t.Errorf("%s without permission shows results", ruta)
 		}
 		if estado, _ := e.get(t, ruta, e.conPerm); estado != http.StatusOK {
-			t.Errorf("%s con permiso: %d, quería 200", ruta, estado)
+			t.Errorf("%s with permission: %d, want 200", ruta, estado)
 		}
 	}
 	if *e.busquedas != 1 {
-		t.Errorf("TMDB debía consultarse solo para la cuenta con permiso: %d consultas", *e.busquedas)
+		t.Errorf("TMDB should be queried only for the account with permission: %d queries", *e.busquedas)
 	}
 }
 
-// CA-2: sin q solo buscador; con q resultados con título, año, tipo y sinopsis recortada.
-func TestAceptacionP35CA2Buscador(t *testing.T) {
+// Without q only the search box; with q, results with title, year, type and a trimmed synopsis.
+func TestAceptacionBuscador(t *testing.T) {
 	e := entornoSolicitarP35(t, true)
 	for _, ruta := range []string{"/solicitar", "/solicitar?q=", "/solicitar?q=%20%20"} {
 		estado, cuerpo := e.get(t, ruta, e.conPerm)
 		if estado != http.StatusOK || !strings.Contains(cuerpo, `name="q"`) {
-			t.Errorf("%s: estado %d, sin formulario de búsqueda", ruta, estado)
+			t.Errorf("%s: status %d, no search form", ruta, estado)
 		}
 		if strings.Contains(cuerpo, "Matrix Nueva") || strings.Contains(cuerpo, `action="/solicitar"`) {
-			t.Errorf("%s no debe mostrar resultados", ruta)
+			t.Errorf("%s must not show results", ruta)
 		}
 	}
 	if *e.busquedas != 0 {
-		t.Errorf("sin q no se consulta TMDB: %d consultas", *e.busquedas)
+		t.Errorf("without q TMDB is not queried: %d queries", *e.busquedas)
 	}
 
 	estado, cuerpo := e.get(t, "/solicitar?q=matrix", e.conPerm)
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d", estado)
+		t.Fatalf("status %d", estado)
 	}
-	for _, s := range []string{"Matrix Nueva", "1999", "Película", "Serie Sin Destino", "2010", "Serie", "Titulo Biblioteca", "Titulo Pedido", "aaaa", "…"} {
+	for _, s := range []string{"Matrix Nueva", "1999", "Movie", "Serie Sin Destino", "2010", "Series", "Titulo Biblioteca", "Titulo Pedido", "aaaa", "…"} {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("la página no contiene %q", s)
+			t.Errorf("the page does not contain %q", s)
 		}
 	}
 	if strings.Contains(cuerpo, strings.Repeat("a", 201)) {
-		t.Error("la sinopsis de 500 caracteres aparece sin recortar")
+		t.Error("the 500-character synopsis appears untrimmed")
 	}
 }
 
-// CA-3: "Ya está" con enlace a la ficha y "Ya solicitada" con estado, sin botón en ninguno.
-func TestAceptacionP35CA3YaEstaYYaSolicitada(t *testing.T) {
+// "Already available" links to the title page and "Already requested" shows its status, with no button on either.
+func TestAceptacionYaEstaYYaSolicitada(t *testing.T) {
 	e := entornoSolicitarP35(t, true)
 	estado, cuerpo := e.get(t, "/solicitar?q=matrix", e.conPerm)
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d", estado)
+		t.Fatalf("status %d", estado)
 	}
-	if n := strings.Count(cuerpo, "Ya está"); n != 1 {
-		t.Errorf(`"Ya está" aparece %d veces, quería 1`, n)
+	if n := strings.Count(cuerpo, "In library"); n != 1 {
+		t.Errorf(`"Already available" appears %d times, want 1`, n)
 	}
 	if want := fmt.Sprintf(`href="/title/%d"`, e.fichaID); !strings.Contains(cuerpo, want) {
-		t.Errorf("falta el enlace a la ficha %s", want)
+		t.Errorf("missing link to the title page %s", want)
 	}
-	if n := strings.Count(cuerpo, "Ya solicitada"); n != 1 {
-		t.Errorf(`"Ya solicitada" aparece %d veces, quería 1`, n)
+	if n := strings.Count(cuerpo, "Already requested"); n != 1 {
+		t.Errorf(`"Already requested" appears %d times, want 1`, n)
 	}
-	if !strings.Contains(cuerpo, "pendiente") {
-		t.Error("falta el estado de la solicitud (pendiente)")
+	if !strings.Contains(cuerpo, "Pending") {
+		t.Error("missing the request state (pending)")
 	}
-	// Solo el resultado Matrix Nueva (603) lleva formulario: los otros tres no tienen botón.
+	// Only the new Matrix result (603) has a form: the other three have no button.
 	if n := strings.Count(cuerpo, `action="/solicitar"`); n != 1 {
-		t.Errorf("hay %d formularios de solicitud, quería 1", n)
+		t.Errorf("there are %d request forms, want 1", n)
 	}
 	for _, id := range []string{`value="700"`, `value="701"`, `value="800"`} {
 		if strings.Contains(cuerpo, id) {
-			t.Errorf("un resultado sin situación Solicitar envía %s", id)
+			t.Errorf("a result without the requestable status sends %s", id)
 		}
 	}
 }
 
-// CA-4: "No disponible" sin botón si el tipo no tiene destino; formulario POST con kind y tmdb_id si lo tiene.
-func TestAceptacionP35CA4NoDisponibleYSolicitar(t *testing.T) {
+// "Not available" with no button if the type has no destination; a POST form with kind and tmdb_id if it does.
+func TestAceptacionNoDisponibleYSolicitar(t *testing.T) {
 	e := entornoSolicitarP35(t, true)
 	estado, cuerpo := e.get(t, "/solicitar?q=matrix", e.conPerm)
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d", estado)
+		t.Fatalf("status %d", estado)
 	}
-	if n := strings.Count(cuerpo, "No disponible: falta configurar Radarr/Sonarr"); n != 1 {
-		t.Errorf(`"No disponible…" aparece %d veces, quería 1 (la serie, sin Sonarr)`, n)
+	if n := strings.Count(cuerpo, "Not available: Radarr/Sonarr is not configured"); n != 1 {
+		t.Errorf(`"Not available" appears %d times, want 1 (the series, without Sonarr)`, n)
 	}
 	if n := strings.Count(cuerpo, `action="/solicitar"`); n != 1 {
-		t.Fatalf("hay %d formularios, quería 1 (la película, con Radarr)", n)
+		t.Fatalf("there are %d forms, want 1 (the movie, with Radarr)", n)
 	}
 	minus := strings.ToLower(cuerpo)
-	for _, s := range []string{`method="post"`, `name="kind"`, `value="movie"`, `name="tmdb_id"`, `value="603"`, "Solicitar"} {
+	for _, s := range []string{`method="post"`, `name="kind"`, `value="movie"`, `name="tmdb_id"`, `value="603"`, "Request"} {
 		if !strings.Contains(minus, strings.ToLower(s)) {
-			t.Errorf("el formulario no contiene %s", s)
+			t.Errorf("the form does not contain %s", s)
 		}
 	}
 	if strings.Contains(cuerpo, `value="show"`) {
-		t.Error("la serie sin destino no debe enviar formulario")
+		t.Error("the series without a destination must not send a form")
 	}
 }
 
-// CA-5: con el servicio de solicitudes desactivado, 503 con mensaje visible.
-func TestAceptacionP35CA5ServicioDesactivado(t *testing.T) {
+// With the requests service disabled: 503 with a visible message.
+func TestAceptacionSolicitarServicioDesactivado(t *testing.T) {
 	e := entornoSolicitarP35(t, false)
 	for _, ruta := range []string{"/solicitar", "/solicitar?q=matrix"} {
 		estado, cuerpo := e.get(t, ruta, e.conPerm)
 		if estado != http.StatusServiceUnavailable {
-			t.Errorf("%s: %d, quería 503", ruta, estado)
+			t.Errorf("%s: %d, want 503", ruta, estado)
 		}
-		if !strings.Contains(strings.ToLower(cuerpo), "solicitudes no están disponibles") {
-			t.Errorf("%s: falta el mensaje de que las solicitudes no están disponibles: %q", ruta, cuerpo)
+		if !strings.Contains(strings.ToLower(cuerpo), "requests are not available") {
+			t.Errorf("%s: missing the message that requests are unavailable: %q", ruta, cuerpo)
 		}
 	}
 }

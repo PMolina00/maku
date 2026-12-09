@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import "strconv"
 
-// UsuarioEditar es el formulario para cambiar rol, casillas y estado de una cuenta.
+// UsuarioEditar is the form to change an account's role, permissions and status.
 func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -41,7 +41,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Editar cuenta</h1></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"mk-admin\"><div class=\"mk-admin-cab\"><h1 class=\"dp-display\">Edit account</h1></div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -89,7 +89,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"><label for=\"ue-usuario\"><span class=\"dp-label dp-dim\">Usuario</span> <span class=\"dp-field\"><input id=\"ue-usuario\" type=\"text\" value=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "\"><label for=\"ue-usuario\"><span class=\"dp-label dp-dim\">Username</span> <span class=\"dp-field\"><input id=\"ue-usuario\" type=\"text\" value=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -102,7 +102,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" readonly></span></label> <label for=\"ue-rol\"><span class=\"dp-label dp-dim\">Rol</span> <span class=\"dp-field\"><select id=\"ue-rol\" name=\"rol\"><option value=\"usuario\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "\" readonly></span></label> <label for=\"ue-rol\"><span class=\"dp-label dp-dim\">Role</span> <span class=\"dp-field\"><select id=\"ue-rol\" name=\"rol\"><option value=\"usuario\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -132,7 +132,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "> <span class=\"dp-label\">Administrar</span></label> <label><input type=\"checkbox\" name=\"solicitar\" value=\"1\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "> <span class=\"dp-label\">Administer</span></label> <label><input type=\"checkbox\" name=\"solicitar\" value=\"1\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -142,7 +142,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "> <span class=\"dp-label\">Solicitar</span></label> <label><input type=\"checkbox\" name=\"auto_aprobar\" value=\"1\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "> <span class=\"dp-label\">Request</span></label> <label><input type=\"checkbox\" name=\"auto_aprobar\" value=\"1\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -152,7 +152,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "> <span class=\"dp-label\">Aprobación automática</span></label> <label><input type=\"checkbox\" name=\"activa\" value=\"1\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "> <span class=\"dp-label\">Auto-approve</span></label> <label><input type=\"checkbox\" name=\"activa\" value=\"1\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -162,7 +162,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "> <span class=\"dp-label\">Cuenta activa</span></label> <button class=\"dp-btn primary\" type=\"submit\">Guardar cambios</button></form><form class=\"mk-form\" method=\"post\" action=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "> <span class=\"dp-label\">Account active</span></label> <button class=\"dp-btn primary\" type=\"submit\">Save changes</button></form><form class=\"mk-form\" method=\"post\" action=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -175,7 +175,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\"><label for=\"ue-clave\"><span class=\"dp-label dp-dim\">Contraseña nueva (mínimo 8 caracteres)</span> <span class=\"dp-field\"><input id=\"ue-clave\" type=\"password\" name=\"clave\" minlength=\"8\" autocomplete=\"new-password\" required></span></label> <button class=\"dp-btn\" type=\"submit\">Cambiar contraseña</button></form><form class=\"mk-form\" method=\"post\" action=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\"><label for=\"ue-clave\"><span class=\"dp-label dp-dim\">New password (at least 8 characters)</span> <span class=\"dp-field\"><input id=\"ue-clave\" type=\"password\" name=\"clave\" minlength=\"8\" autocomplete=\"new-password\" required></span></label> <button class=\"dp-btn\" type=\"submit\">Change password</button></form><form class=\"mk-form\" method=\"post\" action=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -188,13 +188,13 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\"><p class=\"mk-aviso\">Borrar la cuenta elimina sus perfiles, progreso, lista, sesiones y solicitudes. No se puede deshacer.</p><label for=\"ue-confirmar\"><span class=\"dp-label dp-dim\">Escribí el nombre del usuario para confirmar</span> <span class=\"dp-field\"><input id=\"ue-confirmar\" type=\"text\" name=\"confirmar\" autocomplete=\"off\" required></span></label> <button class=\"dp-btn\" type=\"submit\">Borrar cuenta</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\"><p class=\"mk-aviso\">Deleting the account removes its profiles, progress, list, sessions and requests. This cannot be undone.</p><label for=\"ue-confirmar\"><span class=\"dp-label dp-dim\">Type the username to confirm</span> <span class=\"dp-field\"><input id=\"ue-confirmar\" type=\"text\" name=\"confirmar\" autocomplete=\"off\" required></span></label> <button class=\"dp-btn\" type=\"submit\">Delete account</button></form>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = marco("u-editar", "Cuenta").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = marco("u-editar", "Account").Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -204,7 +204,7 @@ func UsuarioEditar(css string, v UsuarioEditarVista) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = LayoutNuevoEn("Editar cuenta", css, "admin").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = LayoutNuevoEn("Edit account", css, "admin").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

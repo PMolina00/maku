@@ -13,9 +13,9 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-const enlaceNuevoP76 = `<a class="dp-btn primary" href="/admin/usuarios/nuevo">Nuevo usuario</a>`
+const enlaceNuevoP76 = `<a class="dp-btn primary" href="/admin/usuarios/nuevo">New user</a>`
 
-// sinRedirP76 hace una petición sin seguir redirecciones; ck puede ser nil.
+// sinRedirP76 makes a request without following redirects; ck may be nil.
 func sinRedirP76(t *testing.T, metodo, srvURL, ruta string, ck *http.Cookie, datos url.Values) (int, string) {
 	t.Helper()
 	var cuerpo io.Reader
@@ -39,33 +39,33 @@ func sinRedirP76(t *testing.T, metodo, srvURL, ruta string, ck *http.Cookie, dat
 	return r.StatusCode, r.Header.Get("Location")
 }
 
-// CA-1: enlace "Nuevo usuario" antes de la tabla y sin formulario de alta en la lista.
-func TestAceptacionP76CA1EnlaceEnLista(t *testing.T) {
+// "New user" link before the table and no sign-up form in the list.
+func TestAceptacionEnlaceEnLista(t *testing.T) {
 	srv, ck, _ := entornoAdmin(t, new(int))
 	r, cuerpo := pedir(t, srv.URL+"/admin/usuarios", ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	i := strings.Index(cuerpo, enlaceNuevoP76)
 	if i < 0 {
-		t.Fatalf("falta el enlace %s", enlaceNuevoP76)
+		t.Fatalf("missing link %s", enlaceNuevoP76)
 	}
 	if t0 := strings.Index(cuerpo, "<table"); t0 >= 0 && i > t0 {
-		t.Error("el enlace debe ir antes de la tabla")
+		t.Error("the link must come before the table")
 	}
 	for _, f := range regexp.MustCompile(`(?is)<form[^>]*>`).FindAllString(cuerpo, -1) {
 		if strings.Contains(strings.ToLower(f), `action="/admin/usuarios"`) {
-			t.Errorf("la lista aún tiene el formulario de alta: %s", f)
+			t.Errorf("the list still has the sign-up form: %s", f)
 		}
 	}
 }
 
-// CA-2: página de alta con navegación activa, formulario y campos.
-func TestAceptacionP76CA2PaginaAlta(t *testing.T) {
+// Sign-up page with active navigation, form and fields.
+func TestAceptacionPaginaAlta(t *testing.T) {
 	srv, ck, _ := entornoAdmin(t, new(int))
 	r, cuerpo := pedir(t, srv.URL+"/admin/usuarios/nuevo", ck, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	hallado := false
 	for _, f := range regexp.MustCompile(`(?is)<form[^>]*>`).FindAllString(cuerpo, -1) {
@@ -75,16 +75,16 @@ func TestAceptacionP76CA2PaginaAlta(t *testing.T) {
 		}
 	}
 	if !hallado {
-		t.Error("no hay un form method=post action=/admin/usuarios")
+		t.Error("no form method=post action=/admin/usuarios")
 	}
 	for _, n := range []string{"usuario", "clave", "rol", "administrar", "solicitar", "auto_aprobar"} {
 		if !strings.Contains(cuerpo, `name="`+n+`"`) {
-			t.Errorf("falta el campo %q", n)
+			t.Errorf("missing field %q", n)
 		}
 	}
-	for _, v := range []string{`value="admin"`, `value="usuario"`, "Crear cuenta"} {
+	for _, v := range []string{`value="admin"`, `value="usuario"`, "Create account"} {
 		if !strings.Contains(cuerpo, v) {
-			t.Errorf("falta %s", v)
+			t.Errorf("missing %s", v)
 		}
 	}
 	activo := false
@@ -95,12 +95,12 @@ func TestAceptacionP76CA2PaginaAlta(t *testing.T) {
 		}
 	}
 	if !activo {
-		t.Error("el enlace Usuarios no está activo (aria-current=page y clase on)")
+		t.Error("the Users link is not active (aria-current=page and class on)")
 	}
 }
 
-// CA-3: datos inválidos devuelven 400 con la página de alta y los valores enviados.
-func TestAceptacionP76CA3Error400(t *testing.T) {
+// Invalid data returns 400 with the sign-up page and the submitted values.
+func TestAceptacionError400(t *testing.T) {
 	srv, ck, st := entornoAdmin(t, new(int))
 	h, _ := bcrypt.GenerateFromPassword([]byte("x"), bcrypt.MinCost)
 	if _, err := st.CrearCuenta(store.Cuenta{Usuario: "sofi", Hash: string(h), Rol: "usuario", Activa: true, Creada: 1}); err != nil {
@@ -116,19 +116,19 @@ func TestAceptacionP76CA3Error400(t *testing.T) {
 			antes := cuentasP43(t, st)
 			est, _, cuerpo := altaP43(t, srv.URL, ck, "", url.Values{"usuario": {c.usuario}, "clave": {"clave1234"}, "rol": {"admin"}})
 			if est != http.StatusBadRequest {
-				t.Fatalf("estado %d, quería 400", est)
+				t.Fatalf("status %d, want 400", est)
 			}
-			if !strings.Contains(cuerpo, `action="/admin/usuarios"`) || !strings.Contains(cuerpo, "Crear cuenta") {
-				t.Error("no es la página de alta")
+			if !strings.Contains(cuerpo, `action="/admin/usuarios"`) || !strings.Contains(cuerpo, "Create account") {
+				t.Error("not the sign-up page")
 			}
 			if strings.Contains(cuerpo, "<table") {
-				t.Error("pintó la lista en vez de la página de alta")
+				t.Error("rendered the list instead of the sign-up page")
 			}
 			if cuerpo == base {
-				t.Error("no muestra mensaje de error")
+				t.Error("shows no error message")
 			}
 			if c.usuario != "" && !strings.Contains(cuerpo, `value="`+c.usuario+`"`) {
-				t.Errorf("no conserva el usuario %q", c.usuario)
+				t.Errorf("does not keep the user %q", c.usuario)
 			}
 			rolOK := false
 			for _, o := range regexp.MustCompile(`(?is)<option[^>]*>`).FindAllString(cuerpo, -1) {
@@ -137,17 +137,17 @@ func TestAceptacionP76CA3Error400(t *testing.T) {
 				}
 			}
 			if !rolOK {
-				t.Error("no conserva el rol admin seleccionado")
+				t.Error("does not keep the admin role selected")
 			}
 			if cuentasP43(t, st) != antes {
-				t.Error("cambió el número de cuentas")
+				t.Error("the number of accounts changed")
 			}
 		})
 	}
 }
 
-// CA-4: sin registro libre.
-func TestAceptacionP76CA4SinRegistroLibre(t *testing.T) {
+// No open registration.
+func TestAceptacionSinRegistroLibre(t *testing.T) {
 	srv, _, st := entornoAdmin(t, new(int))
 	antes := cuentasP43(t, st)
 	alta := url.Values{"usuario": {"intruso"}, "clave": {"clave1234"}, "rol": {"admin"}}
@@ -160,23 +160,23 @@ func TestAceptacionP76CA4SinRegistroLibre(t *testing.T) {
 		{"POST alta", "POST", "/admin/usuarios", alta},
 	}
 	for _, c := range casos {
-		t.Run("sin sesión "+c.nombre, func(t *testing.T) {
+		t.Run("without session "+c.nombre, func(t *testing.T) {
 			est, loc := sinRedirP76(t, c.metodo, srv.URL, c.ruta, nil, c.datos)
 			if est < 300 || est > 399 || !strings.HasPrefix(loc, "/login") {
-				t.Errorf("estado %d Location %q, quería redirección a /login", est, loc)
+				t.Errorf("status %d Location %q, want redirect to /login", est, loc)
 			}
 		})
 	}
 	if _, hay, _ := st.CuentaPorUsuario("intruso"); hay || cuentasP43(t, st) != antes {
-		t.Error("se creó una cuenta sin sesión")
+		t.Error("an account was created without a session")
 	}
 
 	_, login := pedir(t, srv.URL+"/login", nil, "")
 	if strings.Contains(login, `href="/admin/usuarios`) {
-		t.Error("/login enlaza a /admin/usuarios")
+		t.Error("/login links to /admin/usuarios")
 	}
 	if strings.Contains(strings.ToLower(login), "registr") {
-		t.Error("/login ofrece registrarse")
+		t.Error("/login offers sign-up")
 	}
 
 	h, _ := bcrypt.GenerateFromPassword([]byte("luis1234"), bcrypt.MinCost)
@@ -196,7 +196,7 @@ func TestAceptacionP76CA4SinRegistroLibre(t *testing.T) {
 		}
 	}
 	if ck == nil {
-		t.Fatal("luis no obtuvo sesión")
+		t.Fatal("luis got no session")
 	}
 	antes = cuentasP43(t, st)
 	for _, c := range []struct {
@@ -206,14 +206,14 @@ func TestAceptacionP76CA4SinRegistroLibre(t *testing.T) {
 		{"GET nuevo", "GET", "/admin/usuarios/nuevo", nil},
 		{"POST alta", "POST", "/admin/usuarios", alta},
 	} {
-		t.Run("rol usuario "+c.nombre, func(t *testing.T) {
+		t.Run("user role "+c.nombre, func(t *testing.T) {
 			est, _ := sinRedirP76(t, c.metodo, srv.URL, c.ruta, ck, c.datos)
 			if est != http.StatusForbidden {
-				t.Errorf("estado %d, quería 403", est)
+				t.Errorf("status %d, want 403", est)
 			}
 		})
 	}
 	if _, hay, _ := st.CuentaPorUsuario("intruso"); hay || cuentasP43(t, st) != antes {
-		t.Error("se creó una cuenta con rol usuario")
+		t.Error("an account with the user role was created")
 	}
 }

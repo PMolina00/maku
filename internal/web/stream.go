@@ -34,13 +34,13 @@ type playJSON struct {
 	Motivo  string `json:"motivo"`
 	URL     string `json:"url"`
 	Externo string `json:"externo"`
-	// ExternoCaducaH: horas de validez del token de Externo.
+	// ExternoCaducaH: validity in hours of the Externo token.
 	ExternoCaducaH int         `json:"externo_caduca_h"`
 	Duracion       float64     `json:"duracion"`
 	Audios         []audioJSON `json:"audios"`
 	Subs           []subJSON   `json:"subs"`
-	// Optim solo va cuando el vídeo no se reproduce tal cual, se puede preparar una versión compatible
-	// y la cuenta tiene el permiso "administrar".
+	// Optim is only included when the video does not play as-is, a compatible version can be prepared
+	// and the account has the "administrar" permission.
 	Optim *optimJSON `json:"optim,omitempty"`
 }
 
@@ -52,11 +52,11 @@ func conjunto(l []string) map[string]bool {
 	return m
 }
 
-// registrarStream añade POST /api/play/{fileID} y las rutas /stream/{sid}/... (la sesión la exige el router).
+// registrarStream adds POST /api/play/{fileID} and the /stream/{sid}/... routes (the router enforces the session).
 func registrarStream(mux *http.ServeMux, d Deps) {
 	sinGestor := func(w http.ResponseWriter) bool {
 		if d.Sesiones == nil {
-			http.Error(w, "reproducción no disponible", http.StatusServiceUnavailable)
+			http.Error(w, "playback not available", http.StatusServiceUnavailable)
 		}
 		return d.Sesiones == nil
 	}
@@ -66,7 +66,7 @@ func registrarStream(mux *http.ServeMux, d Deps) {
 			http.NotFound(w, r)
 		default:
 			d.Logger.Error("streaming", "ruta", r.URL.Path, "error", err)
-			http.Error(w, "error interno", http.StatusInternalServerError)
+			http.Error(w, "internal error", http.StatusInternalServerError)
 		}
 	}
 
@@ -77,7 +77,7 @@ func registrarStream(mux *http.ServeMux, d Deps) {
 		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
 		var c capsJSON
 		if err != nil || id <= 0 || json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&c) != nil {
-			http.Error(w, "petición inválida", http.StatusBadRequest)
+			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}
 		f, err := d.Store.ObtenerFile(id)
@@ -87,13 +87,13 @@ func registrarStream(mux *http.ServeMux, d Deps) {
 		}
 		ruta, err := dentroDeRaices(f.Path, d.Raices)
 		if err != nil {
-			d.Logger.Warn("play rechazado", "id", id, "error", err)
+			d.Logger.Warn("play rejected", "id", id, "error", err)
 			http.NotFound(w, r)
 			return
 		}
 		s, err := d.Sesiones.Abrir(r.Context(), id, ruta, playplan.Caps{Video: conjunto(c.Video), Audio: conjunto(c.Audio)})
 		if errors.Is(err, session.ErrNoPreparado) {
-			http.Error(w, "el archivo aún no está preparado", http.StatusConflict)
+			http.Error(w, "the file is not ready yet", http.StatusConflict)
 			return
 		} else if err != nil {
 			fallo(w, r, err)
@@ -120,7 +120,7 @@ func registrarStream(mux *http.ServeMux, d Deps) {
 		_ = json.NewEncoder(w).Encode(out)
 	})
 
-	// sesion resuelve {sid}; si no existe responde 404.
+	// sesion resolves {sid}; if it does not exist it responds 404.
 	sesion := func(w http.ResponseWriter, r *http.Request) *session.Sesion {
 		if sinGestor(w) {
 			return nil
@@ -147,7 +147,7 @@ func registrarStream(mux *http.ServeMux, d Deps) {
 		if nombre == "master" {
 			a, err := strconv.Atoi(r.URL.Query().Get("a"))
 			if err != nil {
-				a = -1 // sin parámetro o inválido: pista por defecto
+				a = -1 // missing or invalid parameter: default track
 			}
 			cuerpo = s.Master(a)
 		} else {

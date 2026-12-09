@@ -1,14 +1,14 @@
 package ui
 
-// PerfilAdminFila es un perfil en la pantalla de administración de perfiles.
+// PerfilAdminFila is a profile on the manage profiles page.
 type PerfilAdminFila struct {
 	ID            int64
 	Nombre, Color string
 }
 
-// PerfilesAdminVista es el modelo de la página de administración de perfiles.
+// PerfilesAdminVista is the model of the manage profiles page.
 type PerfilesAdminVista struct {
 	Perfiles []PerfilAdminFila
-	// Mensaje es el error a mostrar encima de la lista; vacío si no hay.
+	// Mensaje is the error shown above the list; empty if none.
 	Mensaje string
 }

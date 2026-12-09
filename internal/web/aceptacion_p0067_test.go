@@ -28,7 +28,7 @@ type agregadorP67 struct{}
 func (agregadorP67) Agregar(context.Context, int64) error { return nil }
 func (agregadorP67) Comprobar(context.Context) error      { return nil }
 
-// 250 caracteres distintos de relleno: los 200 primeros y "…" deben verse, el texto entero no.
+// 250 distinct filler characters: the first 200 and "…" must show, the whole text must not.
 var sinopsisP67 = strings.Repeat("q", 250)
 
 type entornoP67 struct {
@@ -36,15 +36,15 @@ type entornoP67 struct {
 	cookie *http.Cookie
 }
 
-// entornoSolicitarP67: TMDB falso para «matrix»:
+// entornoSolicitarP67: fake TMDB for "matrix":
 //
-//	movie 603 "Matrix Con Poster" (poster /abc.jpg, sinopsis larga) -> Solicitar
-//	movie 604 "Matrix Sin Poster"                                  -> Solicitar
-//	movie 700 "Peli Biblioteca"                                    -> Ya está
-//	movie 701 "Peli Pedida"                                        -> Ya solicitada
-//	show  801 "Serie Nueva"                                        -> Solicitar (con Sonarr) / No disponible (sin)
-//	show  802 "Serie Pedida"                                       -> Ya solicitada
-//	show  803 "Serie Biblioteca"                                   -> Ya está
+//	movie 603 (poster /abc.jpg, long synopsis) -> requestable
+//	movie 604 (no poster)                      -> requestable
+//	movie 700 (in library)                     -> already available
+//	movie 701 (requested)                      -> already requested
+//	show  801 (new)                            -> requestable (with Sonarr) / not available (without)
+//	show  802 (requested)                      -> already requested
+//	show  803 (in library)                     -> already available
 func entornoSolicitarP67(t *testing.T, conSonarr bool) entornoP67 {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p67.db")
@@ -116,7 +116,7 @@ func entornoSolicitarP67(t *testing.T, conSonarr bool) entornoP67 {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	return entornoP67{srv: srv, cookie: r.Cookies()[0]}
 }
@@ -136,7 +136,7 @@ func (e entornoP67) get(t *testing.T, ruta string) (int, string) {
 
 const aperturaTarjetaP67 = `<li class="mk-tarj mk-sol-res"`
 
-// tarjetaP67 devuelve el HTML de la tarjeta (li) que contiene el título dado.
+// tarjetaP67 returns the HTML of the card (li) containing the given title.
 func tarjetaP67(t *testing.T, cuerpo, titulo string) string {
 	t.Helper()
 	partes := strings.Split(cuerpo, aperturaTarjetaP67)[1:]
@@ -148,7 +148,7 @@ func tarjetaP67(t *testing.T, cuerpo, titulo string) string {
 			return aperturaTarjetaP67 + p
 		}
 	}
-	t.Fatalf("no hay tarjeta con el título %q", titulo)
+	t.Fatalf("no card with the title %q", titulo)
 	return ""
 }
 
@@ -156,7 +156,7 @@ func debeContenerP67(t *testing.T, ctx, cuerpo string, subs ...string) {
 	t.Helper()
 	for _, s := range subs {
 		if !strings.Contains(cuerpo, s) {
-			t.Errorf("%s: falta %q en %s", ctx, s, cuerpo)
+			t.Errorf("%s: missing %q in %s", ctx, s, cuerpo)
 		}
 	}
 }
@@ -165,21 +165,21 @@ func noDebeContenerP67(t *testing.T, ctx, cuerpo string, subs ...string) {
 	t.Helper()
 	for _, s := range subs {
 		if strings.Contains(cuerpo, s) {
-			t.Errorf("%s: no debería contener %q en %s", ctx, s, cuerpo)
+			t.Errorf("%s: should not contain %q in %s", ctx, s, cuerpo)
 		}
 	}
 }
 
-// CA-1: lista, tarjetas y enlace al detalle que envuelve portada y título.
-func TestAceptacionP67CA1Tarjetas(t *testing.T) {
+// List, cards and a link to the detail page wrapping cover and title.
+func TestAceptacionTarjetas(t *testing.T) {
 	e := entornoSolicitarP67(t, true)
 	estado, cuerpo := e.get(t, "/solicitar?q=matrix")
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d", estado)
+		t.Fatalf("status %d", estado)
 	}
-	debeContenerP67(t, "CA-1", cuerpo, `<ul class="mk-lista mk-sol-lista"`)
+	debeContenerP67(t, "content", cuerpo, `<ul class="mk-lista mk-sol-lista"`)
 	if n := strings.Count(cuerpo, aperturaTarjetaP67); n < 7 {
-		t.Errorf("hay %d tarjetas, quería al menos 7", n)
+		t.Errorf("there are %d cards, want at least 7", n)
 	}
 	casos := []struct{ titulo, href string }{
 		{"Matrix Con Poster", "/solicitar/movie/603"},
@@ -189,29 +189,29 @@ func TestAceptacionP67CA1Tarjetas(t *testing.T) {
 	}
 	for _, c := range casos {
 		tj := tarjetaP67(t, cuerpo, c.titulo)
-		debeContenerP67(t, "CA-1 "+c.titulo, tj, `<a class="mk-sol-enlace" href="`+c.href+`">`)
+		debeContenerP67(t, c.titulo, tj, `<a class="mk-sol-enlace" href="`+c.href+`">`)
 		ini := strings.Index(tj, `<a class="mk-sol-enlace"`)
 		fin := strings.Index(tj[ini:], "</a>")
 		if fin < 0 {
-			t.Fatalf("CA-1 %s: enlace sin cerrar", c.titulo)
+			t.Fatalf("%s: unclosed link", c.titulo)
 		}
 		enlace := tj[ini : ini+fin]
-		debeContenerP67(t, "CA-1 envuelve "+c.titulo, enlace, "mk-sol-poster", c.titulo)
+		debeContenerP67(t, "envuelve "+c.titulo, enlace, "mk-sol-poster", c.titulo)
 	}
 }
 
-// CA-2: línea de año y tipo, sinopsis recortada a 200 + «…», sin el texto completo.
-func TestAceptacionP67CA2Sinopsis(t *testing.T) {
+// Year and type line, synopsis trimmed to 200 + "…", without the full text.
+func TestAceptacionSinopsis(t *testing.T) {
 	e := entornoSolicitarP67(t, true)
 	_, cuerpo := e.get(t, "/solicitar?q=matrix")
 	tj := tarjetaP67(t, cuerpo, "Matrix Con Poster")
-	debeContenerP67(t, "CA-2", tj, "1999", "Película", strings.Repeat("q", 200)+"…")
-	noDebeContenerP67(t, "CA-2", tj, strings.Repeat("q", 201), sinopsisP67)
-	debeContenerP67(t, "CA-2 serie", tarjetaP67(t, cuerpo, "Serie Nueva"), "2010", "Serie")
+	debeContenerP67(t, "content", tj, "1999", "Movie", strings.Repeat("q", 200)+"…")
+	noDebeContenerP67(t, "content", tj, strings.Repeat("q", 201), sinopsisP67)
+	debeContenerP67(t, "series", tarjetaP67(t, cuerpo, "Serie Nueva"), "2010", "Series")
 }
 
-// CA-3 y CA-4: póster por el proxy propio o marcador con el título; sin "tmdb.org".
-func TestAceptacionP67CA3CA4Poster(t *testing.T) {
+// Poster through the own proxy or a placeholder with the title; no "tmdb.org".
+func TestAceptacionPoster(t *testing.T) {
 	e := entornoSolicitarP67(t, true)
 	_, cuerpo := e.get(t, "/solicitar?q=matrix")
 
@@ -220,81 +220,81 @@ func TestAceptacionP67CA3CA4Poster(t *testing.T) {
 	if src != "/solicitar/img/w342/abc.jpg" {
 		t.Fatalf("URLImagenTMDB = %q", src)
 	}
-	debeContenerP67(t, "CA-3", con, `<img class="mk-sol-poster" src="`+src+`" alt="" width="342" height="513" loading="lazy">`)
-	noDebeContenerP67(t, "CA-3", cuerpo, "tmdb.org")
+	debeContenerP67(t, "content", con, `<img class="mk-sol-poster" src="`+src+`" alt="" width="342" height="513" loading="lazy">`)
+	noDebeContenerP67(t, "content", cuerpo, "tmdb.org")
 
 	sin := tarjetaP67(t, cuerpo, "Matrix Sin Poster")
-	noDebeContenerP67(t, "CA-4", sin, "<img")
-	debeContenerP67(t, "CA-4", sin, `<span class="dp-poster p23 mk-sol-poster" aria-hidden="true">`)
+	noDebeContenerP67(t, "content", sin, "<img")
+	debeContenerP67(t, "content", sin, `<span class="dp-poster p23 mk-sol-poster" aria-hidden="true">`)
 	i := strings.Index(sin, `<span class="dp-poster p23 mk-sol-poster" aria-hidden="true">`)
 	if i >= 0 && !strings.HasPrefix(sin[i+len(`<span class="dp-poster p23 mk-sol-poster" aria-hidden="true">`):], "Matrix Sin Poster") {
-		t.Errorf("CA-4: el marcador no lleva el título como texto: %s", sin)
+		t.Errorf("the placeholder does not carry the title as text: %s", sin)
 	}
 }
 
-// CA-5: películas como hoy en cada situación.
-func TestAceptacionP67CA5Peliculas(t *testing.T) {
+// Movies as before in each situation.
+func TestAceptacionPeliculas(t *testing.T) {
 	e := entornoSolicitarP67(t, true)
 	_, cuerpo := e.get(t, "/solicitar?q=matrix")
 
-	debeContenerP67(t, "CA-5 solicitar", tarjetaP67(t, cuerpo, "Matrix Sin Poster"),
-		`action="/solicitar"`, `name="kind"`, `value="movie"`, `name="tmdb_id"`, `value="604"`, "Solicitar")
+	debeContenerP67(t, "request", tarjetaP67(t, cuerpo, "Matrix Sin Poster"),
+		`action="/solicitar"`, `name="kind"`, `value="movie"`, `name="tmdb_id"`, `value="604"`, "Request")
 	ya := tarjetaP67(t, cuerpo, "Peli Biblioteca")
-	debeContenerP67(t, "CA-5 ya está", ya, "Ya está", `href="/title/`)
-	noDebeContenerP67(t, "CA-5 ya está", ya, `action="/solicitar"`)
+	debeContenerP67(t, "already available", ya, "In library", `href="/title/`)
+	noDebeContenerP67(t, "already available", ya, `action="/solicitar"`)
 	pedida := tarjetaP67(t, cuerpo, "Peli Pedida")
-	debeContenerP67(t, "CA-5 ya solicitada", pedida, "Ya solicitada: pendiente")
-	noDebeContenerP67(t, "CA-5 ya solicitada", pedida, `action="/solicitar"`)
+	debeContenerP67(t, "already requested", pedida, "Already requested: Pending")
+	noDebeContenerP67(t, "already requested", pedida, `action="/solicitar"`)
 
-	// Sin Sonarr, sigue habiendo Radarr; sin Radarr no se prueba aquí (como hoy).
+	// Without Sonarr there is still Radarr; without Radarr is not tested here.
 }
 
-// CA-6: las series nunca llevan formulario; enlaces según situación.
-func TestAceptacionP67CA6Series(t *testing.T) {
+// Series never have a form; links depend on the situation.
+func TestAceptacionSeries(t *testing.T) {
 	e := entornoSolicitarP67(t, true)
 	_, cuerpo := e.get(t, "/solicitar?q=matrix")
 
 	nueva := tarjetaP67(t, cuerpo, "Serie Nueva")
-	debeContenerP67(t, "CA-6 solicitar", nueva, `href="/solicitar/show/801"`, "Elegir temporadas")
-	noDebeContenerP67(t, "CA-6 solicitar", nueva, `action="/solicitar"`, "Pedir más temporadas", "Película")
+	debeContenerP67(t, "request", nueva, `href="/solicitar/show/801"`, "Choose seasons")
+	noDebeContenerP67(t, "request", nueva, `action="/solicitar"`, "Request more seasons", "Movie")
 
 	pedida := tarjetaP67(t, cuerpo, "Serie Pedida")
-	debeContenerP67(t, "CA-6 ya solicitada", pedida, "Ya solicitada: pendiente", `href="/solicitar/show/802"`, "Pedir más temporadas")
-	noDebeContenerP67(t, "CA-6 ya solicitada", pedida, `action="/solicitar"`, "Elegir temporadas", "Película")
+	debeContenerP67(t, "already requested", pedida, "Already requested: Pending", `href="/solicitar/show/802"`, "Request more seasons")
+	noDebeContenerP67(t, "already requested", pedida, `action="/solicitar"`, "Choose seasons", "Movie")
 
 	lib := tarjetaP67(t, cuerpo, "Serie Biblioteca")
-	debeContenerP67(t, "CA-6 ya está", lib, "Ya está", "Pedir más temporadas")
-	noDebeContenerP67(t, "CA-6 ya está", lib, `action="/solicitar"`, "Elegir temporadas", "Película")
+	debeContenerP67(t, "already available", lib, "In library", "Request more seasons")
+	noDebeContenerP67(t, "already available", lib, `action="/solicitar"`, "Choose seasons", "Movie")
 
-	// Sin Sonarr: No disponible, sin ninguno de los dos enlaces.
+	// Without Sonarr: not available, with neither of the two links.
 	e2 := entornoSolicitarP67(t, false)
 	_, cuerpo2 := e2.get(t, "/solicitar?q=matrix")
 	nd := tarjetaP67(t, cuerpo2, "Serie Nueva")
-	debeContenerP67(t, "CA-6 no disponible", nd, "No disponible: falta configurar Radarr/Sonarr")
-	noDebeContenerP67(t, "CA-6 no disponible", nd, "Elegir temporadas", "Pedir más temporadas", `action="/solicitar"`, "Película")
+	debeContenerP67(t, "not available", nd, "Not available: Radarr/Sonarr is not configured")
+	noDebeContenerP67(t, "not available", nd, "Choose seasons", "Request more seasons", `action="/solicitar"`, "Movie")
 }
 
-// CA-7: la hoja se sirve y solo se enlaza desde Solicitar.
-func TestAceptacionP67CA7Hoja(t *testing.T) {
+// The stylesheet is served and linked only from Solicitar.
+func TestAceptacionHoja(t *testing.T) {
 	e := entornoSolicitarP67(t, true)
 	url := assets.URLSolicitarCSS
 	if !strings.HasPrefix(url, "/assets/solicitar.css") {
 		t.Fatalf("URLSolicitarCSS = %q", url)
 	}
 	if estado, cuerpo := e.get(t, url); estado != http.StatusOK || strings.TrimSpace(cuerpo) == "" {
-		t.Errorf("GET %s: estado %d, cuerpo vacío=%v", url, estado, strings.TrimSpace(cuerpo) == "")
+		t.Errorf("GET %s: status %d, empty body=%v", url, estado, strings.TrimSpace(cuerpo) == "")
 	}
 	enlace := fmt.Sprintf(`<link rel="stylesheet" href="%s">`, url)
 	for _, ruta := range []string{"/solicitar", "/solicitar?q=matrix"} {
 		estado, cuerpo := e.get(t, ruta)
 		if estado != http.StatusOK {
-			t.Fatalf("%s: estado %d", ruta, estado)
+			t.Fatalf("%s: status %d", ruta, estado)
 		}
-		debeContenerP67(t, "CA-7 "+ruta, cuerpo, enlace)
+		debeContenerP67(t, ruta, cuerpo, enlace)
 	}
 	estado, cuerpo := e.get(t, "/admin")
 	if estado != http.StatusOK {
-		t.Fatalf("/admin: estado %d", estado)
+		t.Fatalf("/admin: status %d", estado)
 	}
-	noDebeContenerP67(t, "CA-7 /admin", cuerpo, "solicitar.css")
+	noDebeContenerP67(t, "/admin", cuerpo, "solicitar.css")
 }

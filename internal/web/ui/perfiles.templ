@@ -2,11 +2,11 @@ package ui
 
 import "strconv"
 
-// Perfiles muestra un botón por perfil de la cuenta; cada uno envía su id a /perfiles/elegir.
+// Perfiles shows one button per account profile; each posts its id to /perfiles/elegir.
 templ Perfiles(css string, v PerfilesVista) {
-	@LayoutNuevoEn("¿Quién mira?", css, "") {
+	@LayoutNuevoEn("Who's watching?", css, "") {
 		<div class="mk-admin">
-			<div class="mk-admin-cab"><h1 class="dp-display">¿Quién mira?</h1></div>
+			<div class="mk-admin-cab"><h1 class="dp-display">Who's watching?</h1></div>
 			<ul class="mk-lista mk-perfiles">
 				for _, p := range v.Perfiles {
 					<li class="mk-perfil">
@@ -17,7 +17,7 @@ templ Perfiles(css string, v PerfilesVista) {
 					</li>
 				}
 			</ul>
-			<p><a href="/perfiles/administrar">Administrar perfiles</a></p>
+			<p><a href="/perfiles/administrar">Manage profiles</a></p>
 		</div>
 	}
 }

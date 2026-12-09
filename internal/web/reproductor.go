@@ -12,13 +12,13 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-// registrarReproductor añade GET /play/{id}.
+// registrarReproductor adds GET /play/{id}.
 func registrarReproductor(mux *http.ServeMux, st *store.Store) {
 	mux.HandleFunc("GET /play/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		v, err := vistaRepro(st, id)
 		if errors.Is(err, sql.ErrNoRows) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe ese archivo."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such file."))
 			return
 		}
 		if err != nil {
@@ -37,7 +37,7 @@ func registrarReproductor(mux *http.ServeMux, st *store.Store) {
 	})
 }
 
-// vistaRepro resuelve el título (y temporada/episodio) de un file.
+// vistaRepro resolves the title (and season/episode) of a file.
 func vistaRepro(st *store.Store, id int64) (ui.ReproVista, error) {
 	f, err := st.ObtenerFile(id)
 	if err != nil {
@@ -54,7 +54,7 @@ func vistaRepro(st *store.Store, id int64) (ui.ReproVista, error) {
 			return v, err
 		}
 		v.TitleID = se.TitleID
-		v.Episodio = fmt.Sprintf("T%d · E%d", se.Number, ep.Number)
+		v.Episodio = fmt.Sprintf("S%d · E%d", se.Number, ep.Number)
 	}
 	t, err := st.ObtenerTitle(v.TitleID)
 	v.Titulo = t.Name

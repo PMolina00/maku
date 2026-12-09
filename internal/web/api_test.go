@@ -33,19 +33,19 @@ func TestPostScan(t *testing.T) {
 
 	r, _ := c.Post(srv.URL+"/api/scan", "application/json", nil)
 	if r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/login" || llamadas != 0 {
-		t.Fatalf("sin sesión: %d -> %q (%d llamadas)", r.StatusCode, r.Header.Get("Location"), llamadas)
+		t.Fatalf("without a session: %d -> %q (%d calls)", r.StatusCode, r.Header.Get("Location"), llamadas)
 	}
 	ck := entrar(t, c, srv, "secreto").Cookies()[0]
 	r, _ = conCookie(c, srv.URL, ck)
 	cuerpo, _ := io.ReadAll(r.Body)
 	if r.StatusCode != http.StatusAccepted || string(cuerpo) != `{"estado":"en cola"}` || llamadas != 1 {
-		t.Fatalf("con sesión: %d %q (%d llamadas)", r.StatusCode, cuerpo, llamadas)
+		t.Fatalf("with a session: %d %q (%d calls)", r.StatusCode, cuerpo, llamadas)
 	}
 
 	srv2, c2 := montar(nil)
 	ck2 := entrar(t, c2, srv2, "secreto").Cookies()[0]
 	if r, _ := conCookie(c2, srv2.URL, ck2); r.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("sin escáner: %d", r.StatusCode)
+		t.Fatalf("without a scanner: %d", r.StatusCode)
 	}
 }
 
@@ -78,10 +78,10 @@ func TestScanConToken(t *testing.T) {
 	}
 	srv, c := montar(tok)
 	if s := hacer(c, "POST", srv.URL+"/api/scan", "X-Maku-Token", tok); s != 202 || llamadas != 1 {
-		t.Fatalf("token en cabecera: %d (%d llamadas)", s, llamadas)
+		t.Fatalf("token in header: %d (%d calls)", s, llamadas)
 	}
 	if s := hacer(c, "POST", srv.URL+"/api/scan", "Authorization", "Bearer "+tok); s != 202 || llamadas != 2 {
-		t.Fatalf("token Bearer: %d (%d llamadas)", s, llamadas)
+		t.Fatalf("Bearer token: %d (%d calls)", s, llamadas)
 	}
 	for _, s := range []int{
 		hacer(c, "POST", srv.URL+"/api/scan", "X-Maku-Token", "otro-token-distinto"),
@@ -89,29 +89,29 @@ func TestScanConToken(t *testing.T) {
 		hacer(c, "POST", srv.URL+"/api/scan?token="+tok),
 	} {
 		if s != 401 {
-			t.Fatalf("token malo/ausente/en query: %d", s)
+			t.Fatalf("bad/missing/query token: %d", s)
 		}
 	}
 	if s := hacer(c, "GET", srv.URL+"/", "X-Maku-Token", tok); s != http.StatusSeeOther {
-		t.Fatalf("el token no debe abrir otras rutas: %d", s)
+		t.Fatalf("the token must not open other routes: %d", s)
 	}
 	if llamadas != 2 {
-		t.Fatalf("llamadas = %d", llamadas)
+		t.Fatalf("calls = %d", llamadas)
 	}
 	srv2, c2 := montar("")
 	if s := hacer(c2, "POST", srv2.URL+"/api/scan", "X-Maku-Token", tok); s != http.StatusSeeOther {
-		t.Fatalf("sin token configurado: %d", s)
+		t.Fatalf("without a configured token: %d", s)
 	}
 }
 
-// conCookie hace POST /api/scan con la cookie de sesión dada.
+// conCookie does POST /api/scan with the given session cookie.
 func conCookie(c *http.Client, base string, ck *http.Cookie) (*http.Response, error) {
 	req, _ := http.NewRequest("POST", base+"/api/scan", nil)
 	req.AddCookie(ck)
 	return c.Do(req)
 }
 
-// POST /api/scan con sesión exige el permiso administrar y el mismo origen.
+// POST /api/scan with a session requires the administrar permission and the same origin.
 func TestPostScanExigeAdministrarYOrigen(t *testing.T) {
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "t.db"))
 	if err != nil {
@@ -155,12 +155,12 @@ func TestPostScanExigeAdministrarYOrigen(t *testing.T) {
 		return r.StatusCode
 	}
 	if s := pedir(sofi, ""); s != http.StatusForbidden || llamadas != 0 {
-		t.Errorf("sofi: %d (%d llamadas), quería 403 sin escaneo", s, llamadas)
+		t.Errorf("sofi: %d (%d calls), want 403 without a scan", s, llamadas)
 	}
 	if s := pedir(admin.ID, "http://otro.example"); s != http.StatusForbidden || llamadas != 0 {
-		t.Errorf("admin desde otro origen: %d (%d llamadas), quería 403 sin escaneo", s, llamadas)
+		t.Errorf("admin from another origin: %d (%d calls), want 403 without a scan", s, llamadas)
 	}
 	if s := pedir(admin.ID, srv.URL); s != http.StatusAccepted || llamadas != 1 {
-		t.Errorf("admin: %d (%d llamadas), quería 202 y un escaneo", s, llamadas)
+		t.Errorf("admin: %d (%d calls), want 202 and a scan", s, llamadas)
 	}
 }

@@ -5,13 +5,13 @@ import (
 	"strings"
 )
 
-// TextoTemporadas describe qué temporadas pide una solicitud; las películas no muestran nada.
+// TextoTemporadas describes which seasons a request asks for; movies show nothing.
 func TextoTemporadas(kind string, temporadas []int) string {
 	if kind == "movie" {
 		return ""
 	}
 	if len(temporadas) == 0 {
-		return "Serie completa"
+		return "Full series"
 	}
 	var nums []string
 	especiales := false
@@ -24,13 +24,13 @@ func TextoTemporadas(kind string, temporadas []int) string {
 	}
 	switch {
 	case len(nums) == 0:
-		return "Especiales"
+		return "Specials"
 	case len(nums) == 1 && !especiales:
-		return "Temporada " + nums[0]
+		return "Season " + nums[0]
 	}
-	texto := "Temporadas " + strings.Join(nums, ", ")
+	texto := "Seasons " + strings.Join(nums, ", ")
 	if especiales {
-		texto += " y especiales"
+		texto += " and specials"
 	}
 	return texto
 }

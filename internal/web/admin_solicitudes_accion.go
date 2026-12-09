@@ -19,30 +19,30 @@ func init() {
 	})
 }
 
-// rechazarSolicitudPOST rechaza la solicitud con el motivo del formulario, que es obligatorio.
+// rechazarSolicitudPOST rejects the request with the form's reason, which is required.
 func rechazarSolicitudPOST(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		if d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Las solicitudes no están disponibles ahora mismo"))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available right now"))
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 			return
 		}
 		motivo := strings.TrimSpace(r.FormValue("motivo"))
 		if motivo == "" {
-			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "Indicá el motivo del rechazo"))
+			pintar(w, r, http.StatusBadRequest, ui.Error(assets.URLCSS, http.StatusBadRequest, "Enter the rejection reason"))
 			return
 		}
 		err = d.Solicitudes.Rechazar(r.Context(), id, motivo)
@@ -50,35 +50,35 @@ func rechazarSolicitudPOST(d Deps) http.HandlerFunc {
 		case err == nil:
 			http.Redirect(w, r, "/admin/solicitudes", http.StatusSeeOther)
 		case errors.Is(err, solicitud.ErrNoExiste):
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 		case errors.Is(err, solicitud.ErrEstadoInvalido):
-			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "La solicitud ya no se puede rechazar"))
+			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "The request can no longer be rejected"))
 		default:
 			errorPagina(w, r, err)
 		}
 	}
 }
 
-// aprobarSolicitudPOST envía la solicitud con Aprobar; con soloFallida (reintentar) exige que esté fallida.
-// Si el envío falla responde 502 con la página, que muestra el motivo guardado y no el error del destino.
+// aprobarSolicitudPOST sends the request with Aprobar; with soloFallida (retry) it requires the request to be failed.
+// If sending fails it answers 502 with the page, which shows the stored reason and not the destination's error.
 func aprobarSolicitudPOST(d Deps, soloFallida bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		if d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Las solicitudes no están disponibles ahora mismo"))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available right now"))
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 			return
 		}
 		if soloFallida {
@@ -88,7 +88,7 @@ func aprobarSolicitudPOST(d Deps, soloFallida bool) http.HandlerFunc {
 				return
 			}
 			if ok && x.Estado != "fallida" {
-				pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "Solo se pueden reintentar las solicitudes fallidas"))
+				pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "Only failed requests can be retried"))
 				return
 			}
 		}
@@ -97,9 +97,9 @@ func aprobarSolicitudPOST(d Deps, soloFallida bool) http.HandlerFunc {
 		case err == nil:
 			http.Redirect(w, r, "/admin/solicitudes", http.StatusSeeOther)
 		case errors.Is(err, solicitud.ErrNoExiste):
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "La solicitud no existe"))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "The request does not exist"))
 		case errors.Is(err, solicitud.ErrEstadoInvalido):
-			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "La solicitud ya no está pendiente ni fallida"))
+			pintar(w, r, http.StatusConflict, ui.Error(assets.URLCSS, http.StatusConflict, "The request is no longer pending or failed"))
 		default:
 			x, ok, errBD := d.Store.SolicitudPorID(id)
 			if errBD != nil || !ok || x.Estado != "fallida" {

@@ -44,7 +44,7 @@ func TestStreamHLS(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Cerrar() })
-	// Un segundo archivo sin preparar (para el 409) se crea escaneando antes de preparar.
+	// A second unprepared file (for the 409) is created by scanning before preparing.
 	if err := os.MkdirAll(filepath.Join(raiz, "Otra (2021)"), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -88,15 +88,15 @@ func TestStreamHLS(t *testing.T) {
 	caps := `{"video":["h264"],"audio":["aac","flac"]}`
 
 	if r, _ := pedir("POST", play, caps, false); r.StatusCode != http.StatusSeeOther || r.Header.Get("Location") != "/login" {
-		t.Fatalf("sin sesión: %d", r.StatusCode)
+		t.Fatalf("without a session: %d", r.StatusCode)
 	}
 	for _, mal := range []string{"", "no es json"} {
 		if r, _ := pedir("POST", play, mal, true); r.StatusCode != http.StatusBadRequest {
-			t.Fatalf("cuerpo %q: %d", mal, r.StatusCode)
+			t.Fatalf("body %q: %d", mal, r.StatusCode)
 		}
 	}
 	if r, _ := pedir("POST", "/api/play/"+strconv.FormatInt(otro.ID, 10), caps, true); r.StatusCode != http.StatusConflict {
-		t.Fatalf("sin preparar: %d", r.StatusCode)
+		t.Fatalf("unprepared: %d", r.StatusCode)
 	}
 
 	r, b := pedir("POST", play, caps, true)
@@ -111,18 +111,18 @@ func TestStreamHLS(t *testing.T) {
 	if err := json.Unmarshal(b, &out); err != nil || r.StatusCode != 200 || out.Via != "hls" || len(out.Audios) != 2 {
 		t.Fatalf("play: %d %s", r.StatusCode, b)
 	}
-	for i, a := range out.Audios { // campos que usa el selector de audio
+	for i, a := range out.Audios { // fields used by the audio selector
 		if a.Codec == "" || a.Canales == 0 || a.Accion == "" {
-			t.Fatalf("audio %d sin datos para el selector: %s", i, b)
+			t.Fatalf("audio %d without data for the selector: %s", i, b)
 		}
 	}
 	if out.Externo == "" || out.ExternoCaducaH != 12 {
-		t.Fatalf("HLS sin externo/caducidad: %s", b)
+		t.Fatalf("HLS without external/expiry: %s", b)
 	}
 	t.Logf("play: %s", b)
 	u, _ := url.Parse(out.Externo)
 	if !auth.VerificarToken(clave, u.Path+"?c="+u.Query().Get("c"), u.Query().Get("t"), time.Now()) {
-		t.Fatalf("token externo inválido: %s", out.Externo)
+		t.Fatalf("invalid external token: %s", out.Externo)
 	}
 	base := strings.TrimSuffix(out.URL, "master.m3u8")
 	for ruta, tipo := range map[string]string{out.URL: "application/vnd.apple.mpegurl", base + "v.m3u8": "application/vnd.apple.mpegurl",
@@ -134,12 +134,12 @@ func TestStreamHLS(t *testing.T) {
 	_, m1 := pedir("GET", out.URL+"?a=1", "", true)
 	_, m0 := pedir("GET", out.URL, "", true)
 	if !strings.Contains(string(m1), `URI="a1.m3u8"`) || strings.Count(string(m1), "EXT-X-MEDIA") != 1 || !strings.Contains(string(m0), `URI="a0.m3u8"`) {
-		t.Fatalf("master por pista:\n?a=1: %s\nsin a: %s", m1, m0)
+		t.Fatalf("master per track:\n?a=1: %s\nwithout a: %s", m1, m0)
 	}
 	t.Logf("master:\n%s", func() []byte { _, b := pedir("GET", out.URL, "", true); return b }())
 	for _, ruta := range []string{"/stream/nadie/master.m3u8", base + "zz.m3u8", base + "zz/init.mp4", base + "v/9999.m4s", base + "v/x.m4s"} {
 		if r, _ := pedir("GET", ruta, "", true); r.StatusCode != http.StatusNotFound {
-			t.Fatalf("%s: %d, se esperaba 404", ruta, r.StatusCode)
+			t.Fatalf("%s: %d, want 404", ruta, r.StatusCode)
 		}
 	}
 }

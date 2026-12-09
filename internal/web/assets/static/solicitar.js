@@ -1,5 +1,5 @@
-// Búsqueda en vivo de /solicitar: resultados mientras se escribe, sin pulsar Enter.
-// Solo se inserta el HTML que devuelve el servidor (ya escapado); ante cualquier fallo se navega a /solicitar normal.
+// Live search on /solicitar: results while typing, without pressing Enter.
+// Only server-rendered (already escaped) HTML is inserted; on any failure it falls back to a normal /solicitar navigation.
 (() => {
   const q = document.getElementById('q'), res = document.getElementById('sol-resultados'), aviso = document.getElementById('sol-anuncio');
   if (!q || !res || !aviso) return;
@@ -18,7 +18,7 @@
       res.innerHTML = await r.text();
       history.replaceState(null, '', destino);
       const n = res.querySelectorAll('.mk-sol-res').length;
-      aviso.textContent = !texto ? '' : n ? (n === 1 ? 'Encontraste 1 resultado' : 'Encontraste ' + n + ' resultados') : 'No encontraste resultados';
+      aviso.textContent = !texto ? '' : n ? (n === 1 ? '1 result found' : n + ' results found') : 'No results found';
     } catch (e) {
       if (e.name !== 'AbortError') location.href = destino;
     }

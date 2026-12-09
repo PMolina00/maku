@@ -21,22 +21,22 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// seccionActivaZ01b comprueba que la barra de secciones de la página marca solo el enlace de ruta.
+// seccionActivaZ01b checks that the page's sections bar marks only the route's link.
 func seccionActivaZ01b(t *testing.T, cuerpo, ruta string) {
 	t.Helper()
 	i := strings.Index(cuerpo, "mk-admin-secciones")
 	if i < 0 {
-		t.Fatalf("%s: sin barra de secciones", ruta)
+		t.Fatalf("%s: no sections bar", ruta)
 	}
 	nav := cuerpo[i:]
 	if j := strings.Index(nav, "</nav>"); j >= 0 {
 		nav = nav[:j]
 	}
 	if n := strings.Count(nav, "aria-current"); n != 1 {
-		t.Errorf("%s: %d secciones activas, esperado 1", ruta, n)
+		t.Errorf("%s: %d active sections, want 1", ruta, n)
 	}
 	if !regexp.MustCompile(`<a href="` + regexp.QuoteMeta(ruta) + `"[^>]*aria-current`).MatchString(nav) {
-		t.Errorf("%s: su enlace no lleva aria-current", ruta)
+		t.Errorf("%s: its link has no aria-current", ruta)
 	}
 }
 
@@ -46,14 +46,14 @@ const (
 	versionRadarrZ01b = "5.14.0.9383"
 )
 
-// falsoRadarrZ01b responde system/status con una versión; arriba=false lo simula caído.
+// falsoRadarrZ01b answers system/status with a version; arriba=false simulates it being down.
 func falsoRadarrZ01b(t *testing.T) (*httptest.Server, *atomic.Bool) {
 	t.Helper()
 	arriba := &atomic.Bool{}
 	arriba.Store(true)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !arriba.Load() {
-			http.Error(w, "caído", http.StatusServiceUnavailable)
+			http.Error(w, "down", http.StatusServiceUnavailable)
 			return
 		}
 		jsonRS(w, map[string]any{"version": versionRadarrZ01b})
@@ -62,7 +62,7 @@ func falsoRadarrZ01b(t *testing.T) (*httptest.Server, *atomic.Bool) {
 	return srv, arriba
 }
 
-// montarConexionesZ01b levanta el producto con Radarr falso y Sonarr falso que responde 500.
+// montarConexionesZ01b starts the product with a fake Radarr and a fake Sonarr that answers 500.
 func montarConexionesZ01b(t *testing.T) (*entornoZ01a, *atomic.Bool) {
 	t.Helper()
 	rad, arriba := falsoRadarrZ01b(t)
@@ -89,7 +89,7 @@ func montarConexionesZ01b(t *testing.T) (*entornoZ01a, *atomic.Bool) {
 	return &entornoZ01a{srv: srv, st: st}, arriba
 }
 
-func TestConexionesZ01b(t *testing.T) {
+func TestConexionesAdmin(t *testing.T) {
 	e, _ := montarConexionesZ01b(t)
 	admin := clienteZ01a(t)
 	e.entrarZ01a(t, admin, "admin", "secreto")
@@ -97,20 +97,20 @@ func TestConexionesZ01b(t *testing.T) {
 	if est != http.StatusOK {
 		t.Fatalf("GET /admin/conexiones: %d -> %q", est, loc)
 	}
-	for _, txt := range []string{"Radarr", "Conectado", versionRadarrZ01b, "Sonarr", "Error"} {
+	for _, txt := range []string{"Radarr", "Connected", versionRadarrZ01b, "Sonarr", "Error"} {
 		if !strings.Contains(cuerpo, txt) {
-			t.Errorf("conexiones sin %q", txt)
+			t.Errorf("connections without %q", txt)
 		}
 	}
 	for _, clave := range []string{claveRadarrZ01b, claveSonarrZ01b} {
 		if strings.Contains(cuerpo, clave) {
-			t.Errorf("conexiones expone la clave %q", clave)
+			t.Errorf("connections exposes the key %q", clave)
 		}
 	}
 }
 
-// Reintentos que la aceptación no cubre: el envío vuelve a fallar, solicitud no fallida y id inexistente.
-func TestReintentoLimitesZ01b(t *testing.T) {
+// Retries not covered by the acceptance tests: sending fails again, request not failed and nonexistent id.
+func TestReintentoLimites(t *testing.T) {
 	e, arriba := montarConexionesZ01b(t)
 	arriba.Store(false)
 	h, _ := bcrypt.GenerateFromPassword([]byte("secreto"), bcrypt.MinCost)
@@ -133,22 +133,22 @@ func TestReintentoLimitesZ01b(t *testing.T) {
 		nombre, id string
 		esperado   int
 	}{
-		{"Radarr sigue caído", fallida, http.StatusSeeOther},
+		{"Radarr still down", fallida, http.StatusSeeOther},
 		{"no fallida", enviada, http.StatusConflict},
 		{"inexistente", "9999", http.StatusNotFound},
 	}
 	for _, c := range casos {
 		if est, loc, _ := e.postZ01a(t, sofi, "/solicitudes/"+c.id+"/reintentar", url.Values{}); est != c.esperado {
-			t.Errorf("%s: %d -> %q, esperado %d", c.nombre, est, loc, c.esperado)
+			t.Errorf("%s: %d -> %q, want %d", c.nombre, est, loc, c.esperado)
 		}
 	}
 	n, _ := strconv.ParseInt(fallida, 10, 64)
 	if got, _, _ := e.st.SolicitudPorID(n); got.Estado != "fallida" {
-		t.Errorf("estado %q tras reintento fallido, esperado fallida", got.Estado)
+		t.Errorf("state %q after a failed retry, want failed", got.Estado)
 	}
 }
 
-func TestRecorridoAdminZ01b(t *testing.T) {
+func TestRecorridoAdmin(t *testing.T) {
 	e := montarZ01a(t)
 	admin := clienteZ01a(t)
 	e.entrarZ01a(t, admin, "admin", "secreto")
@@ -157,35 +157,35 @@ func TestRecorridoAdminZ01b(t *testing.T) {
 	if est != http.StatusOK {
 		t.Fatalf("GET /admin: %d -> %q", est, loc)
 	}
-	for _, txt := range []string{"Cambiar perfil", "Mi cuenta", "Salir"} {
+	for _, txt := range []string{"Switch profile", "My account", "Sign out"} {
 		if !strings.Contains(cuerpo, txt) {
-			t.Errorf("menú de usuario sin %q", txt)
+			t.Errorf("user menu without %q", txt)
 		}
 	}
 
 	for _, ruta := range []string{"/admin", "/admin/solicitudes", "/admin/usuarios", "/admin/conexiones"} {
 		est, loc, cuerpo := e.getZ01a(t, admin, ruta)
 		if est != http.StatusOK {
-			t.Fatalf("GET %s: %d -> %q, esperado 200", ruta, est, loc)
+			t.Fatalf("GET %s: %d -> %q, want 200", ruta, est, loc)
 		}
 		seccionActivaZ01b(t, cuerpo, ruta)
 	}
 
 	_, _, lista := e.getZ01a(t, admin, "/admin/usuarios")
-	if !strings.Contains(lista, "Nuevo usuario") {
-		t.Error("/admin/usuarios sin \"Nuevo usuario\"")
+	if !strings.Contains(lista, "New user") {
+		t.Error("/admin/usuarios without the new-user link")
 	}
 	if est, loc, _ := e.getZ01a(t, admin, "/admin/usuarios/nuevo"); est != http.StatusOK {
-		t.Fatalf("GET /admin/usuarios/nuevo: %d -> %q, esperado 200", est, loc)
+		t.Fatalf("GET /admin/usuarios/nuevo: %d -> %q, want 200", est, loc)
 	}
 	d := url.Values{"usuario": {"beto"}, "clave": {"beto1234"}, "rol": {"usuario"}}
 	if est, loc, _ := e.postZ01a(t, admin, "/admin/usuarios", d); est != http.StatusSeeOther {
-		t.Fatalf("alta de beto: %d -> %q, esperado 303", est, loc)
+		t.Fatalf("sign-up of beto: %d -> %q, want 303", est, loc)
 	}
 	e.entrarZ01a(t, clienteZ01a(t), "beto", "beto1234")
 
 	est, loc, _ = e.getZ01a(t, clienteZ01a(t), "/admin/usuarios/nuevo")
 	if est < 300 || est > 399 || loc != "/login" {
-		t.Errorf("sin sesión GET /admin/usuarios/nuevo: %d -> %q, esperado 3xx a /login", est, loc)
+		t.Errorf("without a session GET /admin/usuarios/nuevo: %d -> %q, want 3xx to /login", est, loc)
 	}
 }

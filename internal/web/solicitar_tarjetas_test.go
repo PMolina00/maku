@@ -21,7 +21,7 @@ import (
 
 const aperturaTarjetaTarj = `<li class="mk-tarj mk-sol-res"`
 
-// entornoTarjetas monta el router con un TMDB falso para «matrix» y devuelve una función GET con sesión.
+// entornoTarjetas mounts the router with a fake TMDB for "matrix" and returns a GET function with a session.
 func entornoTarjetas(t *testing.T) func(ruta string) (int, string) {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/tarj.db")
@@ -63,7 +63,7 @@ func entornoTarjetas(t *testing.T) func(ruta string) (int, string) {
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	cookie := r.Cookies()[0]
 	return func(ruta string) (int, string) {
@@ -79,7 +79,7 @@ func entornoTarjetas(t *testing.T) func(ruta string) (int, string) {
 	}
 }
 
-// tarjetaDe devuelve el HTML de la tarjeta que contiene el título.
+// tarjetaDe returns the HTML of the card containing the title.
 func tarjetaDe(t *testing.T, cuerpo, titulo string) string {
 	t.Helper()
 	for _, p := range strings.Split(cuerpo, aperturaTarjetaTarj)[1:] {
@@ -90,7 +90,7 @@ func tarjetaDe(t *testing.T, cuerpo, titulo string) string {
 			return p
 		}
 	}
-	t.Fatalf("no hay tarjeta con el título %q", titulo)
+	t.Fatalf("no card with the title %q", titulo)
 	return ""
 }
 
@@ -98,10 +98,10 @@ func TestSolicitarTarjetasHTTP(t *testing.T) {
 	get := entornoTarjetas(t)
 	estado, cuerpo := get("/solicitar?q=matrix")
 	if estado != http.StatusOK {
-		t.Fatalf("estado %d", estado)
+		t.Fatalf("status %d", estado)
 	}
 	if strings.Contains(cuerpo, "tmdb.org") {
-		t.Error("la página contiene tmdb.org")
+		t.Error("the page contains tmdb.org")
 	}
 	_, admin := get("/admin")
 	_, sinBusqueda := get("/solicitar")
@@ -112,37 +112,37 @@ func TestSolicitarTarjetasHTTP(t *testing.T) {
 		contiene   []string
 		noContiene []string
 	}{
-		{"CA-1 lista y enlace", cuerpo, []string{`<ul class="mk-lista mk-sol-lista"`, `<a class="mk-sol-enlace" href="/solicitar/movie/603">`}, nil},
-		{"CA-2 sinopsis recortada", tarjetaDe(t, cuerpo, "Matrix Con Poster"),
-			[]string{"1999", "Película", strings.Repeat("z", 200) + "…"}, []string{strings.Repeat("z", 201)}},
-		{"CA-3 con póster", tarjetaDe(t, cuerpo, "Matrix Con Poster"),
+		{"list and link", cuerpo, []string{`<ul class="mk-lista mk-sol-lista"`, `<a class="mk-sol-enlace" href="/solicitar/movie/603">`}, nil},
+		{"trimmed synopsis", tarjetaDe(t, cuerpo, "Matrix Con Poster"),
+			[]string{"1999", "Movie", strings.Repeat("z", 200) + "…"}, []string{strings.Repeat("z", 201)}},
+		{"with poster", tarjetaDe(t, cuerpo, "Matrix Con Poster"),
 			[]string{`<img class="mk-sol-poster" src="/solicitar/img/w342/abc.jpg" alt="" width="342" height="513" loading="lazy">`}, nil},
-		{"CA-4 sin póster", tarjetaDe(t, cuerpo, "Matrix Sin Poster"),
+		{"without poster", tarjetaDe(t, cuerpo, "Matrix Sin Poster"),
 			[]string{`<span class="dp-poster p23 mk-sol-poster" aria-hidden="true">Matrix Sin Poster`}, []string{"<img"}},
-		{"CA-5 película solicitable", tarjetaDe(t, cuerpo, "Matrix Sin Poster"),
-			[]string{`action="/solicitar"`, `value="604"`, "Solicitar"}, nil},
-		{"CA-6 serie nueva", tarjetaDe(t, cuerpo, "Serie Nueva"),
-			[]string{`href="/solicitar/show/801"`, "Elegir temporadas"}, []string{`action="/solicitar"`, "Película"}},
-		{"CA-6 serie pedida", tarjetaDe(t, cuerpo, "Serie Pedida"),
-			[]string{"Ya solicitada: pendiente", "Pedir más temporadas"}, []string{`action="/solicitar"`, "Elegir temporadas", "Película"}},
-		{"CA-7 link en solicitar", sinBusqueda, []string{`<link rel="stylesheet" href="` + assets.URLSolicitarCSS + `">`}, nil},
-		{"CA-7 sin link en admin", admin, nil, []string{"solicitar.css"}},
+		{"requestable movie", tarjetaDe(t, cuerpo, "Matrix Sin Poster"),
+			[]string{`action="/solicitar"`, `value="604"`, "Request"}, nil},
+		{"new series", tarjetaDe(t, cuerpo, "Serie Nueva"),
+			[]string{`href="/solicitar/show/801"`, "Choose seasons"}, []string{`action="/solicitar"`, "Movie"}},
+		{"requested series", tarjetaDe(t, cuerpo, "Serie Pedida"),
+			[]string{"Already requested: Pending", "Request more seasons"}, []string{`action="/solicitar"`, "Choose seasons", "Movie"}},
+		{"link on solicitar", sinBusqueda, []string{`<link rel="stylesheet" href="` + assets.URLSolicitarCSS + `">`}, nil},
+		{"no link on admin", admin, nil, []string{"solicitar.css"}},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
 			for _, s := range c.contiene {
 				if !strings.Contains(c.html, s) {
-					t.Errorf("falta %q en %s", s, c.html)
+					t.Errorf("missing %q in %s", s, c.html)
 				}
 			}
 			for _, s := range c.noContiene {
 				if strings.Contains(c.html, s) {
-					t.Errorf("sobra %q en %s", s, c.html)
+					t.Errorf("extra %q in %s", s, c.html)
 				}
 			}
 		})
 	}
 	if estado, css := get(assets.URLSolicitarCSS); estado != http.StatusOK || strings.TrimSpace(css) == "" {
-		t.Errorf("CA-7 GET %s: estado %d, vacío=%v", assets.URLSolicitarCSS, estado, strings.TrimSpace(css) == "")
+		t.Errorf("GET %s: status %d, empty=%v", assets.URLSolicitarCSS, estado, strings.TrimSpace(css) == "")
 	}
 }

@@ -23,8 +23,8 @@ const (
 	tituloVieja    = "Serie Beta Tmp"
 )
 
-// entornoTmp: una película, una serie con [1,2] y una serie sin temporadas (anterior a la 012),
-// todas de la cuenta "sofi"; devuelve la sesión de sofi y la de admin.
+// entornoTmp: a movie, a series with [1,2] and a series without seasons (predating migration 012),
+// all from the account "sofi"; returns sofi's session and admin's.
 func montarTemporadasListas(t *testing.T) (srv *httptest.Server, sofi, admin *http.Cookie) {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/tmp.db")
@@ -59,12 +59,12 @@ func montarTemporadasListas(t *testing.T) (srv *httptest.Server, sofi, admin *ht
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login de sofi: %d con %d cookies", r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login of sofi: %d with %d cookies", r.StatusCode, len(r.Cookies()))
 	}
 	return srv, r.Cookies()[0], &http.Cookie{Name: cookieSesion, Value: tok, Expires: exp}
 }
 
-// trozosPorTitulo parte el HTML: para cada título, desde su aparición hasta la del siguiente título.
+// trozosPorTitulo splits the HTML: for each title, from its appearance to the next title's.
 func trozosPorTitulo(t *testing.T, cuerpo string) map[string]string {
 	t.Helper()
 	pos := map[string]int{}
@@ -72,7 +72,7 @@ func trozosPorTitulo(t *testing.T, cuerpo string) map[string]string {
 	for _, ti := range []string{tituloPeliTmp, tituloSerieTmp, tituloVieja} {
 		i := strings.Index(cuerpo, ti)
 		if i < 0 {
-			t.Fatalf("no aparece %q en la página", ti)
+			t.Fatalf("%q does not appear on the page", ti)
 		}
 		pos[ti] = i
 		orden = append(orden, ti)
@@ -91,44 +91,44 @@ func trozosPorTitulo(t *testing.T, cuerpo string) map[string]string {
 
 func sinTextoTemporadas(t *testing.T, trozo, quien string) {
 	t.Helper()
-	for _, p := range []string{"Temporada", "Serie completa", "Especiales"} {
+	for _, p := range []string{"Season", "Full series", "Specials"} {
 		if strings.Contains(trozo, p) {
-			t.Errorf("%s no debe contener %q", quien, p)
+			t.Errorf("%s must not contain %q", quien, p)
 		}
 	}
 }
 
-// CA-2: GET /solicitudes muestra el texto de temporadas en las series y nada en la película.
+// GET /solicitudes shows the seasons text on series and nothing on the movie.
 func TestAceptacionTemporadasMisSolicitudes(t *testing.T) {
 	srv, sofi, _ := montarTemporadasListas(t)
 	r, cuerpo := pedir(t, srv.URL+"/solicitudes", sofi, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	tr := trozosPorTitulo(t, cuerpo)
-	if !strings.Contains(tr[tituloSerieTmp], "Temporadas 1, 2") {
-		t.Errorf("la serie nueva no muestra \"Temporadas 1, 2\": %s", tr[tituloSerieTmp])
+	if !strings.Contains(tr[tituloSerieTmp], "Seasons 1, 2") {
+		t.Errorf("the new series does not show the seasons text: %s", tr[tituloSerieTmp])
 	}
-	if !strings.Contains(tr[tituloVieja], "Serie completa") {
-		t.Errorf("la serie antigua no muestra \"Serie completa\": %s", tr[tituloVieja])
+	if !strings.Contains(tr[tituloVieja], "Full series") {
+		t.Errorf("the old series does not show the whole-series label: %s", tr[tituloVieja])
 	}
 	sinTextoTemporadas(t, tr[tituloPeliTmp], "la película")
 }
 
-// CA-3: GET /admin/solicitudes muestra el texto en un <span> tras el título de cada serie.
+// GET /admin/solicitudes shows the text in a <span> after each series title.
 func TestAceptacionTemporadasAdminSolicitudes(t *testing.T) {
 	srv, _, admin := montarTemporadasListas(t)
 	r, cuerpo := pedir(t, srv.URL+"/admin/solicitudes", admin, "")
 	if r.StatusCode != 200 {
-		t.Fatalf("estado %d, quería 200", r.StatusCode)
+		t.Fatalf("status %d, want 200", r.StatusCode)
 	}
 	tr := trozosPorTitulo(t, cuerpo)
-	for titulo, texto := range map[string]string{tituloSerieTmp: "Temporadas 1, 2", tituloVieja: "Serie completa"} {
+	for titulo, texto := range map[string]string{tituloSerieTmp: "Seasons 1, 2", tituloVieja: "Full series"} {
 		re := regexp.MustCompile(`<span[^>]*>\s*` + regexp.QuoteMeta(texto) + `\s*</span>`)
 		trozo := tr[titulo]
 		sinTitulo := strings.TrimPrefix(trozo, titulo)
 		if !re.MatchString(sinTitulo) {
-			t.Errorf("la fila de %q no tiene un <span> con %q después del título: %s", titulo, texto, trozo)
+			t.Errorf("the row of %q has no <span> with %q after the title: %s", titulo, texto, trozo)
 		}
 	}
 	sinTextoTemporadas(t, tr[tituloPeliTmp], "la fila de la película")

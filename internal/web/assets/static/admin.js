@@ -1,4 +1,4 @@
-// Actualiza en vivo el panel de /admin cada 5 s con GET /api/admin/estado.
+// Refreshes the /admin dashboard every 5 s from GET /api/admin/estado.
 (() => {
   const barra = document.querySelector('progress[data-k="hechos"]');
   const lampara = document.querySelector('[data-lampara]');
@@ -46,7 +46,7 @@
       if (lampara) { lampara.className = 'dp-lamp ' + j.lampara; lampara.textContent = j.lampara_texto; }
       medidores(j.medidores);
       sesiones(j.sesiones);
-    } catch (e) { /* sin red: se reintenta en el siguiente ciclo */ }
+    } catch (e) { /* offline: retried on the next tick */ }
   }
   setInterval(refrescar, 5000);
 })();

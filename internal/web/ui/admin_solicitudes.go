@@ -2,18 +2,18 @@ package ui
 
 import "github.com/a-h/templ"
 
-// SolicitudFila es una solicitud en la pantalla Admin → Solicitudes.
+// SolicitudFila is a request on the Admin → Requests page.
 type SolicitudFila struct {
 	ID          int64
 	Usuario     string
 	Titulo      string
 	Estado      string
-	Motivo      string // motivo del fallo; solo se muestra en las fallidas
-	Temporadas  string // texto de temporadas de una serie; vacío si no aplica
+	Motivo      string // failure reason; shown only for failed requests
+	Temporadas  string // seasons text of a series; empty if not applicable
 	Actualizada string
 }
 
-// SolicitudesVista son las abiertas (pendientes y fallidas) y las últimas resueltas.
+// SolicitudesVista holds the open requests (pending and failed) and the latest resolved ones.
 type SolicitudesVista struct {
 	Abiertas  []SolicitudFila
 	Resueltas []SolicitudFila

@@ -8,7 +8,7 @@ import (
 	"github.com/PMolina00/maku/internal/optim"
 )
 
-// ColaOptim es lo que la API necesita de la cola de versiones compatibles (la implementa *optim.Cola).
+// ColaOptim is what the API needs from the compatible-versions queue (implemented by *optim.Cola).
 type ColaOptim interface {
 	Estado(fileID int64, entrada string) optim.Estado
 	Encolar(optim.Trabajo)
@@ -25,13 +25,13 @@ func estadoOptim(c ColaOptim, id int64, ruta string) *optimJSON {
 	return &optimJSON{e.Fase, e.Porcentaje, e.Error}
 }
 
-// registrarOptimizar añade POST y GET /api/optimizar/{fileID} (la sesión la exige el router).
-// Ambas exigen el permiso "administrar": preparar una versión ocupa ffmpeg durante mucho tiempo.
+// registrarOptimizar adds POST and GET /api/optimizar/{fileID} (the router enforces the session).
+// Both require the "administrar" permission: preparing a version keeps ffmpeg busy for a long time.
 func registrarOptimizar(mux *http.ServeMux, d Deps) {
-	// resolver valida fileID y su ruta; devuelve ok=false si ya respondió con error.
+	// resolver validates fileID and its path; it returns ok=false if it already responded with an error.
 	resolver := func(w http.ResponseWriter, r *http.Request) (id int64, ruta string, dur float64, ok bool) {
 		if d.Optim == nil {
-			http.Error(w, "optimización no disponible", http.StatusServiceUnavailable)
+			http.Error(w, "optimization not available", http.StatusServiceUnavailable)
 			return
 		}
 		id, err := strconv.ParseInt(r.PathValue("fileID"), 10, 64)
@@ -45,7 +45,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 			return
 		}
 		if ruta, err = dentroDeRaices(f.Path, d.Raices); err != nil {
-			d.Logger.Warn("optimizar rechazado", "id", id, "error", err)
+			d.Logger.Warn("optimize rejected", "id", id, "error", err)
 			http.NotFound(w, r)
 			return
 		}
@@ -63,7 +63,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 	}))
 	mux.HandleFunc("POST /api/optimizar/{fileID}", exigirPermiso("administrar", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		id, ruta, dur, ok := resolver(w, r)
@@ -72,8 +72,8 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 		}
 		ss, err := d.Store.StreamsDeFile(id)
 		if err != nil {
-			d.Logger.Error("optimizar", "id", id, "error", err)
-			http.Error(w, "error interno", http.StatusInternalServerError)
+			d.Logger.Error("optimize", "id", id, "error", err)
+			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 		hayVideo := false
@@ -81,7 +81,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 			hayVideo = hayVideo || (s.Type == "v" && s.Codec != "mjpeg" && s.Codec != "png")
 		}
 		if !hayVideo {
-			http.Error(w, "el archivo no tiene vídeo que preparar", http.StatusConflict)
+			http.Error(w, "the file has no video to prepare", http.StatusConflict)
 			return
 		}
 		d.Optim.Encolar(optim.Trabajo{FileID: id, Entrada: ruta, Duracion: dur})
@@ -89,7 +89,7 @@ func registrarOptimizar(mux *http.ServeMux, d Deps) {
 	}))
 }
 
-// puedeOptimizar indica si la cuenta de la petición puede preparar versiones compatibles.
+// puedeOptimizar reports whether the request's account may prepare compatible versions.
 func puedeOptimizar(r *http.Request) bool {
 	c, _ := cuentaDe(r)
 	return visitanteDeCuenta(c).Administrar

@@ -1,4 +1,4 @@
-// Package ui contiene las plantillas HTML (templ) de maku.
+// Package ui holds the maku HTML templates (templ).
 package ui
 
 //go:generate templ generate
@@ -13,41 +13,41 @@ import (
 	"github.com/a-h/templ"
 )
 
-// ArchivoVista es un file con sus pistas.
+// ArchivoVista is a file with its streams.
 type ArchivoVista struct {
-	Pos     float64 // segundos guardados (0 si no hay)
+	Pos     float64 // saved position in seconds (0 if none)
 	Visto   bool
 	File    store.File
 	Streams []store.Stream
 }
 
-// EpisodioVista es un episodio con sus files.
+// EpisodioVista is an episode with its files.
 type EpisodioVista struct {
 	Numero              int64
 	Nombre              string
-	Titulo, Descripcion string // de TMDB, vacíos si no hay
-	Miniatura           bool   // hay miniatura de TMDB descargada
+	Titulo, Descripcion string // from TMDB, empty if missing
+	Miniatura           bool   // a TMDB thumbnail is downloaded
 	Archivos            []ArchivoVista
 }
 
-// TemporadaVista es una temporada con sus episodios.
+// TemporadaVista is a season with its episodes.
 type TemporadaVista struct {
 	Numero    int64
 	Episodios []EpisodioVista
 }
 
-// FichaVista agrupa lo que muestra la ficha de un título.
+// FichaVista holds what a title's details page shows.
 type FichaVista struct {
 	Title      store.Title
 	Meta       store.Meta
-	Nombre     string // título a mostrar (localizado si existe)
+	Nombre     string // display title (localized if available)
 	Principal  PrincipalVista
-	Archivos   []ArchivoVista   // películas
-	Temporadas []TemporadaVista // series
-	EnLista    bool             // el título está en Mi lista
+	Archivos   []ArchivoVista   // movies
+	Temporadas []TemporadaVista // shows
+	EnLista    bool             // the title is in My list
 }
 
-// duracion formatea segundos como "1 h 32 min".
+// duracion formats seconds as "1 h 32 min".
 func duracion(seg float64) string {
 	m := int(seg/60 + 0.5)
 	if m >= 60 {
@@ -56,7 +56,7 @@ func duracion(seg float64) string {
 	return fmt.Sprintf("%d min", m)
 }
 
-// pista describe una pista: códec/perfil para vídeo; idioma, título, códec, canales y marcas para el resto.
+// pista describes a stream: codec/profile for video; language, title, codec, channels and flags for the rest.
 func pista(s store.Stream) string {
 	var p []string
 	if s.Type == "v" {
@@ -68,7 +68,7 @@ func pista(s store.Stream) string {
 	}
 	lang := s.Lang
 	if lang == "und" {
-		lang = "Sin idioma"
+		lang = "No language"
 	}
 	for _, v := range []string{lang, s.Title, s.Codec} {
 		if v != "" {
@@ -76,7 +76,7 @@ func pista(s store.Stream) string {
 		}
 	}
 	if s.Type == "a" && s.Channels > 0 {
-		p = append(p, fmt.Sprintf("%d canales", s.Channels))
+		p = append(p, fmt.Sprintf("%d channels", s.Channels))
 	}
 	if s.Default {
 		p = append(p, "default")
@@ -87,7 +87,7 @@ func pista(s store.Stream) string {
 	return strings.Join(p, " · ")
 }
 
-// pistasDe filtra las pistas de un tipo (v, a, s).
+// pistasDe filters the streams of one type (v, a, s).
 func pistasDe(ss []store.Stream, tipo string) []store.Stream {
 	var out []store.Stream
 	for _, s := range ss {
@@ -98,9 +98,9 @@ func pistasDe(ss []store.Stream, tipo string) []store.Stream {
 	return out
 }
 
-// resumen devuelve "2 audios · 3 subtítulos".
+// resumen returns "2 audio tracks · 3 subtitles".
 func resumen(ss []store.Stream) string {
-	return plural(len(pistasDe(ss, "a")), "audio", "audios") + " · " + plural(len(pistasDe(ss, "s")), "subtítulo", "subtítulos")
+	return plural(len(pistasDe(ss, "a")), "audio track", "audio tracks") + " · " + plural(len(pistasDe(ss, "s")), "subtitle", "subtitles")
 }
 
 func rutaTitulo(id int64) string { return fmt.Sprintf("/title/%d", id) }
@@ -108,21 +108,21 @@ func rutaPlay(id int64) string   { return fmt.Sprintf("/play/%d", id) }
 
 func itoa(n int64) string { return fmt.Sprint(n) }
 
-// ReproVista es lo que necesita la página del reproductor.
+// ReproVista is what the player page needs.
 type ReproVista struct {
 	FileID, TitleID int64
 	Titulo          string
-	Episodio        string  // "T1 · E2" en episodios, vacío en películas
-	Pos             float64 // posición a reanudar (0 = desde el inicio)
-	Siguiente       string  // ruta del episodio siguiente, vacía si no hay
+	Episodio        string  // "S1 · E2" for episodes, empty for movies
+	Pos             float64 // position to resume (0 = from the start)
+	Siguiente       string  // path of the next episode, empty if none
 }
 
-// idSeccion devuelve un id HTML válido (sin espacios) para el encabezado de una sección.
+// idSeccion returns a valid HTML id (no spaces) for a section heading.
 func idSeccion(nombre string) string {
 	return "s-" + strings.ReplaceAll(strings.ToLower(nombre), " ", "-")
 }
 
-// mmss formatea segundos como "m:ss" o "h:mm:ss".
+// mmss formats seconds as "m:ss" or "h:mm:ss".
 func mmss(seg float64) string {
 	s := int(seg)
 	if s >= 3600 {
@@ -131,33 +131,33 @@ func mmss(seg float64) string {
 	return fmt.Sprintf("%d:%02d", s/60, s%60)
 }
 
-// nombreContinuar da "Título" o "Título · T1 · E2".
+// nombreContinuar returns "Title" or "Title · S1 · E2".
 func nombreContinuar(c store.Continuar) string {
 	if c.Episodio == 0 && c.Temporada == 0 {
 		return c.Titulo
 	}
-	return fmt.Sprintf("%s · T%d · E%d", c.Titulo, c.Temporada, c.Episodio)
+	return fmt.Sprintf("%s · S%d · E%d", c.Titulo, c.Temporada, c.Episodio)
 }
 
 func ftoa(f float64) string { return fmt.Sprintf("%.0f", f) }
 
-// ContinuarVista es un archivo empezado y si su título tiene imágenes en disco.
+// ContinuarVista is a started file and whether its title has images on disk.
 type ContinuarVista struct {
 	store.Continuar
 	Imagen bool
 }
 
-// PortadaVista agrupa lo que muestra la portada.
+// PortadaVista holds what the home page shows.
 type PortadaVista struct {
 	Continuar                                   []ContinuarVista
 	Recientes, Series, Peliculas, SinClasificar []store.TituloLista
-	Generos                                     []string            // géneros existentes, para los filtros
-	Vacia                                       bool                // la biblioteca no tiene títulos
-	Destacado                                   *DestacadoVista     // título del héroe (nil si no hay)
-	MiLista                                     []store.TituloLista // títulos guardados, el más reciente primero
+	Generos                                     []string            // existing genres, for the filters
+	Vacia                                       bool                // the library has no titles
+	Destacado                                   *DestacadoVista     // hero title (nil if none)
+	MiLista                                     []store.TituloLista // saved titles, most recent first
 }
 
-// PrincipalVista es el archivo al que apunta el botón principal de la ficha; Pos > 0 es "Continuar".
+// PrincipalVista is the file the main details button points to; Pos > 0 means "Resume".
 type PrincipalVista struct {
 	FileID int64
 	Pos    float64
@@ -166,7 +166,7 @@ type PrincipalVista struct {
 func rutaPoster(id int64) string { return fmt.Sprintf("/img/%d/poster.jpg", id) }
 func rutaFondo(id int64) string  { return fmt.Sprintf("/img/%d/fondo.jpg", id) }
 
-// rutaFiltro devuelve la página de búsqueda con la búsqueda y el género dados.
+// rutaFiltro returns the search page for the given query and genre.
 func rutaFiltro(q, genero string) string {
 	v := url.Values{}
 	if q != "" {
@@ -181,7 +181,7 @@ func rutaFiltro(q, genero string) string {
 	return "/buscar?" + v.Encode()
 }
 
-// lineaTitulo da "1988 · 8.1/10" (lo que exista) para el pie de una tarjeta.
+// lineaTitulo returns "1988 · 8.1/10" (whatever exists) for a card caption.
 func lineaTitulo(t store.TituloLista) string {
 	var p []string
 	if t.Anio > 0 {
@@ -193,10 +193,10 @@ func lineaTitulo(t store.TituloLista) string {
 	return strings.Join(p, " · ")
 }
 
-// nota formatea la nota de TMDB sobre 10.
+// nota formats the TMDB rating out of 10.
 func nota(n float64) string { return fmt.Sprintf("%.1f/10", n) }
 
-// ListaGeneros separa "Drama, Cine" en sus géneros.
+// ListaGeneros splits "Drama, Film" into its genres.
 func ListaGeneros(g string) []string {
 	var out []string
 	for _, x := range strings.Split(g, ",") {
@@ -207,41 +207,41 @@ func ListaGeneros(g string) []string {
 	return out
 }
 
-// Fila es un par etiqueta/valor de una lista de definición; Clave, si existe, la deja actualizable por admin.js.
+// Fila is a label/value pair of a definition list; Clave, if set, lets admin.js update it.
 type Fila struct{ Etiqueta, Valor, Clave string }
 
-// ErrorVista es el fallo de un archivo durante el escaneo.
+// ErrorVista is a file failure during a scan.
 type ErrorVista struct{ Archivo, Error string }
 
-// EscaneoVista es la sección de escaneo de la página de administración.
+// EscaneoVista is the scan section of the admin page.
 type EscaneoVista struct {
 	Fase, FaseTexto, Archivo string
-	Lampara, LamparaTexto    string // clase de dp-lamp y texto del estado
+	Lampara, LamparaTexto    string // dp-lamp class and status text
 	Hechos, Total            int
 	Filas                    []Fila
 	Errores                  []ErrorVista
 	PuedeEscanear            bool
 }
 
-// SeccionVista es una sección con filas; Nombre vacío en Filas nil significa "No disponible".
+// SeccionVista is a section with rows; nil Filas means "Not available".
 type SeccionVista struct {
 	Titulo string
 	Filas  []Fila
-	Lista  []ItemLista // elementos extra (títulos no encontrados)
-	Aviso  string      // texto sobre la lista
+	Lista  []ItemLista // extra items (titles not found)
+	Aviso  string      // text above the list
 }
 
-// MedidorVista es una tarjeta del panel: lectura grande y, si Pct >= 0, un medidor de segmentos.
+// MedidorVista is a dashboard card: a large readout and, if Pct >= 0, a segmented meter.
 type MedidorVista struct {
 	Clave, Etiqueta, Lectura string
-	Pct                      int  // 0 a 100; negativo = sin medidor
-	Precaucion               bool // uso por encima de ~80 % del tope
+	Pct                      int  // 0 to 100; negative = no meter
+	Precaucion               bool // usage above ~80% of the limit
 }
 
-// SesionVista es una reproducción HLS activa.
+// SesionVista is an active HLS playback.
 type SesionVista struct{ Archivo, Via, Desde string }
 
-// AdminVista agrupa la página de administración.
+// AdminVista holds the admin page.
 type AdminVista struct {
 	Escaneo   *EscaneoVista
 	Medidores []MedidorVista
@@ -250,10 +250,10 @@ type AdminVista struct {
 	JS        string
 }
 
-// segmentosMedidor es la cantidad de segmentos de cada medidor.
+// segmentosMedidor is the number of segments of each meter.
 const segmentosMedidor = 20
 
-// segmentos devuelve los segmentos del medidor, encendidos los primeros según pct.
+// segmentos returns the meter segments, the first ones lit according to pct.
 func segmentos(pct int) []bool {
 	s := make([]bool, segmentosMedidor)
 	for i := range s {
@@ -262,20 +262,20 @@ func segmentos(pct int) []bool {
 	return s
 }
 
-// temas son los temas de color elegibles (clave, nombre visible).
-var temas = [][2]string{{"sec9", "Sección 9"}, {"neotokyo", "Neo-Tokyo"}, {"wired", "Wired"}, {"bebop", "Bebop"}, {"valkyrie", "Valkyrie"}}
+// temas are the selectable color themes (key, display name).
+var temas = [][2]string{{"sec9", "Section 9"}, {"neotokyo", "Neo-Tokyo"}, {"wired", "Wired"}, {"bebop", "Bebop"}, {"valkyrie", "Valkyrie"}}
 
-// DestacadoVista es el título del héroe: si viene de "Continuar viendo", FileID es el archivo a reanudar.
+// DestacadoVista is the hero title: if it comes from "Continue watching", FileID is the file to resume.
 type DestacadoVista struct {
 	store.TituloLista
 	Continuar bool
 	FileID    int64
 }
 
-// arte elige de forma determinista una de las diez carátulas generativas (a1..a10) por ID.
+// arte deterministically picks one of the ten generative covers (a1..a10) by ID.
 func arte(id int64) string { return fmt.Sprintf("a%d", id%10+1) }
 
-// porcentaje da "37%" para la barra de progreso (acotado a 0..100).
+// porcentaje returns "37%" for the progress bar (clamped to 0..100).
 func porcentaje(pos, dur float64) string {
 	if dur <= 0 || pos <= 0 {
 		return "0%"
@@ -283,7 +283,7 @@ func porcentaje(pos, dur float64) string {
 	return fmt.Sprintf("%d%%", min(100, int(pos/dur*100)))
 }
 
-// lineaHeroe da "2019 · Drama, Cine · 8.1/10" (lo que exista).
+// lineaHeroe returns "2019 · Drama, Film · 8.1/10" (whatever exists).
 func lineaHeroe(t store.TituloLista) string {
 	var p []string
 	if t.Anio > 0 {
@@ -298,12 +298,12 @@ func lineaHeroe(t store.TituloLista) string {
 	return strings.Join(p, " · ")
 }
 
-// muchos indica que una sección tiene tantos títulos que conviene una cuadrícula en vez de una fila.
+// muchos reports whether a section has so many titles that a grid suits it better than a row.
 func muchos(ts []store.TituloLista) bool { return len(ts) > 12 }
 
 var reColor = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
-// estiloAmb devuelve la variable de luz ambiente ("--amb:#rrggbb") solo si el color es válido.
+// estiloAmb returns the ambient light variable ("--amb:#rrggbb") only if the color is valid.
 func estiloAmb(color string) templ.SafeCSS {
 	if !reColor.MatchString(color) {
 		return ""
@@ -311,41 +311,41 @@ func estiloAmb(color string) templ.SafeCSS {
 	return templ.SafeCSS("--amb:" + color + ";")
 }
 
-// BuscarVista es lo que muestra /buscar: los chips de género y los resultados ya ordenados.
+// BuscarVista is what /buscar shows: genre chips and the sorted results.
 type BuscarVista struct {
 	Q, Genero string
-	Generos   []string // todos los géneros existentes
+	Generos   []string // all existing genres
 	Titulos   []store.TituloLista
-	Vacia     bool // la biblioteca no tiene títulos
+	Vacia     bool // the library has no titles
 }
 
-// Explorando indica que no hay texto ni género: se muestra todo el catálogo.
+// Explorando reports that there is no query or genre: the whole catalog is shown.
 func (v BuscarVista) Explorando() bool { return v.Q == "" && v.Genero == "" }
 
-// contadorBuscar da "12 resultados" o, al explorar, "12 títulos".
+// contador returns "12 results" or, when browsing, "12 titles".
 func (v BuscarVista) contador() string {
 	if v.Explorando() {
-		return plural(len(v.Titulos), "título", "títulos")
+		return plural(len(v.Titulos), "title", "titles")
 	}
-	return plural(len(v.Titulos), "resultado", "resultados")
+	return plural(len(v.Titulos), "result", "results")
 }
 
-// SugerenciasVista es el panel flotante de la barra: pocos resultados y el total.
+// SugerenciasVista is the search bar dropdown: a few results and the total.
 type SugerenciasVista struct {
 	Q       string
 	Titulos []store.TituloLista
 	Total   int
 }
 
-// tipoTitulo es "Serie" o "Película" para las sugerencias.
+// tipoTitulo is "Series" or "Movie" for the suggestions.
 func tipoTitulo(t store.TituloLista) string {
 	if t.Kind == "show" {
-		return "Serie"
+		return "Series"
 	}
-	return "Película"
+	return "Movie"
 }
 
-// lineaSugerencia da "1988 · Película".
+// lineaSugerencia returns "1988 · Movie".
 func lineaSugerencia(t store.TituloLista) string {
 	if t.Anio > 0 {
 		return fmt.Sprintf("%d · %s", t.Anio, tipoTitulo(t))

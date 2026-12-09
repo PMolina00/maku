@@ -20,7 +20,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// radarrP64 es un Radarr de pruebas: cuenta las llamadas y falla las primeras `fallos`.
+// radarrP64 is a fake Radarr: it counts calls and fails the first `fallos`.
 type radarrP64 struct {
 	n      *int32
 	fallos int32
@@ -39,16 +39,16 @@ type entornoP64 struct {
 	st      *store.Store
 	svc     *solicitud.Servicio
 	llamada *int32
-	sofi    *http.Cookie // dueña, sin administrar
-	luis    *http.Cookie // otra cuenta, sin administrar
-	admin   *http.Cookie // con administrar
+	sofi    *http.Cookie // owner, without administrar
+	luis    *http.Cookie // another account, without administrar
+	admin   *http.Cookie // with administrar
 	sofiID  int64
 	adminID int64
 	proximo int64
 }
 
-// montarP64 arma el servidor; el Radarr falla en la primera llamada y responde bien después.
-// Sin servicio (sinSvc) deja Deps.Solicitudes en nil.
+// montarP64 builds the server; Radarr fails on the first call and answers fine afterwards.
+// Without a service (sinSvc) it leaves Deps.Solicitudes nil.
 func montarP64(t *testing.T, sinSvc bool) *entornoP64 {
 	t.Helper()
 	st, err := store.Abrir(t.TempDir() + "/p64.db")
@@ -98,12 +98,12 @@ func (e *entornoP64) entrarP64(t *testing.T, usuario, clave string) *http.Cookie
 	}
 	r.Body.Close()
 	if len(r.Cookies()) != 1 {
-		t.Fatalf("login de %s: %d con %d cookies", usuario, r.StatusCode, len(r.Cookies()))
+		t.Fatalf("login of %s: %d with %d cookies", usuario, r.StatusCode, len(r.Cookies()))
 	}
 	return r.Cookies()[0]
 }
 
-// nueva crea una solicitud de la cuenta en ese estado (sin pasar por el destino).
+// nueva creates an account request in that status (without going through the destination).
 func (e *entornoP64) nueva(t *testing.T, cuenta int64, estado, motivo string) int64 {
 	t.Helper()
 	e.proximo++
@@ -123,12 +123,12 @@ func (e *entornoP64) estado(t *testing.T, id int64) string {
 	t.Helper()
 	s, ok, err := e.st.SolicitudPorID(id)
 	if err != nil || !ok {
-		t.Fatalf("solicitud %d: ok=%v err=%v", id, ok, err)
+		t.Fatalf("request %d: ok=%v err=%v", id, ok, err)
 	}
 	return s.Estado
 }
 
-// reintentar hace POST /solicitudes/{id}/reintentar; origen vacío = mismo origen.
+// reintentar does POST /solicitudes/{id}/reintentar; empty origin = same origin.
 func (e *entornoP64) reintentar(t *testing.T, ck *http.Cookie, id int64, origen string) (int, string, string) {
 	t.Helper()
 	req, _ := http.NewRequest("POST", fmt.Sprintf("%s/solicitudes/%d/reintentar", e.srv.URL, id), strings.NewReader(""))
@@ -163,17 +163,17 @@ func (e *entornoP64) lista(t *testing.T, ck *http.Cookie) string {
 	return string(b)
 }
 
-// CA-1: rechazos sin llamar al destino y sin cambiar el estado.
-func TestAceptacionP64CA1Rechazos(t *testing.T) {
-	t.Run("servicio nil", func(t *testing.T) {
+// Rejections without calling the destination and without changing the status.
+func TestAceptacionReintentoRechazos(t *testing.T) {
+	t.Run("nil service", func(t *testing.T) {
 		e := montarP64(t, true)
 		if est, _, _ := e.reintentar(t, e.sofi, 1, ""); est != http.StatusServiceUnavailable {
-			t.Errorf("estado %d, quería 503", est)
+			t.Errorf("status %d, want 503", est)
 		}
 	})
 	casos := []struct {
 		nombre string
-		estado string // de la solicitud de sofi
+		estado string // status of sofi's request
 		quien  string // sofi, luis
 		origen string
 		quiere int
@@ -195,16 +195,16 @@ func TestAceptacionP64CA1Rechazos(t *testing.T) {
 			}
 			est, _, cuerpo := e.reintentar(t, ck, id, c.origen)
 			if est != c.quiere {
-				t.Errorf("estado %d, quería %d", est, c.quiere)
+				t.Errorf("status %d, want %d", est, c.quiere)
 			}
 			if c.nombre == "fallida de otra cuenta" && !strings.Contains(cuerpo, "<html") {
-				t.Errorf("el 403 debía ser la página de error: %q", cuerpo)
+				t.Errorf("the 403 should be the error page: %q", cuerpo)
 			}
 			if n := atomic.LoadInt32(e.llamada); n != 0 {
-				t.Errorf("el destino recibió %d llamadas, quería 0", n)
+				t.Errorf("the destination received %d calls, want 0", n)
 			}
 			if got := e.estado(t, id); got != c.estado {
-				t.Errorf("estado de la solicitud %q, quería %q", got, c.estado)
+				t.Errorf("request state %q, want %q", got, c.estado)
 			}
 		})
 	}
@@ -212,43 +212,43 @@ func TestAceptacionP64CA1Rechazos(t *testing.T) {
 		e := montarP64(t, false)
 		est, _, _ := e.reintentar(t, e.sofi, 99999, "")
 		if est != http.StatusNotFound {
-			t.Errorf("estado %d, quería 404", est)
+			t.Errorf("status %d, want 404", est)
 		}
 		if n := atomic.LoadInt32(e.llamada); n != 0 {
-			t.Errorf("el destino recibió %d llamadas, quería 0", n)
+			t.Errorf("the destination received %d calls, want 0", n)
 		}
 	})
 }
 
-// CA-2: reintento de la dueña (falla y luego funciona), nuevo fallo y admin no dueño.
-func TestAceptacionP64CA2Reintento(t *testing.T) {
-	// fallaPrimero deja una solicitud de sofi en `fallida` tras un primer envío fallido (llamada 1).
+// Retry by the owner (fails, then works), a new failure, and a non-owner admin.
+func TestAceptacionReintento(t *testing.T) {
+	// fallaPrimero leaves a sofi request in `fallida` after a first failed send (call 1).
 	fallaPrimero := func(t *testing.T, e *entornoP64) int64 {
 		id := e.nueva(t, e.sofiID, "pendiente", "")
 		_ = e.svc.Aprobar(context.Background(), id)
 		if got := e.estado(t, id); got != "fallida" {
-			t.Fatalf("tras el primer envío: estado %q, quería fallida", got)
+			t.Fatalf("after the first send: state %q, want failed", got)
 		}
 		return id
 	}
-	t.Run("dueña, funciona al reintentar", func(t *testing.T) {
+	t.Run("owner, works on retry", func(t *testing.T) {
 		e := montarP64(t, false)
 		id := fallaPrimero(t, e)
 		est, loc, _ := e.reintentar(t, e.sofi, id, "")
 		if est != http.StatusSeeOther || loc != "/solicitudes" {
-			t.Errorf("estado %d Location %q, quería 303 y /solicitudes", est, loc)
+			t.Errorf("status %d Location %q, want 303 and /solicitudes", est, loc)
 		}
 		if got := e.estado(t, id); got != "enviada" {
-			t.Errorf("estado %q, quería enviada", got)
+			t.Errorf("state %q, want sent", got)
 		}
 		if n := atomic.LoadInt32(e.llamada); n != 2 {
-			t.Errorf("llamadas a Radarr %d, quería 2", n)
+			t.Errorf("Radarr calls %d, want 2", n)
 		}
 	})
-	t.Run("dueña, vuelve a fallar", func(t *testing.T) {
+	t.Run("owner, fails again", func(t *testing.T) {
 		e := montarP64(t, false)
 		e.svc = solicitud.Nuevo(e.st, nil, radarrP64{n: e.llamada, fallos: 2}, nil)
-		// Servidor propio con un destino que falla dos veces.
+		// Own server with a destination that fails twice.
 		h, _ := bcrypt.GenerateFromPassword([]byte("clave"), bcrypt.MinCost)
 		a := auth.Nuevo(string(h), e.st)
 		srv := httptest.NewServer(NuevoRouter(Deps{Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Auth: a, Store: e.st,
@@ -259,27 +259,27 @@ func TestAceptacionP64CA2Reintento(t *testing.T) {
 		id := fallaPrimero(t, e)
 		est, loc, _ := e.reintentar(t, e.sofi, id, "")
 		if est != http.StatusSeeOther || loc != "/solicitudes" {
-			t.Errorf("estado %d Location %q, quería 303 y /solicitudes", est, loc)
+			t.Errorf("status %d Location %q, want 303 and /solicitudes", est, loc)
 		}
 		if got := e.estado(t, id); got != "fallida" {
-			t.Errorf("estado %q, quería fallida", got)
+			t.Errorf("state %q, want failed", got)
 		}
 	})
-	t.Run("admin no dueño", func(t *testing.T) {
+	t.Run("admin who is not the owner", func(t *testing.T) {
 		e := montarP64(t, false)
 		id := fallaPrimero(t, e)
 		est, loc, _ := e.reintentar(t, e.admin, id, "")
 		if est != http.StatusSeeOther || loc != "/solicitudes" {
-			t.Errorf("estado %d Location %q, quería 303 y /solicitudes", est, loc)
+			t.Errorf("status %d Location %q, want 303 and /solicitudes", est, loc)
 		}
 		if got := e.estado(t, id); got != "enviada" {
-			t.Errorf("estado %q, quería enviada", got)
+			t.Errorf("state %q, want sent", got)
 		}
 	})
 }
 
-// CA-3: botón Reintentar solo en fallidas propias; detalle técnico solo con administrar.
-func TestAceptacionP64CA3Lista(t *testing.T) {
+// Retry button only on own failed requests; technical detail only with administrar.
+func TestAceptacionLista(t *testing.T) {
 	e := montarP64(t, false)
 	const detalle = "detalle-tecnico-p64-xyz"
 	fall := e.nueva(t, e.sofiID, "fallida", detalle)
@@ -293,27 +293,27 @@ func TestAceptacionP64CA3Lista(t *testing.T) {
 	accion := func(id int64) string { return fmt.Sprintf(`action="/solicitudes/%d/reintentar"`, id) }
 
 	p := e.lista(t, e.sofi)
-	if !strings.Contains(p, accion(fall)) || !strings.Contains(p, `method="post"`) || !strings.Contains(p, "Reintentar") {
-		t.Errorf("la fallida propia no tiene el formulario con botón Reintentar")
+	if !strings.Contains(p, accion(fall)) || !strings.Contains(p, `method="post"`) || !strings.Contains(p, "Retry") {
+		t.Errorf("the own failed request has no form with a Retry button")
 	}
 	for _, id := range append(otros, ajena) {
 		if strings.Contains(p, accion(id)) {
-			t.Errorf("la solicitud %d no debía tener formulario de reintento", id)
+			t.Errorf("request %d should have no retry form", id)
 		}
 	}
 	if strings.Contains(p, detalle) {
-		t.Errorf("la cuenta sin administrar ve el detalle técnico")
+		t.Errorf("the account without administrar sees the technical detail")
 	}
 
-	// Con administrar: botón solo en su propia fallida y detalle visible.
+	// With administrar: button only on their own failed request and the detail visible.
 	pa := e.lista(t, e.admin)
 	if !strings.Contains(pa, accion(ajena)) {
-		t.Errorf("el admin no ve el botón en su fallida propia")
+		t.Errorf("admin does not see the button on its own failed request")
 	}
 	if strings.Contains(pa, accion(fall)) {
-		t.Errorf("el admin ve el botón en una fallida ajena")
+		t.Errorf("admin sees the button on someone else's failed request")
 	}
 	if !strings.Contains(pa, detalle) {
-		t.Errorf("el admin no ve el detalle técnico de su fallida")
+		t.Errorf("admin does not see the technical detail of its failed request")
 	}
 }

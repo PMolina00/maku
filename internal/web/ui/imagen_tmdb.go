@@ -2,7 +2,7 @@ package ui
 
 import "strings"
 
-// URLImagenTMDB devuelve la URL local de una imagen de TMDB, o "" si ruta está vacía.
+// URLImagenTMDB returns the local URL of a TMDB image, or "" if ruta is empty.
 func URLImagenTMDB(tam, ruta string) string {
 	if ruta == "" {
 		return ""

@@ -27,7 +27,7 @@ func TestMismoOrigenCasosInternos(t *testing.T) {
 			r.Header.Set("Sec-Fetch-Site", c.sec)
 		}
 		if got := mismoOrigen(r); got != c.quiere {
-			t.Errorf("%s: %v, quería %v", c.nombre, got, c.quiere)
+			t.Errorf("%s: %v, want %v", c.nombre, got, c.quiere)
 		}
 	}
 }

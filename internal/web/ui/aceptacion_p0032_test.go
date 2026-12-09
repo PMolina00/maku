@@ -8,8 +8,8 @@ import (
 	"github.com/a-h/templ"
 )
 
-// CA-4: "Administración" aparece en las dos barras solo si Administrar es true.
-func TestAceptacionP32CA4EnlaceAdministracion(t *testing.T) {
+// The admin link appears in both bars only if Administrar is true.
+func TestAdminLinkInBothBars(t *testing.T) {
 	paginas := map[string]templ.Component{
 		"LayoutNuevo":   LayoutNuevo("Inicio", "/c.css", true),
 		"LayoutNuevoEn": LayoutNuevoEn("Inicio", "/c.css", "inicio"),
@@ -23,11 +23,11 @@ func TestAceptacionP32CA4EnlaceAdministracion(t *testing.T) {
 				}
 				return sb.String()
 			}
-			if n := strings.Count(render(Visitante{Usuario: "admin", Administrar: true}), "Administración"); n < 2 {
-				t.Errorf("con Administrar=true aparece %d veces, se esperaban al menos 2 (superior e inferior)", n)
+			if n := strings.Count(render(Visitante{Usuario: "admin", Administrar: true}), "Admin"); n < 2 {
+				t.Errorf("with Administrar=true it appears %d times, expected at least 2 (top and bottom)", n)
 			}
-			if n := strings.Count(render(Visitante{Usuario: "luis"}), "Administración"); n != 0 {
-				t.Errorf("con Administrar=false aparece %d veces", n)
+			if n := strings.Count(render(Visitante{Usuario: "luis"}), "Admin"); n != 0 {
+				t.Errorf("with Administrar=false it appears %d times", n)
 			}
 		})
 	}

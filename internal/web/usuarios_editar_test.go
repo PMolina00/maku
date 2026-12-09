@@ -12,7 +12,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// POST /admin/usuarios/{id} con un id inexistente o no numérico da 404.
+// POST /admin/usuarios/{id} with a nonexistent or non-numeric id gives 404.
 func TestUsuariosEditarPOSTNoExiste(t *testing.T) {
 	srv, ckAdmin, _ := entornoAdmin(t, new(int))
 	cli := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -27,12 +27,12 @@ func TestUsuariosEditarPOSTNoExiste(t *testing.T) {
 		}
 		r.Body.Close()
 		if r.StatusCode != http.StatusNotFound {
-			t.Errorf("id %s: estado %d, quería 404", id, r.StatusCode)
+			t.Errorf("id %s: status %d, want 404", id, r.StatusCode)
 		}
 	}
 }
 
-// GET /admin/usuarios/{id}: 200 con los valores guardados, 404 si no existe y 403 sin permiso.
+// GET /admin/usuarios/{id}: 200 with the stored values, 404 if it does not exist and 403 without permission.
 func TestUsuariosEditarGET(t *testing.T) {
 	srv, ckAdmin, st := entornoAdmin(t, new(int))
 	h, _ := bcrypt.GenerateFromPassword([]byte("clave1234"), bcrypt.MinCost)
@@ -43,7 +43,7 @@ func TestUsuariosEditarGET(t *testing.T) {
 	cli := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	r, err := cli.PostForm(srv.URL+"/login", url.Values{"usuario": {"sofi"}, "clave": {"clave1234"}})
 	if err != nil || len(r.Cookies()) != 1 {
-		t.Fatalf("login de sofi: %v", err)
+		t.Fatalf("login of sofi: %v", err)
 	}
 	r.Body.Close()
 	ckSofi := r.Cookies()[0]
@@ -64,11 +64,11 @@ func TestUsuariosEditarGET(t *testing.T) {
 		t.Run(c.nombre, func(t *testing.T) {
 			r, cuerpo := pedir(t, c.url, c.ck, "")
 			if r.StatusCode != c.estado {
-				t.Fatalf("estado %d, quería %d", r.StatusCode, c.estado)
+				t.Fatalf("status %d, want %d", r.StatusCode, c.estado)
 			}
 			for _, s := range c.contiene {
 				if !strings.Contains(cuerpo, s) {
-					t.Errorf("falta %q en la página", s)
+					t.Errorf("missing %q on the page", s)
 				}
 			}
 		})

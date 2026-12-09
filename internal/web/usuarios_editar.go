@@ -11,13 +11,13 @@ import (
 
 func init() { registrarRutas(registrarUsuariosEditar) }
 
-// registrarUsuariosEditar añade GET y POST /admin/usuarios/{id} (permiso "cuentas").
+// registrarUsuariosEditar adds GET and POST /admin/usuarios/{id} ("cuentas" permission).
 func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
-	// cargar lee la cuenta de la ruta; si no existe o falla, responde y devuelve false.
+	// cargar reads the route's account; if it does not exist or fails, it responds and returns false.
 	cargar := func(w http.ResponseWriter, r *http.Request) (store.Cuenta, bool) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id <= 0 {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe esa cuenta."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
 			return store.Cuenta{}, false
 		}
 		c, ok, err := d.Store.CuentaPorID(id)
@@ -26,7 +26,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 			return store.Cuenta{}, false
 		}
 		if !ok {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe esa cuenta."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such account."))
 			return store.Cuenta{}, false
 		}
 		return c, true
@@ -46,7 +46,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 
 	mux.HandleFunc("POST /admin/usuarios/{id}", exigirPermiso("cuentas", func(w http.ResponseWriter, r *http.Request) {
 		if !mismoOrigen(r) {
-			http.Error(w, "origen no permitido", http.StatusForbidden)
+			http.Error(w, "origin not allowed", http.StatusForbidden)
 			return
 		}
 		c, ok := cargar(w, r)
@@ -55,7 +55,7 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 		if err := r.ParseForm(); err != nil {
-			http.Error(w, "formulario inválido", http.StatusBadRequest)
+			http.Error(w, "invalid form", http.StatusBadRequest)
 			return
 		}
 		eraAdminActivo := c.Rol == "admin" && c.Activa
@@ -76,10 +76,10 @@ func registrarUsuariosEditar(mux *http.ServeMux, d Deps) {
 				return
 			}
 			if n <= 1 {
-				// Se muestra el estado guardado, no el rechazado.
+				// The stored state is shown, not the rejected one.
 				orig, _, _ := d.Store.CuentaPorID(c.ID)
 				pintar(w, r, http.StatusBadRequest, ui.UsuarioEditar(assets.URLCSS,
-					vista(orig, "No podés quitar el rol admin ni desactivar a la última cuenta admin activa.")))
+					vista(orig, "You cannot remove the admin role from, or disable, the last active admin account.")))
 				return
 			}
 		}

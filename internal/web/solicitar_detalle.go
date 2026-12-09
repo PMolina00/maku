@@ -18,27 +18,27 @@ func init() {
 	})
 }
 
-// solicitarDetalleGET muestra la ficha de TMDB de una película o serie con su estado en maku.
-// La sesión la exige el router para todas las rutas.
+// solicitarDetalleGET shows the TMDB page of a movie or series with its status in maku.
+// The router enforces the session for all routes.
 func solicitarDetalleGET(d Deps) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		kind := r.PathValue("kind")
 		id, err := strconv.ParseInt(r.PathValue("tmdbID"), 10, 64)
 		if (kind != "movie" && kind != "show") || err != nil || id <= 0 {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No encontramos ese título."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "We couldn't find that title."))
 			return
 		}
 		if d.TMDB == nil || d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Las solicitudes no están disponibles."))
+			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, "Requests are not available."))
 			return
 		}
 		f, err := d.TMDB.Ficha(r.Context(), kind, id)
 		if errors.Is(err, meta.ErrNoEncontrado) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No encontramos ese título."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "We couldn't find that title."))
 			return
 		}
 		if err != nil {
-			slog.Warn("detalle de solicitar: TMDB no disponible", "error", err)
+			slog.Warn("solicitar detail: TMDB unavailable", "error", err)
 			pintar(w, r, http.StatusBadGateway, ui.Error(assets.URLCSS, http.StatusBadGateway, msgTMDBCaido))
 			return
 		}
@@ -57,9 +57,9 @@ func solicitarDetalleGET(d Deps) http.HandlerFunc {
 		}
 		det.Completa = len(f.Temporadas) > 0
 		for _, t := range f.Temporadas {
-			nombre := "Temporada " + strconv.Itoa(t.Numero)
+			nombre := "Season " + strconv.Itoa(t.Numero)
 			if t.Numero == 0 {
-				nombre = "Especiales"
+				nombre = "Specials"
 			}
 			estado, cubierta := cob.Temporadas[t.Numero]
 			if cob.SerieEntera && !cubierta {
@@ -67,9 +67,9 @@ func solicitarDetalleGET(d Deps) http.HandlerFunc {
 			}
 			etiqueta := ""
 			if cubierta {
-				etiqueta = "Solicitada: " + estado
+				etiqueta = "Requested: " + ui.EtiquetaEstadoSolicitud(estado)
 				if estado == "biblioteca" {
-					etiqueta = "En la biblioteca"
+					etiqueta = "In library"
 				}
 			} else {
 				det.Completa = false

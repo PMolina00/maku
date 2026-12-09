@@ -19,9 +19,9 @@ import (
 	"github.com/PMolina00/maku/internal/web/ui"
 )
 
-// registrarPaginas añade la biblioteca, la ficha de título y los estáticos.
+// registrarPaginas adds the library, the title page and the static files.
 func init() {
-	// Go no conoce .woff2 de serie y sin tipo el navegador puede rechazar la fuente.
+	// Go does not know .woff2 out of the box and without a type the browser may reject the font.
 	_ = mime.AddExtensionType(".woff2", "font/woff2")
 }
 
@@ -46,7 +46,7 @@ func registrarPaginas(mux *http.ServeMux, st *store.Store) {
 		id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		t, err := st.ObtenerTitle(id)
 		if errors.Is(err, sql.ErrNoRows) {
-			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No existe ese título."))
+			pintar(w, r, http.StatusNotFound, ui.Error(assets.URLCSS, http.StatusNotFound, "No such title."))
 			return
 		}
 		if err == nil {
@@ -61,10 +61,10 @@ func registrarPaginas(mux *http.ServeMux, st *store.Store) {
 	})
 }
 
-// recientesMax es el tamaño de la fila "Añadido recientemente".
+// recientesMax is the size of the "Recently added" row.
 const recientesMax = 12
 
-// portadaDe reúne las filas y secciones de la portada.
+// portadaDe gathers the rows and sections of the home page.
 func portadaDe(st *store.Store, perfil int64) (ui.PortadaVista, error) {
 	var p ui.PortadaVista
 	todos, err := st.TitulosLista()
@@ -92,7 +92,7 @@ func portadaDe(st *store.Store, perfil int64) (ui.PortadaVista, error) {
 		}
 	}
 	p.Generos = slices.Sorted(maps.Keys(generos))
-	// Más nuevos primero (mtime de sus archivos); los sin fecha no entran en la fila.
+	// Newest first (mtime of their files); those without a date stay out of the row.
 	sort.SliceStable(p.Recientes, func(i, j int) bool { return p.Recientes[i].Alta > p.Recientes[j].Alta })
 	if len(p.Recientes) > recientesMax {
 		p.Recientes = p.Recientes[:recientesMax]
@@ -121,7 +121,7 @@ func portadaDe(st *store.Store, perfil int64) (ui.PortadaVista, error) {
 	for _, c := range cont {
 		p.Continuar = append(p.Continuar, ui.ContinuarVista{Continuar: c, Imagen: imagen[c.TitleID]})
 	}
-	// Héroe: el primero de "Continuar viendo"; si no hay, el más reciente (o el primero de la lista).
+	// Hero: the first of "Continue watching"; if none, the most recent (or the first in the list).
 	if len(todos) > 0 {
 		porID := map[int64]store.TituloLista{}
 		for _, t := range todos {
@@ -143,8 +143,8 @@ func portadaDe(st *store.Store, perfil int64) (ui.PortadaVista, error) {
 	return p, nil
 }
 
-// principalDe elige el archivo del botón principal: el empezado más reciente; si no, el primero
-// sin ver; si todo está visto, el primero.
+// principalDe picks the file for the main button: the most recently started; otherwise the first
+// unwatched; if everything is watched, the first.
 func principalDe(st *store.Store, perfil, titleID int64, f ui.FichaVista) (ui.PrincipalVista, error) {
 	var todos []ui.ArchivoVista
 	todos = append(todos, f.Archivos...)
@@ -173,7 +173,7 @@ func principalDe(st *store.Store, perfil, titleID int64, f ui.FichaVista) (ui.Pr
 	return ui.PrincipalVista{FileID: todos[0].File.ID}, nil
 }
 
-// fichaDe reúne metadatos, files, pistas y, en series, temporadas y episodios.
+// fichaDe gathers metadata, files, tracks and, for series, seasons and episodes.
 func fichaDe(st *store.Store, perfil int64, t store.Title) (f ui.FichaVista, err error) {
 	if f, err = fichaArchivos(st, perfil, t); err != nil {
 		return f, err
@@ -201,7 +201,7 @@ func fichaDe(st *store.Store, perfil int64, t store.Title) (f ui.FichaVista, err
 			}
 		}
 	} else {
-		f.Meta = store.Meta{} // sin identificar no se muestran metadatos ni imágenes
+		f.Meta = store.Meta{} // unidentified titles show no metadata or images
 	}
 	if perfil != 0 {
 		if f.EnLista, err = st.EnLista(perfil, t.ID); err != nil {
@@ -212,7 +212,7 @@ func fichaDe(st *store.Store, perfil int64, t store.Title) (f ui.FichaVista, err
 	return f, err
 }
 
-// fichaArchivos reúne files, pistas y, en series, temporadas y episodios.
+// fichaArchivos gathers files, tracks and, for series, seasons and episodes.
 func fichaArchivos(st *store.Store, perfil int64, t store.Title) (ui.FichaVista, error) {
 	f := ui.FichaVista{Title: t}
 	progs, err := st.ProgresosDeTitle(perfil, t.ID)
@@ -261,13 +261,13 @@ func pintar(w http.ResponseWriter, r *http.Request, estado int, c templ.Componen
 	_ = c.Render(r.Context(), w)
 }
 
-// errorPagina registra el error y responde 500 sin detalles.
+// errorPagina logs the error and responds 500 without details.
 func errorPagina(w http.ResponseWriter, r *http.Request, err error) {
-	slog.Error("error interno", "metodo", r.Method, "ruta", r.URL.Path, "error", err)
-	http.Error(w, "error interno", http.StatusInternalServerError)
+	slog.Error("internal error", "metodo", r.Method, "ruta", r.URL.Path, "error", err)
+	http.Error(w, "internal error", http.StatusInternalServerError)
 }
 
-// cacheLarga marca los estáticos como cacheables (la URL lleva hash de contenido).
+// cacheLarga marks static files as cacheable (the URL carries a content hash).
 func cacheLarga(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
