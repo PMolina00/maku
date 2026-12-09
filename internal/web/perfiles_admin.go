@@ -82,7 +82,7 @@ func perfilPOST(d Deps, conPerfil bool, accion func(cuentaID, id int64, nombre, 
 				msg = "You cannot delete your only profile."
 			case !borrar && strings.TrimSpace(nombre) == "":
 				msg = "Enter a name for the profile."
-			case !borrar && strings.Contains(err.Error(), "already exists"):
+			case !borrar && errors.Is(err, store.ErrNombrePerfilRepetido):
 				msg = "You already have a profile with that name. Choose another."
 			default:
 				errorPagina(w, r, err)

@@ -16,6 +16,9 @@ var ErrDemasiadosPerfiles = errors.New("account already has the maximum number o
 // ErrUltimoPerfil means the account's only profile cannot be deleted.
 var ErrUltimoPerfil = errors.New("cannot delete the last profile of the account")
 
+// ErrNombrePerfilRepetido means another profile of the account already uses that name.
+var ErrNombrePerfilRepetido = errors.New("profile name already exists in the account")
+
 // Perfil is a profile of an account.
 type Perfil struct {
 	ID, CuentaID  int64
@@ -33,7 +36,7 @@ func validarNombrePerfil(tx *sql.Tx, cuentaID, excluir int64, nombre string) err
 		return err
 	}
 	if n > 0 {
-		return fmt.Errorf("name %q already exists in the account", nombre)
+		return fmt.Errorf("%w: %q", ErrNombrePerfilRepetido, nombre)
 	}
 	return nil
 }

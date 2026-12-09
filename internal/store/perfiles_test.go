@@ -146,3 +146,22 @@ func TestNombrePerfil(t *testing.T) {
 		t.Errorf("a's profiles = %d, want 2", n)
 	}
 }
+
+// A name already used by another profile of the account is rejected with ErrNombrePerfilRepetido,
+// both on create and on edit; other accounts may reuse it.
+func TestNombrePerfilRepetido(t *testing.T) {
+	s := abrirTemp(t)
+	a := cuentaDePrueba(t, s, "ana")
+	b := cuentaDePrueba(t, s, "beto")
+	ok(s.CrearPerfil(a, "peques", ""))
+	otro := ok(s.CrearPerfil(a, "otro", ""))
+	if _, err := s.CrearPerfil(a, "peques", ""); !errors.Is(err, ErrNombrePerfilRepetido) {
+		t.Errorf("create: err = %v, want ErrNombrePerfilRepetido", err)
+	}
+	if err := s.EditarPerfil(otro, "peques", ""); !errors.Is(err, ErrNombrePerfilRepetido) {
+		t.Errorf("edit: err = %v, want ErrNombrePerfilRepetido", err)
+	}
+	if _, err := s.CrearPerfil(b, "peques", ""); err != nil {
+		t.Errorf("another account: %v", err)
+	}
+}
