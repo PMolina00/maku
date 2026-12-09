@@ -30,7 +30,8 @@ func solicitarDetalleGET(d Deps) http.HandlerFunc {
 			return
 		}
 		if d.TMDB == nil || d.Solicitudes == nil {
-			pintar(w, r, http.StatusServiceUnavailable, ui.Error(assets.URLCSS, http.StatusServiceUnavailable, i18n.T(r.Context(), "requests.err.unavailable")))
+			// Not a failure: requests are simply not enabled on this server.
+			pintar(w, r, http.StatusOK, ui.SolicitarPagina(assets.URLCSS, ui.SolicitarVista{Mensaje: i18n.T(r.Context(), "requests.err.not_enabled")}))
 			return
 		}
 		f, err := d.TMDB.Ficha(r.Context(), kind, id)

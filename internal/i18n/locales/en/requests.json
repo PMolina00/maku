@@ -52,6 +52,7 @@
   "requests.err.origin": "origin not allowed",
   "requests.err.reason_required": "Enter the rejection reason",
   "requests.err.retry_forbidden": "You do not have permission to retry this request.",
+  "requests.err.not_enabled": "Requests are not enabled on this server. The administrator needs to configure a TMDB API key (tmdb.api_key) to turn them on.",
   "requests.err.search_off": "Search is not available: the TMDB key (tmdb.api_key) is not configured.",
   "requests.err.season_missing": "That series does not have some of the chosen seasons.",
   "requests.err.title_not_found": "We couldn't find that title.",
