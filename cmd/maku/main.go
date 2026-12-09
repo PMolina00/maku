@@ -120,7 +120,7 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 			return fmt.Errorf("listening on %q: %w", dir, err)
 		}
 		listeners = append(listeners, l)
-		logger.Info("listening", "address", l.Addr().String())
+		logger.Info("listening", "direccion", l.Addr().String())
 	}
 
 	if listo != nil {
