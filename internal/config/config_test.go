@@ -359,3 +359,12 @@ func TestTMDBConfig(t *testing.T) {
 		t.Fatalf("not loaded: %q %q", cfg.TMDBClave, cfg.TMDBIdioma)
 	}
 }
+
+// A malformed list is reported as a syntax error, not as an unknown key.
+func TestYAMLListaSinCerrar(t *testing.T) {
+	var c Config
+	err := interpretarYAML([]byte("raices: [\n"), &c)
+	if err == nil || !strings.Contains(err.Error(), "syntax error") || strings.Contains(err.Error(), "unknown key") {
+		t.Fatalf("err = %v, want a syntax error", err)
+	}
+}
