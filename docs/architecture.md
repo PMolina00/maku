@@ -148,10 +148,14 @@ sessions); persistent subtitles/fonts/keyframes/posters; optimized SD versions w
 - `internal/arr`: Radarr and Sonarr HTTP clients.
 - `internal/web`: router, middleware, permissions and handlers; `internal/web/ui`: templ templates and
   view models; `internal/web/assets`: embedded static files with a hash in the URL.
+- `internal/i18n`: UI messages (embedded JSON per locale: `en`, the default and fallback, and `es`).
+  The locale of a request comes from the `maku_idioma` cookie set by the language switcher
+  (`POST /idioma`), else from `Accept-Language`, else English. Page scripts receive their strings
+  from the server (`js.*` keys rendered as JSON, read by `window.mkT`).
 - `internal/testmedia`: synthetic samples generated with ffmpeg for tests.
 
 ## 10. Routes
-All require a session except `/healthz`, `/login`, `/assets/*`, `/file/{id}` with a signed link and
+All require a session except `/healthz`, `/login`, `POST /idioma`, `/assets/*`, `/file/{id}` with a signed link and
 `POST /api/scan` with the webhook token. Every form POST requires same origin.
 
 - Public: `GET /healthz`, `GET|POST /login`, `GET /assets/*` (immutable, hashed).

@@ -7,11 +7,11 @@ const { chromium } = require("playwright");
 
 const [base, out] = process.argv.slice(2);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: "dark", locale: "en-US" });
 
-const shot = async (name) => {
+const shot = async (name, mask = []) => {
 	await page.waitForLoadState("networkidle");
-	await page.screenshot({ path: `${out}/${name}.png` });
+	await page.screenshot({ path: `${out}/${name}.png`, mask, maskColor: "#0b1412" });
 	console.log(`saved ${name}.png`);
 };
 
@@ -32,7 +32,13 @@ await shot("home");
 await page.goto(base + (await page.locator('a[href^="/title/"]').first().getAttribute("href")));
 await shot("title");
 
+// Free space, CPU, memory and network readings are those of the machine running the script:
+// mask them so the published image says nothing about it.
 await page.goto(`${base}/admin`);
-await shot("admin");
+const host = ["libre", "cpu", "ram", "red"].flatMap((k) => [
+	page.locator(`[data-med="${k}"] [data-lectura]`),
+	page.locator(`[data-med="${k}"] [data-seg]`),
+]);
+await shot("admin", host);
 
 await browser.close();
