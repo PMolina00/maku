@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// entornoProgresoPerfil abre un store temporal con un archivo y devuelve su id.
+// entornoProgresoPerfil opens a temporary store with one file and returns its id.
 func entornoProgresoPerfil(t *testing.T) (*Store, int64, int64) {
 	t.Helper()
 	s, err := Abrir(filepath.Join(t.TempDir(), "p.db"))
@@ -28,7 +28,7 @@ func entornoProgresoPerfil(t *testing.T) (*Store, int64, int64) {
 	return s, tit, f
 }
 
-// perfilDeNuevaCuenta crea una cuenta y devuelve el id de su primer perfil.
+// perfilDeNuevaCuenta creates an account and returns the id of its first profile.
 func perfilDeNuevaCuenta(t *testing.T, s *Store, usuario string) int64 {
 	t.Helper()
 	id, err := s.CrearCuenta(Cuenta{Usuario: usuario, Hash: "x", Rol: "usuario", Activa: true, Creada: 1})
@@ -37,12 +37,12 @@ func perfilDeNuevaCuenta(t *testing.T, s *Store, usuario string) int64 {
 	}
 	ps, err := s.PerfilesDe(id)
 	if err != nil || len(ps) == 0 {
-		t.Fatalf("perfiles de %s: %v, %v", usuario, ps, err)
+		t.Fatalf("profiles of %s: %v, %v", usuario, ps, err)
 	}
 	return ps[0].ID
 }
 
-// CA-1: las cuatro funciones reciben el perfil como primer parámetro y no mezclan perfiles.
+// The four functions take the profile as first parameter and do not mix profiles.
 func TestAceptacionProgresoAislaPerfiles(t *testing.T) {
 	s, tit, f := entornoProgresoPerfil(t)
 	a := perfilDeNuevaCuenta(t, s, "ana")
@@ -55,7 +55,7 @@ func TestAceptacionProgresoAislaPerfiles(t *testing.T) {
 		t.Errorf("ProgresoDe(A) = %v %v %v %v", pos, visto, ok, err)
 	}
 	if _, _, ok, err := s.ProgresoDe(b, f); err != nil || ok {
-		t.Errorf("ProgresoDe(B) debía estar vacío: %v %v", ok, err)
+		t.Errorf("ProgresoDe(B) should be empty: %v %v", ok, err)
 	}
 	if cs, err := s.ContinuarViendo(a, 10); err != nil || len(cs) != 1 || cs[0].FileID != f {
 		t.Errorf("ContinuarViendo(A) = %v %v", cs, err)
@@ -71,7 +71,7 @@ func TestAceptacionProgresoAislaPerfiles(t *testing.T) {
 	}
 }
 
-// CA-4: el progreso previo del perfil 1 sigue visible con el perfil de admin y no se crea un perfil "Principal".
+// Existing progress of profile 1 stays visible through the admin profile and no "Principal" profile is created.
 func TestAceptacionProgresoPrevioDelPerfil1(t *testing.T) {
 	s, tit, f := entornoProgresoPerfil(t)
 	for _, q := range []string{
@@ -88,7 +88,7 @@ func TestAceptacionProgresoPrevioDelPerfil1(t *testing.T) {
 	}
 	ps, err := s.PerfilesDe(admin)
 	if err != nil || len(ps) == 0 || ps[0].ID != 1 {
-		t.Fatalf("el primer perfil de admin debía ser el 1: %v %v", ps, err)
+		t.Fatalf("admin's first profile should be 1: %v %v", ps, err)
 	}
 	if cs, err := s.ContinuarViendo(ps[0].ID, 10); err != nil || len(cs) != 1 || cs[0].FileID != f {
 		t.Errorf("ContinuarViendo = %v %v", cs, err)
@@ -102,7 +102,7 @@ func TestAceptacionProgresoPrevioDelPerfil1(t *testing.T) {
 	}
 	var n int
 	if err := s.db.QueryRow(`SELECT COUNT(*) FROM profile WHERE name = 'Principal'`).Scan(&n); err != nil || n != 0 {
-		t.Errorf("perfiles 'Principal' = %d (%v); quería 0", n, err)
+		t.Errorf("'Principal' profiles = %d (%v); want 0", n, err)
 	}
 }
 

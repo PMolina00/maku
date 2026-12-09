@@ -7,20 +7,20 @@ import (
 	"os/exec"
 )
 
-// ErrNoSoportado indica que la operación no está soportada en este sistema operativo.
-var ErrNoSoportado = errors.New("operación no soportada en esta plataforma")
+// ErrNoSoportado indicates the operation is not supported on this operating system.
+var ErrNoSoportado = errors.New("operation not supported on this platform")
 
-// prepararCmd es un no-op en sistemas no Linux para compatibilidad cruzada (darwin, windows).
+// prepararCmd is a no-op on non-Linux systems (darwin, windows).
 func prepararCmd(cmd *exec.Cmd) {
-	// Sin SysProcAttr dependiente de plataforma.
+	// No platform-specific SysProcAttr.
 }
 
-// aplicarPrioridad es un no-op en no Linux e ignora nice/ionice sin devolver error.
+// aplicarPrioridad is a no-op on non-Linux and ignores nice/ionice without returning an error.
 func aplicarPrioridad(pid int, p Prioridad) error {
 	return nil
 }
 
-// matarGrupo termina el proceso en sistemas no Linux.
+// matarGrupo terminates the process on non-Linux systems.
 func matarGrupo(cmd *exec.Cmd) error {
 	if cmd == nil || cmd.Process == nil {
 		return nil
@@ -28,17 +28,17 @@ func matarGrupo(cmd *exec.Cmd) error {
 	return cmd.Process.Kill()
 }
 
-// pausarGrupo devuelve error de no soportado en sistemas no Linux.
+// pausarGrupo returns a not-supported error on non-Linux systems.
 func pausarGrupo(pid int) error {
 	return ErrNoSoportado
 }
 
-// reanudarGrupo devuelve error de no soportado en sistemas no Linux.
+// reanudarGrupo returns a not-supported error on non-Linux systems.
 func reanudarGrupo(pid int) error {
 	return ErrNoSoportado
 }
 
-// ObtenerIOPrio devuelve 0 sin error en sistemas no Linux.
+// ObtenerIOPrio returns 0 without error on non-Linux systems.
 func ObtenerIOPrio(pid int) (int, error) {
 	return 0, nil
 }

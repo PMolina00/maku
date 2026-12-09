@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// contar devuelve COUNT(*) de una consulta.
+// contar returns COUNT(*) of a query.
 func contar(t *testing.T, s *Store, q string, args ...any) int {
 	t.Helper()
 	var n int
@@ -38,7 +38,7 @@ func tieneColumna(t *testing.T, s *Store, tabla, col string) bool {
 	return false
 }
 
-// CA-1: la 009 sobre una base en la 008 crea cuenta y columnas, vacía auth_session y conserva datos.
+// Migration 009 on a database at 008 creates the account table and columns, empties auth_session and keeps data.
 func TestAceptacionMigracion009(t *testing.T) {
 	ruta := filepath.Join(t.TempDir(), "maku.db")
 	db, err := sql.Open("sqlite", "file:"+ruta+"?_pragma=foreign_keys(1)")
@@ -52,7 +52,7 @@ func TestAceptacionMigracion009(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range ficheros { // ReadDir devuelve ordenado por nombre
+	for _, f := range ficheros { // ReadDir returns entries sorted by name
 		if f.Name() >= "009" {
 			continue
 		}
@@ -61,7 +61,7 @@ func TestAceptacionMigracion009(t *testing.T) {
 			t.Fatal(err)
 		}
 		if _, err := db.Exec(string(txt)); err != nil {
-			t.Fatalf("migración %s: %v", f.Name(), err)
+			t.Fatalf("migration %s: %v", f.Name(), err)
 		}
 		if _, err := db.Exec(`INSERT INTO schema_migrations(nombre) VALUES (?)`, f.Name()); err != nil {
 			t.Fatal(err)
@@ -82,31 +82,31 @@ func TestAceptacionMigracion009(t *testing.T) {
 	}
 	db.Close()
 
-	s, err := Abrir(ruta) // aplica la 009
+	s, err := Abrir(ruta) // applies 009
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Cerrar()
 
 	if n := contar(t, s, `SELECT COUNT(*) FROM cuenta`); n != 0 {
-		t.Errorf("cuenta debería existir y estar vacía, filas = %d", n)
+		t.Errorf("cuenta should exist and be empty, rows = %d", n)
 	}
 	for _, c := range [][2]string{{"profile", "cuenta_id"}, {"auth_session", "cuenta_id"}, {"auth_session", "perfil_id"}} {
 		if !tieneColumna(t, s, c[0], c[1]) {
-			t.Errorf("falta la columna %s.%s", c[0], c[1])
+			t.Errorf("missing column %s.%s", c[0], c[1])
 		}
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM auth_session`); n != 0 {
-		t.Errorf("auth_session tiene %d filas, quería 0", n)
+		t.Errorf("auth_session has %d rows, want 0", n)
 	}
 	for _, tabla := range []string{"title", "progress", "mi_lista"} {
 		if n := contar(t, s, `SELECT COUNT(*) FROM `+tabla); n != 1 {
-			t.Errorf("%s tiene %d filas tras migrar, quería 1", tabla, n)
+			t.Errorf("%s has %d rows after migrating, want 1", tabla, n)
 		}
 	}
 }
 
-// CA-2: hay al menos 9 migraciones embebidas y todas quedan aplicadas.
+// At least 9 migrations are embedded and all of them end up applied.
 func TestAceptacionContarMigraciones(t *testing.T) {
 	s := abrirTemp(t)
 	ficheros, err := migraciones.ReadDir("migraciones")
@@ -114,10 +114,10 @@ func TestAceptacionContarMigraciones(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(ficheros) < 9 {
-		t.Errorf("archivos embebidos = %d, quería al menos 9", len(ficheros))
+		t.Errorf("embedded files = %d, want at least 9", len(ficheros))
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM schema_migrations`); n != len(ficheros) {
-		t.Errorf("aplicadas = %d, embebidas = %d", n, len(ficheros))
+		t.Errorf("applied = %d, embedded = %d", n, len(ficheros))
 	}
 }
 
@@ -126,7 +126,7 @@ func cuentaDe(usuario, rol string, admin, activa bool) Cuenta {
 		Solicitar: true, AutoAprobar: false, Activa: activa, Creada: 1700000000}
 }
 
-// CA-3: ida y vuelta, inexistentes, listar, actualizar y ContarAdmins.
+// Round trip, missing accounts, listing, updating and ContarAdmins.
 func TestAceptacionCuentasConsultas(t *testing.T) {
 	s := abrirTemp(t)
 	c := cuentaDe("Ana", "admin", true, true)
@@ -139,14 +139,14 @@ func TestAceptacionCuentasConsultas(t *testing.T) {
 	} {
 		got, hay, err := busca()
 		if err != nil || !hay || got != c {
-			t.Errorf("por %s: %+v, %v, %v; quería %+v, true, nil", nombre, got, hay, err, c)
+			t.Errorf("by %s: %+v, %v, %v; want %+v, true, nil", nombre, got, hay, err, c)
 		}
 	}
 	if got, hay, err := s.CuentaPorUsuario("nadie"); err != nil || hay || got != (Cuenta{}) {
-		t.Errorf("usuario inexistente: %+v, %v, %v", got, hay, err)
+		t.Errorf("missing user: %+v, %v, %v", got, hay, err)
 	}
 	if got, hay, err := s.CuentaPorID(id + 1000); err != nil || hay || got != (Cuenta{}) {
-		t.Errorf("id inexistente: %+v, %v, %v", got, hay, err)
+		t.Errorf("missing id: %+v, %v, %v", got, hay, err)
 	}
 	lista := ok(s.ListarCuentas())
 	if len(lista) != 1 || lista[0] != c {
@@ -158,10 +158,10 @@ func TestAceptacionCuentasConsultas(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got, hay, err := s.CuentaPorID(id); err != nil || !hay || got != c {
-		t.Errorf("tras actualizar: %+v, %v, %v; quería %+v", got, hay, err, c)
+		t.Errorf("after update: %+v, %v, %v; want %+v", got, hay, err, c)
 	}
 
-	// ContarAdmins: 1 admin activa, 1 admin inactiva, 1 activa con otro rol.
+	// ContarAdmins: 1 active admin, 1 inactive admin, 1 active account with another role.
 	s2 := abrirTemp(t)
 	for _, x := range []Cuenta{
 		cuentaDe("admin1", "admin", true, true),
@@ -171,11 +171,11 @@ func TestAceptacionCuentasConsultas(t *testing.T) {
 		ok(s2.CrearCuenta(x))
 	}
 	if n := ok(s2.ContarAdmins()); n != 1 {
-		t.Errorf("ContarAdmins = %d, quería 1", n)
+		t.Errorf("ContarAdmins = %d, want 1", n)
 	}
 }
 
-// CA-4: adopción del perfil sin cuenta de menor id, creación y usuario repetido.
+// Adoption of the lowest-id profile without an account, creation, and duplicate username.
 func TestAceptacionCrearCuentaPerfil(t *testing.T) {
 	s := abrirTemp(t)
 	for _, id := range []int{3, 5} {
@@ -190,37 +190,37 @@ func TestAceptacionCrearCuentaPerfil(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !cuenta.Valid || cuenta.Int64 != id || nombre != "ana" {
-		t.Errorf("perfil 3: cuenta_id=%v nombre=%q; quería %d y \"ana\"", cuenta, nombre, id)
+		t.Errorf("profile 3: cuenta_id=%v name=%q; want %d and \"ana\"", cuenta, nombre, id)
 	}
 	if err := s.db.QueryRow(`SELECT cuenta_id FROM profile WHERE id=5`).Scan(&cuenta); err != nil || cuenta.Valid {
-		t.Errorf("el perfil 5 debería seguir sin cuenta: %v, %v", cuenta, err)
+		t.Errorf("profile 5 should still have no account: %v, %v", cuenta, err)
 	}
 
-	// Sin perfiles libres: se crea uno nuevo.
+	// No free profiles: a new one is created.
 	s2 := abrirTemp(t)
 	id2 := ok(s2.CrearCuenta(cuentaDe("luis", "usuario", false, true)))
 	if n := contar(t, s2, `SELECT COUNT(*) FROM profile`); n != 1 {
-		t.Errorf("perfiles = %d, quería 1", n)
+		t.Errorf("profiles = %d, want 1", n)
 	}
 	if n := contar(t, s2, `SELECT COUNT(*) FROM profile WHERE cuenta_id=? AND name='luis'`, id2); n != 1 {
-		t.Errorf("no hay perfil 'luis' ligado a la cuenta %d", id2)
+		t.Errorf("no profile 'luis' linked to account %d", id2)
 	}
 
-	// Usuario repetido (sin distinguir mayúsculas): error y nada cambia.
+	// Duplicate username (case-insensitive): error and nothing changes.
 	cuentas, perfiles := contar(t, s2, `SELECT COUNT(*) FROM cuenta`), contar(t, s2, `SELECT COUNT(*) FROM profile`)
 	_, err := s2.CrearCuenta(cuentaDe("luis", "usuario", false, true))
 	if !errors.Is(err, ErrUsuarioRepetido) {
-		t.Fatalf("err = %v, quería ErrUsuarioRepetido", err)
+		t.Fatalf("err = %v, want ErrUsuarioRepetido", err)
 	}
 	if n := contar(t, s2, `SELECT COUNT(*) FROM cuenta`); n != cuentas {
-		t.Errorf("cuentas %d -> %d", cuentas, n)
+		t.Errorf("accounts %d -> %d", cuentas, n)
 	}
 	if n := contar(t, s2, `SELECT COUNT(*) FROM profile`); n != perfiles {
-		t.Errorf("perfiles %d -> %d", perfiles, n)
+		t.Errorf("profiles %d -> %d", perfiles, n)
 	}
 }
 
-// CA-5: BorrarCuenta borra sus perfiles y su progreso, y no toca los de otra cuenta.
+// BorrarCuenta deletes its profiles and progress, and leaves those of other accounts alone.
 func TestAceptacionBorrarCuentaCascada(t *testing.T) {
 	s := abrirTemp(t)
 	lib := ok(s.InsertarLibrary(Library{Kind: "movies", Root: "/m"}))
@@ -229,7 +229,7 @@ func TestAceptacionBorrarCuentaCascada(t *testing.T) {
 
 	a := ok(s.CrearCuenta(cuentaDe("ana", "usuario", false, true)))
 	b := ok(s.CrearCuenta(cuentaDe("beto", "usuario", false, true)))
-	// ana ya tiene 1 perfil; añadimos otro. Cada perfil recibe progreso.
+	// ana already has 1 profile; add another. Each profile gets progress.
 	if _, err := s.db.Exec(`INSERT INTO profile(name, cuenta_id) VALUES ('ana2', ?)`, a); err != nil {
 		t.Fatal(err)
 	}
@@ -238,25 +238,25 @@ func TestAceptacionBorrarCuentaCascada(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM profile WHERE cuenta_id=?`, a); n != 2 {
-		t.Fatalf("perfiles de ana = %d, quería 2", n)
+		t.Fatalf("ana's profiles = %d, want 2", n)
 	}
 
 	if err := s.BorrarCuenta(a); err != nil {
 		t.Fatal(err)
 	}
 	if _, hay, err := s.CuentaPorID(a); hay || err != nil {
-		t.Errorf("la cuenta sigue: %v, %v", hay, err)
+		t.Errorf("account still exists: %v, %v", hay, err)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM profile WHERE cuenta_id=?`, a); n != 0 {
-		t.Errorf("perfiles de la cuenta borrada = %d", n)
+		t.Errorf("profiles of the deleted account = %d", n)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM progress WHERE profile_id NOT IN (SELECT id FROM profile WHERE cuenta_id=?)`, b); n != 0 {
-		t.Errorf("progreso huérfano o ajeno = %d", n)
+		t.Errorf("orphaned or foreign progress = %d", n)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM profile WHERE cuenta_id=?`, b); n != 1 {
-		t.Errorf("perfiles de beto = %d, quería 1", n)
+		t.Errorf("beto's profiles = %d, want 1", n)
 	}
 	if n := contar(t, s, `SELECT COUNT(*) FROM progress WHERE profile_id IN (SELECT id FROM profile WHERE cuenta_id=?)`, b); n != 1 {
-		t.Errorf("progreso de beto = %d, quería 1", n)
+		t.Errorf("beto's progress = %d, want 1", n)
 	}
 }

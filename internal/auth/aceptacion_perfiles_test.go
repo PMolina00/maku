@@ -4,8 +4,8 @@ import (
 	"testing"
 )
 
-// entornoPerfiles crea dos cuentas con un perfil cada una (más uno extra en A)
-// y una sesión de A. Devuelve el token y los ids.
+// entornoPerfiles creates two accounts with one profile each (plus an extra one in A)
+// and a session for A. It returns the token and the ids.
 func entornoPerfiles(t *testing.T) (a *Auth, token string, propio, propio2, ajeno int64) {
 	t.Helper()
 	a, st := aceptAuth(t, "")
@@ -28,20 +28,18 @@ func entornoPerfiles(t *testing.T) (a *Auth, token string, propio, propio2, ajen
 	return a, token, propio, propio2, ajeno
 }
 
-// CA-1
-func TestAceptacionFijarPerfilPropio(t *testing.T) {
+func TestFijarPerfilPropio(t *testing.T) {
 	a, token, propio, _, _ := entornoPerfiles(t)
 	if err := a.FijarPerfil(token, propio); err != nil {
 		t.Fatalf("FijarPerfil: %v", err)
 	}
 	_, perfil, ok := a.Sesion(token)
 	if !ok || perfil != propio {
-		t.Errorf("Sesion perfil = %d, %v; quería %d", perfil, ok, propio)
+		t.Errorf("Sesion profile = %d, %v; want %d", perfil, ok, propio)
 	}
 }
 
-// CA-2
-func TestAceptacionFijarPerfilRechazado(t *testing.T) {
+func TestFijarPerfilRechazado(t *testing.T) {
 	a, token, propio, propio2, ajeno := entornoPerfiles(t)
 	if err := a.FijarPerfil(token, propio); err != nil {
 		t.Fatal(err)
@@ -50,16 +48,16 @@ func TestAceptacionFijarPerfilRechazado(t *testing.T) {
 		nombre string
 		id     int64
 	}{
-		{"de otra cuenta", ajeno},
-		{"inexistente", 987654},
+		{"from another account", ajeno},
+		{"nonexistent", 987654},
 	}
 	_ = propio2
 	for _, c := range casos {
 		if err := a.FijarPerfil(token, c.id); err == nil {
-			t.Errorf("%s: quería error", c.nombre)
+			t.Errorf("%s: expected an error", c.nombre)
 		}
 		if _, perfil, ok := a.Sesion(token); !ok || perfil != propio {
-			t.Errorf("%s: perfil activo = %d, %v; quería %d", c.nombre, perfil, ok, propio)
+			t.Errorf("%s: active profile = %d, %v; want %d", c.nombre, perfil, ok, propio)
 		}
 	}
 }

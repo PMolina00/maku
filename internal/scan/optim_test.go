@@ -18,7 +18,7 @@ type colaFalsa struct{ ch chan optim.Trabajo }
 
 func (c colaFalsa) Encolar(t optim.Trabajo) { c.ch <- t }
 
-// Tras un escaneo solo se encola el AVI (MPEG-4, SD) y no el MP4 H.264.
+// After a scan only the AVI (MPEG-4, SD) is enqueued, not the H.264 MP4.
 func TestEncolarOptimizablesTrasEscanear(t *testing.T) {
 	_, ffprobe := testmedia.Herramientas(t)
 	raiz := testmedia.DirTemp(t)
@@ -50,14 +50,14 @@ func TestEncolarOptimizablesTrasEscanear(t *testing.T) {
 	select {
 	case tr := <-cola.ch:
 		if filepath.Base(tr.Entrada) != "Peli (2020).avi" || tr.Duracion < 2 {
-			t.Fatalf("trabajo inesperado: %+v", tr)
+			t.Fatalf("unexpected job: %+v", tr)
 		}
 	case <-time.After(60 * time.Second):
-		t.Fatal("no se encoló nada tras el escaneo")
+		t.Fatal("nothing was enqueued after the scan")
 	}
 	select {
 	case tr := <-cola.ch:
-		t.Fatalf("no debía encolarse más: %+v", tr)
+		t.Fatalf("nothing more should be enqueued: %+v", tr)
 	case <-time.After(200 * time.Millisecond):
 	}
 }

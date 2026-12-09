@@ -1,5 +1,5 @@
-// Package hls genera las playlists HLS y manipula las cajas fMP4 necesarias para servir
-// segmentos producidos por procesos ffmpeg distintos (arquitectura §3). Es puro: sin E/S.
+// Package hls generates HLS playlists and manipulates the fMP4 boxes needed to serve
+// segments produced by different ffmpeg processes. It is pure: no I/O.
 package hls
 
 import (
@@ -11,25 +11,25 @@ import (
 	"github.com/PMolina00/maku/internal/playplan"
 )
 
-// BandwidthPorDefecto se usa en Master cuando no se conoce el bitrate.
+// BandwidthPorDefecto is used in Master when the bitrate is unknown.
 const BandwidthPorDefecto = 5_000_000
 
-// saneo quita comillas y saltos de línea, que romperían los atributos de la playlist.
+// saneo strips quotes and line breaks, which would break the playlist attributes.
 func saneo(s string) string {
 	return strings.TrimSpace(strings.NewReplacer("\"", "", "\r", " ", "\n", " ").Replace(s))
 }
 
-// Master genera la playlist maestra: una variante de vídeo y un único EXT-X-MEDIA, el de la pista
-// de audio sel (posición en p.Audios; fuera de rango = la default). Un solo audio por master hace
-// que CODECS describa el SourceBuffer; cambiar de pista es recargar con otro sel.
-// bps es el bitrate total en bits/s (0 = BandwidthPorDefecto).
+// Master generates the master playlist: one video variant and a single EXT-X-MEDIA, that of audio
+// track sel (position in p.Audios; out of range = the default). A single audio per master makes
+// CODECS describe the SourceBuffer; switching tracks means reloading with another sel.
+// bps is the total bitrate in bits/s (0 = BandwidthPorDefecto).
 func Master(p playplan.Plan, bps, sel int) string {
 	if bps <= 0 {
 		bps = BandwidthPorDefecto
 	}
 	var b strings.Builder
 	b.WriteString("#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-INDEPENDENT-SEGMENTS\n")
-	if sel < 0 || sel >= len(p.Audios) { // el audio marcado default o, si ninguno, el primero
+	if sel < 0 || sel >= len(p.Audios) { // the audio marked default or, if none, the first
 		sel = 0
 		for i := len(p.Audios) - 1; i >= 0; i-- {
 			if p.Audios[i].Default {
@@ -66,8 +66,8 @@ func Master(p playplan.Plan, bps, sel int) string {
 	return b.String()
 }
 
-// Media genera la playlist VOD de una rendition a partir de los inicios de sus segmentos (s)
-// y la duración total. prefijo es el directorio relativo ("v", "a0"...) de init.mp4 y <n>.m4s.
+// Media generates the VOD playlist of a rendition from its segment starts (s)
+// and the total duration. prefijo is the relative directory ("v", "a0"...) of init.mp4 and <n>.m4s.
 func Media(inicios []float64, total float64, prefijo string) string {
 	durs := make([]float64, len(inicios))
 	maximo := 0.0
@@ -89,7 +89,7 @@ func Media(inicios []float64, total float64, prefijo string) string {
 	return b.String()
 }
 
-// IniciosAudio devuelve los inicios 0, paso, 2·paso... (< total) de la rendition de audio.
+// IniciosAudio returns the starts 0, paso, 2·paso... (< total) of the audio rendition.
 func IniciosAudio(total, paso float64) []float64 {
 	var r []float64
 	for i := 0; paso > 0 && float64(i)*paso < total; i++ {

@@ -1,6 +1,6 @@
-// Package optim pregenera, fuera de línea y con un único trabajador, un artefacto con solo la
-// pista de vídeo recodificada a H.264 8 bits para los vídeos que el navegador no decodifica
-// (arquitectura §2, vía D). El audio y los subtítulos se siguen sirviendo del original.
+// Package optim pre-generates, offline and with a single worker, an artifact containing only the
+// video track re-encoded to 8-bit H.264 for videos the browser cannot decode.
+// Audio and subtitles are still served from the original.
 package optim
 
 import (
@@ -23,7 +23,7 @@ import (
 	"github.com/PMolina00/maku/internal/keyframes"
 )
 
-// Fases posibles de un trabajo.
+// Possible phases of a job.
 const (
 	FaseNinguno   = "ninguno"
 	FasePendiente = "pendiente"
@@ -32,31 +32,31 @@ const (
 	FaseError     = "error"
 )
 
-// Estado describe cómo va la optimización de un archivo.
+// Estado describes the optimization progress of a file.
 type Estado struct {
 	Fase       string
 	Porcentaje float64
 	Error      string
 }
 
-// Trabajo es una petición de optimización.
+// Trabajo is an optimization request.
 type Trabajo struct {
 	FileID   int64
 	Entrada  string
-	Duracion float64 // segundos; solo sirve para calcular el porcentaje
+	Duracion float64 // seconds; only used to compute the percentage
 }
 
-// Opciones configura la cola.
+// Opciones configures the queue.
 type Opciones struct {
 	Ejecutor *ffrun.Ejecutor
 	FFmpeg   string
 	FFprobe  string
 	Dir      string
-	Tope     int64 // bytes; <=0 sin tope
+	Tope     int64 // bytes; <=0 means no limit
 	Logger   *slog.Logger
 }
 
-// meta es el marcador de validez junto al artefacto (tamaño y mtime del original) y su índice de keyframes.
+// meta is the validity marker next to the artifact (size and mtime of the original) and its keyframe index.
 type meta struct {
 	Size      int64     `json:"size"`
 	Mtime     int64     `json:"mtime"`
@@ -67,11 +67,11 @@ type entrada struct {
 	fase  string
 	pct   float64
 	err   string
-	size  int64 // firma del original con el que falló (solo en error)
+	size  int64 // signature of the original it failed with (error only)
 	mtime int64
 }
 
-// Cola ejecuta los trabajos de uno en uno.
+// Cola runs jobs one at a time.
 type Cola struct {
 	o      Opciones
 	mu     sync.Mutex
@@ -81,7 +81,7 @@ type Cola struct {
 	wg     sync.WaitGroup
 }
 
-// Nueva crea la cola; no hace nada hasta Iniciar.
+// Nueva creates the queue; it does nothing until Iniciar.
 func Nueva(o Opciones) *Cola {
 	if o.Logger == nil {
 		o.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -89,7 +89,7 @@ func Nueva(o Opciones) *Cola {
 	return &Cola{o: o, estado: map[int64]*entrada{}, aviso: make(chan struct{}, 1)}
 }
 
-// Ruta devuelve la ruta del artefacto de fileID (puede no existir).
+// Ruta returns the artifact path for fileID (it may not exist).
 func (c *Cola) Ruta(fileID int64) string {
 	return filepath.Join(c.o.Dir, strconv.FormatInt(fileID, 10)+".mp4")
 }
@@ -98,7 +98,7 @@ func (c *Cola) rutaMeta(fileID int64) string {
 	return filepath.Join(c.o.Dir, strconv.FormatInt(fileID, 10)+".json")
 }
 
-// leerMeta devuelve el marcador si existe junto con su artefacto.
+// leerMeta returns the marker if it exists along with its artifact.
 func (c *Cola) leerMeta(fileID int64) (meta, bool) {
 	var m meta
 	b, err := os.ReadFile(c.rutaMeta(fileID))
@@ -109,29 +109,29 @@ func (c *Cola) leerMeta(fileID int64) (meta, bool) {
 	return m, err == nil
 }
 
-// valido indica si hay un artefacto completo de la versión actual del original.
+// valido reports whether a complete artifact of the original's current version exists.
 func (c *Cola) valido(fileID int64, original string) bool {
 	m, ok := c.leerMeta(fileID)
 	fi, err := os.Stat(original)
 	return ok && err == nil && m.Size == fi.Size() && m.Mtime == fi.ModTime().UnixNano()
 }
 
-// Keyframes devuelve el índice de keyframes del artefacto de fileID.
+// Keyframes returns the keyframe index of the artifact for fileID.
 func (c *Cola) Keyframes(fileID int64) ([]float64, error) {
 	m, ok := c.leerMeta(fileID)
 	if !ok {
-		return nil, fmt.Errorf("no hay vídeo optimizado para el archivo %d", fileID)
+		return nil, fmt.Errorf("no optimized video for file %d", fileID)
 	}
 	return m.Keyframes, nil
 }
 
-// Tocar actualiza el mtime del artefacto para que la purga sea por uso reciente.
+// Tocar updates the artifact's mtime so the purge follows recent use.
 func (c *Cola) Tocar(fileID int64) {
 	ahora := time.Now()
 	_ = os.Chtimes(c.Ruta(fileID), ahora, ahora)
 }
 
-// Estado devuelve la fase de fileID; entrada es la ruta del original para validar el artefacto.
+// Estado returns the phase of fileID; entrada is the original's path, used to validate the artifact.
 func (c *Cola) Estado(fileID int64, original string) Estado {
 	c.mu.Lock()
 	e := c.estado[fileID]
@@ -146,8 +146,8 @@ func (c *Cola) Estado(fileID int64, original string) Estado {
 	return Estado{Fase: FaseNinguno}
 }
 
-// Encolar añade un trabajo salvo que ya esté pendiente, en curso o hecho y válido.
-// Un trabajo que falló no se reintenta mientras el original no cambie.
+// Encolar adds a job unless it is already pending, running, or done and valid.
+// A job that failed is not retried while the original is unchanged.
 func (c *Cola) Encolar(t Trabajo) {
 	fi, serr := os.Stat(t.Entrada)
 	c.mu.Lock()
@@ -170,7 +170,7 @@ func (c *Cola) Encolar(t Trabajo) {
 	}
 }
 
-// Iniciar borra los .tmp huérfanos y arranca el trabajador; termina al cancelarse ctx.
+// Iniciar deletes orphaned .tmp files and starts the worker; it ends when ctx is canceled.
 func (c *Cola) Iniciar(ctx context.Context) {
 	_ = os.MkdirAll(c.o.Dir, 0o755)
 	huerfanos, _ := filepath.Glob(filepath.Join(c.o.Dir, "*.tmp"))
@@ -202,10 +202,10 @@ func (c *Cola) Iniciar(ctx context.Context) {
 	}()
 }
 
-// Esperar bloquea hasta que el trabajador termina (tras cancelar el ctx de Iniciar).
+// Esperar blocks until the worker ends (after the ctx given to Iniciar is canceled).
 func (c *Cola) Esperar() { c.wg.Wait() }
 
-// fin fija el estado final del trabajo; nil lo olvida (hecho se deduce del disco).
+// fin sets the job's final state; nil forgets it (done is inferred from disk).
 func (c *Cola) fin(t Trabajo, e *entrada) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -224,10 +224,10 @@ func (c *Cola) ejecutar(ctx context.Context, t Trabajo) {
 	}
 	if err := c.transcodificar(ctx, t, fi); err != nil {
 		if ctx.Err() != nil {
-			c.fin(t, nil) // cancelado: no es un fallo
+			c.fin(t, nil) // canceled: not a failure
 			return
 		}
-		c.o.Logger.Error("optimizar vídeo", "archivo", t.FileID, "error", err)
+		c.o.Logger.Error("optimize video", "archivo", t.FileID, "error", err)
 		c.fin(t, &entrada{fase: FaseError, err: err.Error(), size: fi.Size(), mtime: fi.ModTime().UnixNano()})
 		return
 	}
@@ -235,8 +235,8 @@ func (c *Cola) ejecutar(ctx context.Context, t Trabajo) {
 	c.purgar(t.FileID)
 }
 
-// argumentos construye la línea de ffmpeg. No se tocan las marcas de tiempo: el muxer mp4 las
-// normaliza igual que con cualquier otra entrada.
+// argumentos builds the ffmpeg command line. Timestamps are left alone: the mp4 muxer
+// normalizes them as it does for any other input.
 func argumentos(entrada, salida string) []string {
 	return []string{"-nostdin", "-y", "-nostats", "-progress", "pipe:1", "-i", entrada,
 		"-map", "0:v:0", "-an", "-sn", "-dn", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
@@ -250,7 +250,7 @@ func (c *Cola) transcodificar(ctx context.Context, t Trabajo, fi os.FileInfo) er
 	defer os.Remove(tmp)
 	p, salida, err := c.o.Ejecutor.StartSalida(ctx, ffrun.Fondo, c.o.FFmpeg, argumentos(t.Entrada, tmp)...)
 	if err != nil {
-		return fmt.Errorf("no se pudo lanzar ffmpeg: %w", err)
+		return fmt.Errorf("could not start ffmpeg: %w", err)
 	}
 	sc := bufio.NewScanner(salida)
 	for sc.Scan() {
@@ -273,27 +273,27 @@ func (c *Cola) transcodificar(ctx context.Context, t Trabajo, fi os.FileInfo) er
 		}
 		var es *ffrun.ErrorSalida
 		if errors.As(err, &es) {
-			return fmt.Errorf("ffmpeg falló: %s", ultimaLinea(es.Stderr))
+			return fmt.Errorf("ffmpeg failed: %s", ultimaLinea(es.Stderr))
 		}
-		return fmt.Errorf("ffmpeg falló: %w", err)
+		return fmt.Errorf("ffmpeg failed: %w", err)
 	}
 	if err := os.Rename(tmp, c.Ruta(t.FileID)); err != nil {
-		return fmt.Errorf("guardar el artefacto: %w", err)
+		return fmt.Errorf("save the artifact: %w", err)
 	}
 	kf, err := keyframes.Indexar(ctx, c.o.FFprobe, c.Ruta(t.FileID))
 	if err == nil && len(kf) == 0 {
-		err = errors.New("sin keyframes")
+		err = errors.New("no keyframes")
 	}
 	if err != nil {
 		_ = os.Remove(c.Ruta(t.FileID))
-		return fmt.Errorf("indexar el artefacto: %w", err)
+		return fmt.Errorf("index the artifact: %w", err)
 	}
 	b, _ := json.Marshal(meta{Size: fi.Size(), Mtime: fi.ModTime().UnixNano(), Keyframes: kf})
 	tmpMeta := c.rutaMeta(t.FileID) + ".tmp"
 	defer os.Remove(tmpMeta)
 	if err := os.WriteFile(tmpMeta, b, 0o644); err != nil {
 		_ = os.Remove(c.Ruta(t.FileID))
-		return fmt.Errorf("guardar el marcador: %w", err)
+		return fmt.Errorf("save the marker: %w", err)
 	}
 	return os.Rename(tmpMeta, c.rutaMeta(t.FileID))
 }
@@ -307,15 +307,15 @@ func ultimaLinea(b []byte) string {
 	return s[:min(len(s), 200)]
 }
 
-// Artefacto describe un artefacto en disco para decidir la purga.
+// Artefacto describes an on-disk artifact for purge decisions.
 type Artefacto struct {
 	ID    int64
 	Size  int64
 	Mtime time.Time
 }
 
-// aPurgar devuelve los ids a borrar (los más antiguos primero, nunca conservar) hasta que
-// la suma quede dentro de tope. Con tope <= 0 no borra nada.
+// aPurgar returns the ids to delete (oldest first, never conservar) until
+// the total fits within tope. With tope <= 0 it deletes nothing.
 func aPurgar(arts []Artefacto, tope, conservar int64) []int64 {
 	if tope <= 0 {
 		return nil
@@ -340,7 +340,7 @@ func aPurgar(arts []Artefacto, tope, conservar int64) []int64 {
 	return res
 }
 
-// purgar aplica el tope de caché tras un trabajo, sin tocar el recién generado.
+// purgar applies the cache limit after a job, without touching the one just generated.
 func (c *Cola) purgar(conservar int64) {
 	archivos, _ := filepath.Glob(filepath.Join(c.o.Dir, "*.mp4"))
 	var arts []Artefacto
@@ -362,13 +362,13 @@ func (c *Cola) purgar(conservar int64) {
 	}
 }
 
-// EnCurso es el trabajo que se está procesando.
+// EnCurso is the job being processed.
 type EnCurso struct {
 	FileID     int64
 	Porcentaje float64
 }
 
-// Resumen devuelve el trabajo en curso (nil si no hay) y cuántos esperan en la cola.
+// Resumen returns the running job (nil if none) and how many are waiting in the queue.
 func (c *Cola) Resumen() (*EnCurso, int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()

@@ -1,5 +1,5 @@
-// Package testmedia genera con ffmpeg muestras de vídeo pequeñas para los tests.
-// Todos los helpers saltan el test si no hay ffmpeg/ffprobe en el PATH.
+// Package testmedia generates small video samples with ffmpeg for tests.
+// All helpers skip the test if ffmpeg/ffprobe are not in the PATH.
 package testmedia
 
 import (
@@ -12,24 +12,24 @@ import (
 	"testing"
 )
 
-// Herramientas devuelve las rutas de ffmpeg y ffprobe, o salta el test si faltan.
-// En snap, ffprobe se instala como "ffmpeg.ffprobe": se prueba también ese nombre.
+// Herramientas returns the paths of ffmpeg and ffprobe, or skips the test if missing.
+// On snap, ffprobe is installed as "ffmpeg.ffprobe": that name is tried too.
 func Herramientas(tb testing.TB) (ffmpeg, ffprobe string) {
 	tb.Helper()
 	ffmpeg, err := exec.LookPath("ffmpeg")
 	if err != nil {
-		tb.Skip("ffmpeg no está en el PATH")
+		tb.Skip("ffmpeg is not in the PATH")
 	}
 	for _, n := range []string{"ffprobe", "ffmpeg.ffprobe"} {
 		if ffprobe, err = exec.LookPath(n); err == nil {
 			return ffmpeg, ffprobe
 		}
 	}
-	tb.Skip("ffprobe no está en el PATH")
+	tb.Skip("ffprobe is not in the PATH")
 	return "", ""
 }
 
-// ejecutar lanza ffmpeg con los argumentos y falla el test si ffmpeg falla.
+// ejecutar runs ffmpeg with the arguments and fails the test if ffmpeg fails.
 func ejecutar(tb testing.TB, args ...string) {
 	tb.Helper()
 	ffmpeg, _ := Herramientas(tb)
@@ -72,8 +72,8 @@ Dialogue: 0,0:00:00.50,0:00:02.00,Default,,0,0,0,,Hola maku
 
 const srt = "1\n00:00:00,500 --> 00:00:02,000\nHola maku\n"
 
-// MKV genera un MKV de 4 s: H.264, audio AAC estéreo (jpn) y AC3 5.1 (eng),
-// subtítulos ASS (spa) y SRT (eng) y una fuente TTF adjunta.
+// MKV generates a 4 s MKV: H.264, stereo AAC audio (jpn) and AC3 5.1 (eng),
+// ASS (spa) and SRT (eng) subtitles and an attached TTF font.
 func MKV(tb testing.TB) string {
 	tb.Helper()
 	dir := DirTemp(tb)
@@ -92,7 +92,7 @@ func MKV(tb testing.TB) string {
 	return salida
 }
 
-// MP4 genera un MP4 de 3 s con H.264 y AAC.
+// MP4 generates a 3 s MP4 with H.264 and AAC.
 func MP4(tb testing.TB) string {
 	tb.Helper()
 	salida := filepath.Join(DirTemp(tb), "muestra.mp4")
@@ -101,7 +101,7 @@ func MP4(tb testing.TB) string {
 	return salida
 }
 
-// AVI genera un AVI de 3 s con MPEG-4 Part 2 y MP3.
+// AVI generates a 3 s AVI with MPEG-4 Part 2 and MP3.
 func AVI(tb testing.TB) string {
 	tb.Helper()
 	salida := filepath.Join(DirTemp(tb), "muestra.avi")
@@ -110,11 +110,11 @@ func AVI(tb testing.TB) string {
 	return salida
 }
 
-// TiemposGOP son los instantes (s) de los keyframes forzados de MKVGOP: GOP irregulares
-// (2,4 / 1,2 / 3,6 / 1,8 / 2,0 s). Son múltiplos de 1/25 s para caer justo en un fotograma.
+// TiemposGOP are the times (s) of the forced keyframes of MKVGOP: irregular GOPs
+// (2.4 / 1.2 / 3.6 / 1.8 / 2.0 s). They are multiples of 1/25 s so they land exactly on a frame.
 var TiemposGOP = []float64{0, 2.4, 3.6, 7.2, 9.0}
 
-// MKVGOP genera un MKV de 11 s (H.264 y AAC) cuyos únicos keyframes están en TiemposGOP.
+// MKVGOP generates an 11 s MKV (H.264 and AAC) whose only keyframes are at TiemposGOP.
 func MKVGOP(tb testing.TB) string {
 	tb.Helper()
 	salida := filepath.Join(DirTemp(tb), "gop.mkv")
@@ -128,14 +128,14 @@ func MKVGOP(tb testing.TB) string {
 	return salida
 }
 
-// MKVAudio genera un MKV de 4 s con vídeo H.264 y una pista de audio (stream 1) codificada con
-// codec y los argumentos extra (p. ej. "-strict", "-2"). Salta el test si el ffmpeg no sabe
-// codificar ese códec.
+// MKVAudio generates a 4 s MKV with H.264 video and one audio track (stream 1) encoded with
+// codec and the extra arguments (e.g. "-strict", "-2"). It skips the test if ffmpeg cannot
+// encode that codec.
 func MKVAudio(tb testing.TB, codec string, args ...string) string {
 	tb.Helper()
 	ffmpeg, _ := Herramientas(tb)
 	if salida, _ := exec.Command(ffmpeg, "-hide_banner", "-encoders").CombinedOutput(); !strings.Contains(string(salida), " "+codec+" ") {
-		tb.Skipf("este ffmpeg no incluye el codificador %s", codec)
+		tb.Skipf("this ffmpeg does not include the %s encoder", codec)
 	}
 	salida := filepath.Join(DirTemp(tb), "audio-"+codec+".mkv")
 	a := append(append(video(4), audio(4, 440)...), "-map", "0:v", "-map", "1:a",
@@ -144,14 +144,14 @@ func MKVAudio(tb testing.TB, codec string, args ...string) string {
 	return salida
 }
 
-// dirPaquete devuelve el directorio de este paquete (para localizar testdata).
+// dirPaquete returns this package's directory (to locate testdata).
 func dirPaquete() string {
 	_, f, _, _ := runtime.Caller(0)
 	return filepath.Dir(f)
 }
 
-// DirTemp devuelve un directorio temporal del test donde ffmpeg puede leer y escribir.
-// El ffmpeg de snap está confinado y no ve /tmp: en ese caso se crea bajo el home.
+// DirTemp returns a temporary test directory where ffmpeg can read and write.
+// The snap ffmpeg is confined and cannot see /tmp: in that case it is created under home.
 func DirTemp(tb testing.TB) string {
 	tb.Helper()
 	ffmpeg, _ := Herramientas(tb)
@@ -160,11 +160,11 @@ func DirTemp(tb testing.TB) string {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		tb.Fatalf("testmedia: directorio home: %v", err)
+		tb.Fatalf("testmedia: home directory: %v", err)
 	}
 	dir, err := os.MkdirTemp(home, "maku-test-*")
 	if err != nil {
-		tb.Fatalf("testmedia: crear directorio temporal: %v", err)
+		tb.Fatalf("testmedia: creating temporary directory: %v", err)
 	}
 	tb.Cleanup(func() { os.RemoveAll(dir) })
 	return dir

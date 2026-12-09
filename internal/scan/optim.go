@@ -8,17 +8,17 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Encolador es lo que necesita EncolarOptimizables de la cola de optimización.
+// Encolador is what EncolarOptimizables needs from the optimisation queue.
 type Encolador interface{ Encolar(optim.Trabajo) }
 
-// altoMaxAuto es el alto máximo (SD) de lo que se optimiza solo; lo HD queda para la petición manual.
+// altoMaxAuto is the maximum height (SD) optimised automatically; HD is left to manual requests.
 const altoMaxAuto = 576
 
-// decodificables son los códecs de vídeo que algún navegador decodifica (no se optimizan solos).
+// decodificables are the video codecs some browser can decode (not optimised automatically).
 var decodificables = map[string]bool{"h264": true, "hevc": true, "av1": true, "vp9": true, "vp8": true}
 
-// EncolarOptimizables encola los archivos preparados cuyo vídeo ningún navegador decodifica y que son SD
-// (alto desconocido = 0 no se encola solo: podría ser HD). Encolar es idempotente, así que repetirlo es inocuo.
+// EncolarOptimizables enqueues prepared files whose video no browser can decode and that are SD
+// (unknown height = 0 is not enqueued automatically: it could be HD). Enqueueing is idempotent, so repeating it is harmless.
 func EncolarOptimizables(ctx context.Context, st *store.Store, c Encolador) error {
 	vs, err := st.VideosPreparados()
 	if err != nil {

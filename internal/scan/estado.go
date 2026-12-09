@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Fases del ciclo de escaneo, tal como las publica Estado.
+// Scan cycle phases, as published by Estado.
 const (
 	FaseInactivo    = "inactivo"
 	FaseRecorriendo = "recorriendo"
@@ -17,21 +17,21 @@ const (
 
 const maxUltimosErrores = 10
 
-// ErrorArchivo es un fallo de un archivo concreto durante el ciclo.
+// ErrorArchivo is a failure on a single file during the cycle.
 type ErrorArchivo struct{ Archivo, Error string }
 
-// Estado es una foto del ciclo de escaneo en curso (o del último terminado).
+// Estado is a snapshot of the running scan cycle (or the last finished one).
 type Estado struct {
 	Fase           string    // inactivo | recorriendo | preparando | subtitulos
-	Inicio, Fin    time.Time // del último ciclo; Fin es cero mientras corre
-	Resumen        Resumen   // del último recorrido
-	Total, Hechos  int       // avance de la fase en curso (preparando o subtitulos)
-	ArchivoActual  string    // ruta relativa a la raíz, o nombre base
-	Errores        int       // errores del ciclo
+	Inicio, Fin    time.Time // of the last cycle; Fin is zero while running
+	Resumen        Resumen   // of the last walk
+	Total, Hechos  int       // progress of the current phase (preparando or subtitulos)
+	ArchivoActual  string    // path relative to the root, or base name
+	Errores        int       // errors in the cycle
 	UltimosErrores []ErrorArchivo
 }
 
-// rastro guarda el Estado bajo un mutex. Todos sus métodos admiten un receptor nil.
+// rastro holds the Estado behind a mutex. All its methods accept a nil receiver.
 type rastro struct {
 	mu     sync.Mutex
 	raices []string
@@ -92,7 +92,7 @@ func (r *rastro) fallo(ruta string, err error) {
 	})
 }
 
-// nombre devuelve la ruta relativa a la raíz que la contiene, o el nombre base.
+// nombre returns the path relative to the root containing it, or the base name.
 func (r *rastro) nombre(ruta string) string {
 	for _, raiz := range r.raices {
 		if rel, err := filepath.Rel(raiz, ruta); err == nil && !strings.HasPrefix(rel, "..") {

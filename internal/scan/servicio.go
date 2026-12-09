@@ -9,11 +9,11 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Servicio lanza escaneos (recorrer, preparar rápido y extraer subtítulos) en una goroutine
-// propia, sin que nunca coincidan dos a la vez.
+// Servicio runs scans (walk, fast prepare and subtitle extraction) in its own goroutine,
+// never letting two overlap.
 type Servicio struct {
-	pedido    chan struct{} // capacidad 1: como mucho un escaneo pendiente
-	hecho     chan struct{} // se cierra cuando la goroutine termina
+	pedido    chan struct{} // capacity 1: at most one pending scan
+	hecho     chan struct{} // closed when the goroutine ends
 	log       *slog.Logger
 	correr    func(ctx context.Context) (Resumen, int, error)
 	subs      *OpcionesSubs
@@ -25,7 +25,7 @@ type Servicio struct {
 	subtitulo func(ctx context.Context) error
 }
 
-// NuevoServicio crea el servicio; no hace nada hasta llamar a Iniciar.
+// NuevoServicio creates the service; it does nothing until Iniciar is called.
 func NuevoServicio(st *store.Store, raices []string, ffprobe string, log *slog.Logger) *Servicio {
 	s := &Servicio{pedido: make(chan struct{}, 1), hecho: make(chan struct{}), log: log, rastro: &rastro{raices: raices}}
 	s.escanear = func(ctx context.Context) (Resumen, error) { return Escanear(ctx, st, raices) }
@@ -44,16 +44,16 @@ func NuevoServicio(st *store.Store, raices []string, ffprobe string, log *slog.L
 	return s
 }
 
-// ciclo recorre el árbol, prepara rápido todos los archivos y después extrae subtítulos.
-// TrasEscanear corre en paralelo con la preparación; TrasPreparar al terminar la fase rápida.
+// ciclo walks the tree, fast-prepares all files and then extracts subtitles.
+// TrasEscanear runs in parallel with preparation; TrasPreparar when the fast phase ends.
 func (s *Servicio) ciclo(ctx context.Context) (Resumen, int, error) {
 	r, err := s.escanear(ctx)
 	if err != nil {
-		return r, 0, fmt.Errorf("escaneando la biblioteca: %w", err)
+		return r, 0, fmt.Errorf("scanning the library: %w", err)
 	}
 	s.rastro.resumen(r)
 	var wg sync.WaitGroup
-	defer wg.Wait() // el ciclo no termina hasta que acaben los metadatos
+	defer wg.Wait() // the cycle does not end until the metadata work finishes
 	if s.trasEsc != nil {
 		wg.Add(1)
 		go func() { defer wg.Done(); s.trasEsc(ctx) }()
@@ -66,26 +66,26 @@ func (s *Servicio) ciclo(ctx context.Context) (Resumen, int, error) {
 		s.trasPrep(ctx)
 	}
 	if err := s.subtitulo(ctx); err != nil {
-		return r, prep, fmt.Errorf("extrayendo subtítulos: %w", err)
+		return r, prep, fmt.Errorf("extracting subtitles: %w", err)
 	}
 	return r, prep, nil
 }
 
-// ConSubs activa la extracción de subtítulos y fuentes (fase lenta); llamar antes de Iniciar.
+// ConSubs enables subtitle and font extraction (slow phase); call before Iniciar.
 func (s *Servicio) ConSubs(o OpcionesSubs) { s.subs = &o }
 
-// TrasEscanear registra una función que se ejecuta en una goroutine aparte justo después de
-// recorrer el árbol (los títulos ya existen), en paralelo con la preparación; llamar antes de Iniciar.
+// TrasEscanear registers a function that runs in a separate goroutine right after the tree
+// walk (titles already exist), in parallel with preparation; call before Iniciar.
 func (s *Servicio) TrasEscanear(f func(ctx context.Context)) { s.trasEsc = f }
 
-// TrasPreparar registra una función que se ejecuta al terminar la fase rápida de preparación
-// (ya hay streams), antes de la extracción de subtítulos; llamar antes de Iniciar.
+// TrasPreparar registers a function that runs when the fast preparation phase ends
+// (streams exist), before subtitle extraction; call before Iniciar.
 func (s *Servicio) TrasPreparar(f func(ctx context.Context)) { s.trasPrep = f }
 
-// Estado devuelve una foto del ciclo en curso o del último terminado; seguro entre goroutines.
+// Estado returns a snapshot of the running or last finished cycle; safe across goroutines.
 func (s *Servicio) Estado() Estado { return s.rastro.foto() }
 
-// Iniciar arranca la goroutine del servicio; termina al cancelarse ctx.
+// Iniciar starts the service goroutine; it ends when ctx is cancelled.
 func (s *Servicio) Iniciar(ctx context.Context) {
 	go func() {
 		defer close(s.hecho)
@@ -108,8 +108,8 @@ func (s *Servicio) Iniciar(ctx context.Context) {
 	}()
 }
 
-// Pedir solicita un escaneo sin bloquear. Si ya hay uno en curso queda uno
-// pendiente (las peticiones de más se funden con él).
+// Pedir requests a scan without blocking. If one is already running, one more is
+// left pending (extra requests merge into it).
 func (s *Servicio) Pedir() {
 	select {
 	case s.pedido <- struct{}{}:
@@ -117,5 +117,5 @@ func (s *Servicio) Pedir() {
 	}
 }
 
-// Esperar bloquea hasta que la goroutine ha terminado (tras cancelar el ctx).
+// Esperar blocks until the goroutine has finished (after ctx is cancelled).
 func (s *Servicio) Esperar() { <-s.hecho }

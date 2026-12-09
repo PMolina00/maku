@@ -13,7 +13,7 @@ import (
 	"github.com/PMolina00/maku/internal/testmedia"
 )
 
-// montarMedia crea una raíz con el MKV de testmedia como "Peli (2020)" y la escanea.
+// montarMedia creates a root with the testmedia MKV as "Peli (2020)" and scans it.
 func montarMedia(t *testing.T) (*store.Store, string, string) {
 	t.Helper()
 	_, ffprobe := testmedia.Herramientas(t)
@@ -46,10 +46,10 @@ func TestPrepararGuardaStreams(t *testing.T) {
 	}
 	f, _, _ := st.FilePorPath(filepath.Join(raiz, "Peli (2020)", "Peli (2020).mkv"))
 	if f.Duration <= 0 || f.Container == "" {
-		t.Fatalf("file sin datos: %+v", f)
+		t.Fatalf("file without data: %+v", f)
 	}
 	if pend, _ := st.FilesSinPreparar(); len(pend) != 0 {
-		t.Fatalf("prepared_at sin fijar: %v", pend)
+		t.Fatalf("prepared_at not set: %v", pend)
 	}
 	ss, err := st.StreamsDeFile(f.ID)
 	if err != nil {
@@ -63,7 +63,7 @@ func TestPrepararGuardaStreams(t *testing.T) {
 		ss[1].Type != "a" || ss[1].Codec != "aac" || ss[1].Channels != 2 || ss[1].Lang != "jpn" ||
 		ss[2].Codec != "ac3" || ss[2].Channels != 6 || ss[2].Lang != "eng" ||
 		ss[3].Type != "s" || ss[4].Type != "s" || ss[5].Type != "att" || ss[5].Title == "" {
-		t.Fatalf("streams inesperados: %v %+v", tipos, ss)
+		t.Fatalf("unexpected streams: %v %+v", tipos, ss)
 	}
 }
 
@@ -72,17 +72,17 @@ func TestPrepararIdempotente(t *testing.T) {
 	Preparar(context.Background(), st, ffprobe)
 	n, e, err := Preparar(context.Background(), st, ffprobe)
 	if err != nil || n != 0 || e != 0 {
-		t.Fatalf("segunda llamada = %d, %d, %v", n, e, err)
+		t.Fatalf("second call = %d, %d, %v", n, e, err)
 	}
 }
 
 func TestPrepararArchivoInvalidoNoAborta(t *testing.T) {
 	st, raiz, ffprobe := montarMedia(t)
-	crear(t, raiz, "Basura (2018)/Basura (2018).mkv") // contiene solo "x"
+	crear(t, raiz, "Basura (2018)/Basura (2018).mkv") // contains only "x"
 	escanear(t, st, raiz)
 	n, e, err := Preparar(context.Background(), st, ffprobe)
 	if err != nil || n != 1 || e != 1 {
-		t.Fatalf("Preparar = %d, %d, %v; se esperaba 1 preparado y 1 error", n, e, err)
+		t.Fatalf("Preparar = %d, %d, %v; expected 1 prepared and 1 error", n, e, err)
 	}
 }
 
@@ -110,7 +110,7 @@ func TestPrepararGuardaKeyframes(t *testing.T) {
 	f, _, _ := st.FilePorPath(ruta)
 	blob, hay, err := st.ObtenerKeyframes(f.ID)
 	kf, derr := keyframes.Decodificar(blob)
-	if err != nil || !hay || derr != nil || len(kf) < 2 || kf[0] != 0 { // índice rápido: subconjunto de los keyframes reales
+	if err != nil || !hay || derr != nil || len(kf) < 2 || kf[0] != 0 { // fast index: subset of the real keyframes
 		t.Fatalf("keyframes = %v, %v, %v, %v", kf, hay, err, derr)
 	}
 }

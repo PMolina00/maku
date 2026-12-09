@@ -1,4 +1,4 @@
-// Package auth gestiona la contraseña única, las sesiones y el límite de intentos de login.
+// Package auth handles account passwords, sessions and login attempt limiting.
 package auth
 
 import (
@@ -16,7 +16,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// DuracionSesion es la vida de una sesión desde el login.
+// DuracionSesion is the lifetime of a session from login.
 const DuracionSesion = 30 * 24 * time.Hour
 
 const (
@@ -25,7 +25,7 @@ const (
 	bytesDeToken = 32
 )
 
-// Auth verifica la contraseña, administra sesiones y limita intentos.
+// Auth verifies passwords, manages sessions and limits attempts.
 type Auth struct {
 	hash  []byte
 	st    *store.Store
@@ -38,12 +38,12 @@ type Auth struct {
 	intentos map[string][]time.Time
 }
 
-// Nuevo crea un Auth. Con hash bcrypt vacío ninguna contraseña será válida.
+// Nuevo creates an Auth. With an empty bcrypt hash no password will be valid.
 func Nuevo(hashBcrypt string, st *store.Store) *Auth {
 	return &Auth{hash: []byte(hashBcrypt), st: st, ahora: time.Now, intentos: map[string][]time.Time{}}
 }
 
-// hashSenuelo devuelve un hash bcrypt de coste por defecto, generado una sola vez.
+// hashSenuelo returns a default-cost bcrypt hash, generated only once.
 func (a *Auth) hashSenuelo() []byte {
 	a.senueloUna.Do(func() {
 		a.senuelo, _ = bcrypt.GenerateFromPassword([]byte("senuelo"), bcrypt.DefaultCost)
@@ -51,8 +51,8 @@ func (a *Auth) hashSenuelo() []byte {
 	return a.senuelo
 }
 
-// VerificarCuenta devuelve la cuenta y true solo si existe, está activa y la clave es correcta.
-// Con usuario inexistente gasta igualmente una comparación bcrypt.
+// VerificarCuenta returns the account and true only if it exists, is active and the password is correct.
+// For a nonexistent user it still spends a bcrypt comparison.
 func (a *Auth) VerificarCuenta(usuario, clave string) (store.Cuenta, bool) {
 	c, hay, err := a.st.CuentaPorUsuario(usuario)
 	if err != nil || !hay {
@@ -65,11 +65,11 @@ func (a *Auth) VerificarCuenta(usuario, clave string) (store.Cuenta, bool) {
 	return c, true
 }
 
-// Sembrar crea la cuenta admin con el hash configurado si no hay ninguna cuenta.
+// Sembrar creates the admin account with the configured hash if there are no accounts.
 func (a *Auth) Sembrar() error {
 	cuentas, err := a.st.ListarCuentas()
 	if err != nil {
-		return fmt.Errorf("sembrar admin: %w", err)
+		return fmt.Errorf("seeding admin: %w", err)
 	}
 	if len(cuentas) > 0 || len(a.hash) == 0 {
 		return nil
@@ -80,7 +80,7 @@ func (a *Auth) Sembrar() error {
 		Activa: true, Creada: a.ahora().Unix(),
 	})
 	if err != nil {
-		return fmt.Errorf("sembrar admin: %w", err)
+		return fmt.Errorf("seeding admin: %w", err)
 	}
 	return nil
 }
@@ -90,28 +90,28 @@ func hashDeToken(token string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// abrirSesion crea una sesión de la cuenta y el perfil dados y devuelve el token y su caducidad.
+// abrirSesion creates a session for the given account and profile and returns the token and its expiry.
 func (a *Auth) abrirSesion(cuentaID, perfilID int64) (string, time.Time, error) {
 	b := make([]byte, bytesDeToken)
 	if _, err := rand.Read(b); err != nil {
-		return "", time.Time{}, fmt.Errorf("generar token de sesión: %w", err)
+		return "", time.Time{}, fmt.Errorf("generating session token: %w", err)
 	}
 	token := base64.RawURLEncoding.EncodeToString(b)
 	exp := a.ahora().Add(DuracionSesion)
-	_ = a.st.BorrarSesionesCaducadas(a.ahora()) // limpieza oportunista
+	_ = a.st.BorrarSesionesCaducadas(a.ahora()) // opportunistic cleanup
 	if err := a.st.CrearSesion(hashDeToken(token), cuentaID, perfilID, exp); err != nil {
 		return "", time.Time{}, err
 	}
 	return token, exp, nil
 }
 
-// NuevaSesionDe abre una sesión de la cuenta, sin perfil activo, y devuelve el token.
+// NuevaSesionDe opens a session for the account, with no active profile, and returns the token.
 func (a *Auth) NuevaSesionDe(cuentaID int64) (string, error) {
 	token, _, err := a.abrirSesion(cuentaID, 0)
 	return token, err
 }
 
-// Sesion devuelve la cuenta y el perfil activo (0 si no hay) de un token vigente con cuenta activa.
+// Sesion returns the account and the active profile (0 if none) for a valid token with an active account.
 func (a *Auth) Sesion(token string) (store.Cuenta, int64, bool) {
 	if token == "" {
 		return store.Cuenta{}, 0, false
@@ -127,37 +127,37 @@ func (a *Auth) Sesion(token string) (store.Cuenta, int64, bool) {
 	return c, perfilID, true
 }
 
-// FijarPerfil hace activo el perfil en la sesión del token, solo si pertenece a la cuenta de la sesión.
+// FijarPerfil makes the profile active in the token's session, only if it belongs to the session's account.
 func (a *Auth) FijarPerfil(token string, perfilID int64) error {
 	cuentaID, _, hay, err := a.st.SesionDe(hashDeToken(token), a.ahora())
 	if err != nil {
-		return fmt.Errorf("fijar perfil: %w", err)
+		return fmt.Errorf("setting profile: %w", err)
 	}
 	if !hay {
-		return errors.New("fijar perfil: sesión no válida")
+		return errors.New("setting profile: invalid session")
 	}
 	p, hay, err := a.st.PerfilDe(perfilID)
 	if err != nil {
-		return fmt.Errorf("fijar perfil: %w", err)
+		return fmt.Errorf("setting profile: %w", err)
 	}
 	if !hay || p.CuentaID != cuentaID {
-		return fmt.Errorf("fijar perfil: el perfil %d no es de la cuenta de la sesión", perfilID)
+		return fmt.Errorf("setting profile: profile %d does not belong to the session account", perfilID)
 	}
 	return a.st.FijarPerfilSesion(hashDeToken(token), perfilID)
 }
 
-// PerfilesDe devuelve los perfiles de la cuenta.
+// PerfilesDe returns the account's profiles.
 func (a *Auth) PerfilesDe(cuentaID int64) ([]store.Perfil, error) {
 	return a.st.PerfilesDe(cuentaID)
 }
 
-// Valida indica si el token corresponde a una sesión vigente de una cuenta activa.
+// Valida reports whether the token belongs to a valid session of an active account.
 func (a *Auth) Valida(token string) bool {
 	_, _, ok := a.Sesion(token)
 	return ok
 }
 
-// NuevaSesion abre una sesión de admin con su primer perfil, sembrando admin si hace falta.
+// NuevaSesion opens an admin session with its first profile, seeding admin if needed.
 func (a *Auth) NuevaSesion() (string, time.Time, error) {
 	admin, hay, err := a.st.CuentaPorUsuario("admin")
 	if err == nil && !hay {
@@ -172,10 +172,10 @@ func (a *Auth) NuevaSesion() (string, time.Time, error) {
 		}
 	}
 	if err != nil {
-		return "", time.Time{}, fmt.Errorf("sesión de admin: %w", err)
+		return "", time.Time{}, fmt.Errorf("admin session: %w", err)
 	}
 	if !hay {
-		return "", time.Time{}, fmt.Errorf("sesión de admin: no existe la cuenta")
+		return "", time.Time{}, fmt.Errorf("admin session: account does not exist")
 	}
 	perfil, _, err := a.st.PrimerPerfilDe(admin.ID)
 	if err != nil {
@@ -184,15 +184,15 @@ func (a *Auth) NuevaSesion() (string, time.Time, error) {
 	return a.abrirSesion(admin.ID, perfil)
 }
 
-// crearAdminAleatorio crea admin con una contraseña aleatoria que nadie conoce.
+// crearAdminAleatorio creates admin with a random password nobody knows.
 func (a *Auth) crearAdminAleatorio() error {
 	b := make([]byte, bytesDeToken)
 	if _, err := rand.Read(b); err != nil {
-		return fmt.Errorf("generar clave aleatoria: %w", err)
+		return fmt.Errorf("generating random password: %w", err)
 	}
 	h, err := bcrypt.GenerateFromPassword(b, bcrypt.DefaultCost)
 	if err != nil {
-		return fmt.Errorf("hash de clave aleatoria: %w", err)
+		return fmt.Errorf("hashing random password: %w", err)
 	}
 	_, err = a.st.CrearCuenta(store.Cuenta{
 		Usuario: "admin", Hash: string(h), Rol: "admin",
@@ -202,21 +202,21 @@ func (a *Auth) crearAdminAleatorio() error {
 	return err
 }
 
-// CerrarSesion invalida el token.
+// CerrarSesion invalidates the token.
 func (a *Auth) CerrarSesion(token string) error {
 	return a.st.BorrarSesion(hashDeToken(token))
 }
 
-// CerrarSesionesDe invalida todas las sesiones de la cuenta.
+// CerrarSesionesDe invalidates all of the account's sessions.
 func (a *Auth) CerrarSesionesDe(cuentaID int64) error {
 	if err := a.st.BorrarSesionesDeCuenta(cuentaID); err != nil {
-		return fmt.Errorf("cerrar sesiones de la cuenta: %w", err)
+		return fmt.Errorf("closing account sessions: %w", err)
 	}
 	return nil
 }
 
-// PermitirIntento registra un intento de login desde ip y devuelve false si
-// ya hubo maxIntentos en el último minuto.
+// PermitirIntento records a login attempt from ip and returns false if
+// there were already maxIntentos in the last minute.
 func (a *Auth) PermitirIntento(ip string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

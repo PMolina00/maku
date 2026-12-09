@@ -14,7 +14,7 @@ func leerUnidad(t *testing.T) string {
 	t.Helper()
 	datos, err := os.ReadFile(rutaUnidad)
 	if err != nil {
-		t.Fatalf("no se pudo leer la unidad systemd: %v", err)
+		t.Fatalf("could not read the systemd unit: %v", err)
 	}
 	return string(datos)
 }
@@ -34,13 +34,13 @@ func TestUnidadSystemdContenido(t *testing.T) {
 
 	for _, seccion := range []string{"[Unit]", "[Service]", "[Install]"} {
 		if !tiene(seccion) {
-			t.Errorf("falta la sección %s", seccion)
+			t.Errorf("missing section %s", seccion)
 		}
 	}
 
 	for _, limite := range []string{"MemoryMax=1G", "CPUWeight=20", "IOWeight=20", "Nice=5"} {
 		if !tiene(limite) {
-			t.Errorf("falta la línea %s", limite)
+			t.Errorf("missing line %s", limite)
 		}
 	}
 
@@ -56,27 +56,27 @@ func TestUnidadSystemdContenido(t *testing.T) {
 		}
 	}
 	if usuario == "" || usuario == "root" || usuario == "0" {
-		t.Errorf("User debe ser un usuario dedicado distinto de root, y es %q", usuario)
+		t.Errorf("User must be a dedicated user other than root, and is %q", usuario)
 	}
 	if execStart == "" {
-		t.Fatal("falta ExecStart")
+		t.Fatal("missing ExecStart")
 	}
 	campos := strings.Fields(execStart)
 	if filepath.Base(campos[0]) != "maku" {
-		t.Errorf("ExecStart debe invocar el binario maku, y es %q", campos[0])
+		t.Errorf("ExecStart must invoke the maku binary, and is %q", campos[0])
 	}
 	if !strings.Contains(execStart, "--config") {
-		t.Errorf("ExecStart debe incluir --config: %q", execStart)
+		t.Errorf("ExecStart must include --config: %q", execStart)
 	}
 }
 
 func TestUnidadSystemdVerify(t *testing.T) {
 	ruta, err := exec.LookPath("systemd-analyze")
 	if err != nil {
-		t.Skip("systemd-analyze no está disponible")
+		t.Skip("systemd-analyze is not available")
 	}
-	// Se verifica una copia con permisos 0644: en checkouts sobre NTFS (WSL /mnt/c) el
-	// original aparece como ejecutable y escribible por todos, y systemd lo avisa.
+	// A copy with 0644 permissions is verified: in checkouts on NTFS (WSL /mnt/c) the
+	// original shows up as executable and world-writable, and systemd warns about it.
 	contenido, err := os.ReadFile(rutaUnidad)
 	if err != nil {
 		t.Fatal(err)
@@ -87,8 +87,8 @@ func TestUnidadSystemdVerify(t *testing.T) {
 	}
 	salida, err := exec.Command(ruta, "verify", copia).CombinedOutput()
 	if err != nil {
-		// verify también avisa de que el binario no existe en esta máquina y de
-		// otras unidades del sistema ajenas; solo cuentan las líneas de nuestra unidad.
+		// verify also warns that the binary does not exist on this machine and about
+		// unrelated system units; only the lines about our unit count.
 		nombre := filepath.Base(rutaUnidad)
 		var errores []string
 		for _, l := range strings.Split(string(salida), "\n") {
@@ -100,7 +100,7 @@ func TestUnidadSystemdVerify(t *testing.T) {
 			errores = append(errores, l)
 		}
 		if len(errores) > 0 {
-			t.Errorf("systemd-analyze verify reporta errores: %s", strings.Join(errores, "\n"))
+			t.Errorf("systemd-analyze verify reports errors: %s", strings.Join(errores, "\n"))
 		}
 	}
 }

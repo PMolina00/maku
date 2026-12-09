@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Helpers propios de los tests de aceptación de temporadas.
+// Helpers for the season acceptance tests.
 
 func aceptTempSol(cuenta int64, kind string, tmdb int64, temporadas []int) Solicitud {
 	x := aceptacionSol(cuenta, kind, tmdb, "T")
@@ -17,7 +17,7 @@ func aceptTempSol(cuenta int64, kind string, tmdb int64, temporadas []int) Solic
 	return x
 }
 
-// aceptTempTitulo crea un show con tmdb_id y estado de metadatos dados; devuelve su id.
+// aceptTempTitulo creates a show with the given tmdb_id and metadata state; it returns its id.
 func aceptTempTitulo(t *testing.T, s *Store, nombre string, tmdb int64, estado int) int64 {
 	t.Helper()
 	lib := ok(s.InsertarLibrary(Library{Kind: "shows", Root: "/s/" + nombre}))
@@ -28,7 +28,7 @@ func aceptTempTitulo(t *testing.T, s *Store, nombre string, tmdb int64, estado i
 	return id
 }
 
-// aceptTempTemporada crea la temporada con un episodio; con archivo si conArchivo.
+// aceptTempTemporada creates the season with one episode; with a file if conArchivo.
 func aceptTempTemporada(t *testing.T, s *Store, titleID int64, num int, conArchivo bool) {
 	t.Helper()
 	r, err := s.db.Exec(`INSERT INTO season(title_id, number) VALUES (?, ?)`, titleID, num)
@@ -49,7 +49,7 @@ func aceptTempTemporada(t *testing.T, s *Store, titleID int64, num int, conArchi
 	}
 }
 
-// CA-1: la columna existe con valor por defecto ” y el índice sigue existiendo.
+// The column exists with an empty-string default and the index still exists.
 func TestAceptacionTemporadasMigracion012(t *testing.T) {
 	ruta := filepath.Join(t.TempDir(), "maku.db")
 	db, err := sql.Open("sqlite", "file:"+ruta)
@@ -63,7 +63,7 @@ func TestAceptacionTemporadasMigracion012(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, f := range ficheros { // ReadDir devuelve ordenado por nombre
+	for _, f := range ficheros { // ReadDir returns entries sorted by name
 		if f.Name() >= "012" {
 			continue
 		}
@@ -72,7 +72,7 @@ func TestAceptacionTemporadasMigracion012(t *testing.T) {
 			t.Fatal(err)
 		}
 		if _, err := db.Exec(string(txt)); err != nil {
-			t.Fatalf("migración %s: %v", f.Name(), err)
+			t.Fatalf("migration %s: %v", f.Name(), err)
 		}
 		if _, err := db.Exec(`INSERT INTO schema_migrations(nombre) VALUES (?)`, f.Name()); err != nil {
 			t.Fatal(err)
@@ -91,7 +91,7 @@ func TestAceptacionTemporadasMigracion012(t *testing.T) {
 	}
 	db.Close()
 
-	s, err := Abrir(ruta) // aplica la 012
+	s, err := Abrir(ruta) // applies 012
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,33 +111,33 @@ func TestAceptacionTemporadasMigracion012(t *testing.T) {
 		}
 		n++
 		if w, ok := esperadas[id]; !ok || w != [2]string{titulo, estado} || tmp != "" {
-			t.Errorf("fila %d = %q %q temporadas %q; quería %v y ''", id, titulo, estado, tmp, w)
+			t.Errorf("row %d = %q %q temporadas %q; want %v and ''", id, titulo, estado, tmp, w)
 		}
 	}
 	rows.Close()
 	if n != 2 {
-		t.Errorf("solicitudes tras migrar = %d, quería 2", n)
+		t.Errorf("requests after migrating = %d, want 2", n)
 	}
 	var def string
 	if err := s.db.QueryRow(`SELECT sql FROM sqlite_master WHERE type='index' AND name='solicitud_activa'`).Scan(&def); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(def, "temporadas") {
-		t.Errorf("el índice solicitud_activa no incluye temporadas: %s", def)
+		t.Errorf("index solicitud_activa does not include temporadas: %s", def)
 	}
 	if _, err := migraciones.ReadFile("migraciones/012_solicitud_temporadas.sql"); err != nil {
-		t.Errorf("falta la migración 012: %v", err)
+		t.Errorf("missing migration 012: %v", err)
 	}
 }
 
-// CA-2: forma canónica en columna y lectura como []int por las cuatro lecturas.
+// Canonical form in the column and read as []int by all four readers.
 func TestAceptacionTemporadasCanonicas(t *testing.T) {
 	s := abrirTemp(t)
 	c := aceptacionCuenta(s, "ana")
 	id := ok(s.CrearSolicitud(aceptTempSol(c, "show", 10, []int{2, 1, 1})))
 	var col string
 	if err := s.db.QueryRow(`SELECT temporadas FROM solicitud WHERE id = ?`, id).Scan(&col); err != nil || col != "1,2" {
-		t.Fatalf("columna = %q, %v; quería \"1,2\"", col, err)
+		t.Fatalf("column = %q, %v; want \"1,2\"", col, err)
 	}
 	want := []int{1, 2}
 	porID, _, _ := s.SolicitudPorID(id)
@@ -147,7 +147,7 @@ func TestAceptacionTemporadasCanonicas(t *testing.T) {
 	if !reflect.DeepEqual(porID.Temporadas, want) || !reflect.DeepEqual(activa.Temporadas, want) ||
 		len(deCuenta) != 1 || !reflect.DeepEqual(deCuenta[0].Temporadas, want) ||
 		len(porEstado) != 1 || !reflect.DeepEqual(porEstado[0].Temporadas, want) {
-		t.Errorf("lecturas: %v %v %v %v; quería %v", porID.Temporadas, activa.Temporadas, deCuenta, porEstado, want)
+		t.Errorf("reads: %v %v %v %v; want %v", porID.Temporadas, activa.Temporadas, deCuenta, porEstado, want)
 	}
 
 	id2 := ok(s.CrearSolicitud(aceptTempSol(c, "movie", 11, nil)))
@@ -155,11 +155,11 @@ func TestAceptacionTemporadasCanonicas(t *testing.T) {
 	s.db.QueryRow(`SELECT temporadas FROM solicitud WHERE id = ?`, id2).Scan(&col2)
 	x, _, _ := s.SolicitudPorID(id2)
 	if col2 != "" || x.Temporadas != nil {
-		t.Errorf("sin temporadas: columna %q, valor %#v; quería '' y nil", col2, x.Temporadas)
+		t.Errorf("no seasons: column %q, value %#v; want '' and nil", col2, x.Temporadas)
 	}
 }
 
-// CA-3: conjuntos distintos conviven; el mismo conjunto o la misma película repiten.
+// Different sets coexist; the same set or the same movie is a duplicate.
 func TestAceptacionTemporadasUnicidad(t *testing.T) {
 	casos := []struct {
 		nombre   string
@@ -181,19 +181,19 @@ func TestAceptacionTemporadasUnicidad(t *testing.T) {
 			}
 			_, err := s.CrearSolicitud(aceptTempSol(cu, c.kind, 20, c.segunda))
 			if c.repetida != errors.Is(err, ErrSolicitudRepetida) || (!c.repetida && err != nil) {
-				t.Errorf("err = %v; repetida esperada %v", err, c.repetida)
+				t.Errorf("err = %v; expected duplicate %v", err, c.repetida)
 			}
 		})
 	}
 }
 
-// CA-4: SolicitudesActivas excluye rechazadas, más antiguas primero; vacío no nil.
+// SolicitudesActivas excludes rejected ones, oldest first; empty is not nil.
 func TestAceptacionSolicitudesActivas(t *testing.T) {
 	s := abrirTemp(t)
 	c := aceptacionCuenta(s, "ana")
 	vacia, err := s.SolicitudesActivas("show", 30)
 	if err != nil || vacia == nil || len(vacia) != 0 {
-		t.Fatalf("sin solicitudes = %#v, %v", vacia, err)
+		t.Fatalf("no requests = %#v, %v", vacia, err)
 	}
 	a := ok(s.CrearSolicitud(aceptTempSol(c, "show", 30, []int{1})))
 	b := ok(s.CrearSolicitud(aceptTempSol(c, "show", 30, []int{2})))
@@ -209,11 +209,11 @@ func TestAceptacionSolicitudesActivas(t *testing.T) {
 	}
 	got := aceptacionIDs(ok(s.SolicitudesActivas("show", 30)))
 	if !aceptacionIgual(got, []int64{a, b}) {
-		t.Errorf("SolicitudesActivas = %v, quería %v", got, []int64{a, b})
+		t.Errorf("SolicitudesActivas = %v, want %v", got, []int64{a, b})
 	}
 }
 
-// CA-5: TemporadasEnBiblioteca.
+// TemporadasEnBiblioteca.
 func TestAceptacionTemporadasEnBiblioteca(t *testing.T) {
 	s := abrirTemp(t)
 	id := aceptTempTitulo(t, s, "Serie", 40, 1)
@@ -239,7 +239,7 @@ func TestAceptacionTemporadasEnBiblioteca(t *testing.T) {
 				t.Fatal(err)
 			}
 			if len(got) != len(c.quiere) || (len(got) > 0 && !reflect.DeepEqual(got, c.quiere)) {
-				t.Errorf("TemporadasEnBiblioteca(%d) = %v, quería %v", c.tmdb, got, c.quiere)
+				t.Errorf("TemporadasEnBiblioteca(%d) = %v, want %v", c.tmdb, got, c.quiere)
 			}
 		})
 	}

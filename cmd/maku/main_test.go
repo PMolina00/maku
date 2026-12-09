@@ -17,7 +17,7 @@ const tope = 10 * time.Second
 
 var cliente = &http.Client{Timeout: 5 * time.Second}
 
-// entornoBase fija una raíz válida y limpia MAKU_ESCUCHAR.
+// entornoBase sets a valid root and clears MAKU_ESCUCHAR.
 func entornoBase(t *testing.T) {
 	t.Helper()
 	t.Setenv("MAKU_DIR_DATOS", t.TempDir())
@@ -25,7 +25,7 @@ func entornoBase(t *testing.T) {
 	t.Setenv("MAKU_ESCUCHAR", "")
 }
 
-// arrancar lanza ejecutar y devuelve las direcciones y el canal del resultado.
+// arrancar runs ejecutar and returns the addresses and the result channel.
 func arrancar(t *testing.T, ctx context.Context, args []string) ([]net.Addr, <-chan error) {
 	t.Helper()
 	dirs := make(chan []net.Addr, 1)
@@ -37,9 +37,9 @@ func arrancar(t *testing.T, ctx context.Context, args []string) ([]net.Addr, <-c
 	case a := <-dirs:
 		return a, fin
 	case err := <-fin:
-		t.Fatalf("ejecutar terminó antes de escuchar: %v", err)
+		t.Fatalf("ejecutar finished before listening: %v", err)
 	case <-time.After(tope):
-		t.Fatal("tiempo agotado esperando el arranque")
+		t.Fatal("timed out waiting for startup")
 	}
 	return nil, nil
 }
@@ -49,10 +49,10 @@ func esperarFin(t *testing.T, fin <-chan error) {
 	select {
 	case err := <-fin:
 		if err != nil {
-			t.Fatalf("error inesperado al terminar: %v", err)
+			t.Fatalf("unexpected error on shutdown: %v", err)
 		}
 	case <-time.After(tope):
-		t.Fatal("el servidor no terminó dentro del tope")
+		t.Fatal("the server did not finish within the limit")
 	}
 }
 
@@ -65,7 +65,7 @@ func comprobarHealthz(t *testing.T, a net.Addr) {
 	defer resp.Body.Close()
 	cuerpo, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != http.StatusOK || string(cuerpo) != "ok" {
-		t.Fatalf("en %s: código %d, cuerpo %q; se esperaba 200 «ok»", a, resp.StatusCode, cuerpo)
+		t.Fatalf("on %s: status %d, body %q; want 200 \"ok\"", a, resp.StatusCode, cuerpo)
 	}
 }
 
@@ -76,10 +76,10 @@ func TestEscuchaEnDosDirecciones(t *testing.T) {
 
 	addrs, fin := arrancar(t, ctx, []string{"--escuchar", "127.0.0.1:0,127.0.0.1:0"})
 	if len(addrs) != 2 {
-		t.Fatalf("direcciones = %d; se esperaban 2", len(addrs))
+		t.Fatalf("addresses = %d; want 2", len(addrs))
 	}
 	if addrs[0].String() == addrs[1].String() {
-		t.Fatalf("las dos direcciones son iguales: %s", addrs[0])
+		t.Fatalf("both addresses are equal: %s", addrs[0])
 	}
 	for _, a := range addrs {
 		comprobarHealthz(t, a)
@@ -88,7 +88,7 @@ func TestEscuchaEnDosDirecciones(t *testing.T) {
 	esperarFin(t, fin)
 }
 
-// El arranque no falla si Radarr no responde: no se llama a Comprobar.
+// Startup does not fail if Radarr does not respond: Comprobar is not called.
 func TestArranqueConRadarrInalcanzable(t *testing.T) {
 	entornoBase(t)
 	t.Setenv("MAKU_RADARR_URL", "http://127.0.0.1:1")
@@ -118,24 +118,24 @@ func TestEscucharPrevaleceSobreArchivoYEntorno(t *testing.T) {
 		t.Fatalf("cargarConfig: %v", err)
 	}
 	if len(cfg.Escuchar) != 1 || cfg.Escuchar[0] != "127.0.0.1:0" {
-		t.Fatalf("Escuchar = %v; se esperaba [127.0.0.1:0]", cfg.Escuchar)
+		t.Fatalf("Escuchar = %v; want [127.0.0.1:0]", cfg.Escuchar)
 	}
 
-	// Sin flag, el entorno prevalece sobre el archivo.
+	// Without the flag, the environment takes precedence over the file.
 	cfg, err = cargarConfig([]string{"--config", ruta})
 	if err != nil {
-		t.Fatalf("cargarConfig sin flag: %v", err)
+		t.Fatalf("cargarConfig without flag: %v", err)
 	}
 	if len(cfg.Escuchar) != 1 || cfg.Escuchar[0] != "127.0.0.1:2" {
-		t.Fatalf("Escuchar = %v; se esperaba [127.0.0.1:2]", cfg.Escuchar)
+		t.Fatalf("Escuchar = %v; want [127.0.0.1:2]", cfg.Escuchar)
 	}
 
-	// Arrancando de verdad, solo se usa la dirección del flag.
+	// When actually starting, only the flag's address is used.
 	ctx, cancelar := context.WithCancel(context.Background())
 	defer cancelar()
 	addrs, fin := arrancar(t, ctx, []string{"--config", ruta, "--escuchar", "127.0.0.1:0"})
 	if len(addrs) != 1 {
-		t.Fatalf("direcciones = %d; se esperaba 1", len(addrs))
+		t.Fatalf("addresses = %d; want 1", len(addrs))
 	}
 	comprobarHealthz(t, addrs[0])
 	cancelar()
@@ -154,7 +154,7 @@ func TestApagadoConSenales(t *testing.T) {
 			comprobarHealthz(t, addrs[0])
 
 			if err := syscall.Kill(os.Getpid(), sig); err != nil {
-				t.Fatalf("enviando %s: %v", nombre, err)
+				t.Fatalf("sending %s: %v", nombre, err)
 			}
 			esperarFin(t, fin)
 		})
@@ -200,14 +200,14 @@ func TestApagadoCompletaPeticionesEnCurso(t *testing.T) {
 	select {
 	case <-entro:
 	case <-time.After(tope):
-		t.Fatal("la petición no llegó al manejador")
+		t.Fatal("the request did not reach the handler")
 	}
 	cancelar()
 
-	// Mientras la petición siga en curso, servir no puede haber terminado.
+	// While the request is in flight, servir cannot have finished.
 	select {
 	case err := <-fin:
-		t.Fatalf("servir terminó con una petición en curso: %v", err)
+		t.Fatalf("servir finished with a request in flight: %v", err)
 	case <-time.After(100 * time.Millisecond):
 	}
 
@@ -215,10 +215,10 @@ func TestApagadoCompletaPeticionesEnCurso(t *testing.T) {
 	select {
 	case r := <-resp:
 		if r.err != nil || r.codigo != http.StatusOK || r.cuerpo != "ok" {
-			t.Fatalf("respuesta = %+v; se esperaba 200 «ok»", r)
+			t.Fatalf("response = %+v; want 200 \"ok\"", r)
 		}
 	case <-time.After(tope):
-		t.Fatal("la petición en curso no se completó")
+		t.Fatal("the in-flight request did not complete")
 	}
 	esperarFin(t, fin)
 }

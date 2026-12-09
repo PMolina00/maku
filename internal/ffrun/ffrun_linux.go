@@ -9,7 +9,7 @@ import (
 	"syscall"
 )
 
-// prepararCmd configura el comando para que cree un nuevo grupo de procesos en Linux.
+// prepararCmd configures the command to create a new process group on Linux.
 func prepararCmd(cmd *exec.Cmd) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
@@ -17,25 +17,25 @@ func prepararCmd(cmd *exec.Cmd) {
 	cmd.SysProcAttr.Setpgid = true
 }
 
-// aplicarPrioridad aplica los valores de nice e ionice al proceso en Linux.
+// aplicarPrioridad applies the nice and ionice values to the process on Linux.
 func aplicarPrioridad(pid int, p Prioridad) error {
 	if pid <= 0 {
 		return nil
 	}
 
-	// 1. Aplicar nice con setpriority
+	// 1. Apply nice with setpriority.
 	if err := syscall.Setpriority(syscall.PRIO_PROCESS, pid, p.Nice); err != nil {
 		if errors.Is(err, syscall.ESRCH) {
 			return nil
 		}
-		// Sin privilegios no se puede subir la prioridad por encima de la heredada (p. ej. bajo
-		// systemd con Nice=5 y nice 0 pedido): el proceso se queda con la heredada, no es un fallo.
+		// Without privileges the priority cannot be raised above the inherited one (e.g. under
+		// systemd with Nice=5 and nice 0 requested): the process keeps the inherited one, not a failure.
 		if !errors.Is(err, syscall.EACCES) && !errors.Is(err, syscall.EPERM) {
-			return fmt.Errorf("aplicando nice %d a pid %d: %w", p.Nice, pid, err)
+			return fmt.Errorf("applying nice %d to pid %d: %w", p.Nice, pid, err)
 		}
 	}
 
-	// 2. Aplicar ionice con ioprio_set si se especificó
+	// 2. Apply ionice with ioprio_set if specified.
 	if p.IOPrio != 0 {
 		_, _, errno := syscall.RawSyscall(
 			syscall.SYS_IOPRIO_SET,
@@ -47,14 +47,14 @@ func aplicarPrioridad(pid int, p Prioridad) error {
 			if errors.Is(errno, syscall.ESRCH) {
 				return nil
 			}
-			return fmt.Errorf("aplicando ionice %d a pid %d: %w", p.IOPrio, pid, errno)
+			return fmt.Errorf("applying ionice %d to pid %d: %w", p.IOPrio, pid, errno)
 		}
 	}
 
 	return nil
 }
 
-// matarGrupo mata a todo el grupo de procesos (-pid) con SIGKILL y SIGCONT.
+// matarGrupo kills the whole process group (-pid) with SIGKILL and SIGCONT.
 func matarGrupo(cmd *exec.Cmd) error {
 	if cmd == nil || cmd.Process == nil {
 		return nil
@@ -66,12 +66,12 @@ func matarGrupo(cmd *exec.Cmd) error {
 	err := syscall.Kill(-pid, syscall.SIGKILL)
 	_ = syscall.Kill(-pid, syscall.SIGCONT)
 	if err != nil && !errors.Is(err, syscall.ESRCH) {
-		return fmt.Errorf("matando grupo %d: %w", pid, err)
+		return fmt.Errorf("killing group %d: %w", pid, err)
 	}
 	return nil
 }
 
-// pausarGrupo envía SIGSTOP al grupo de procesos (-pid) en Linux.
+// pausarGrupo sends SIGSTOP to the process group (-pid) on Linux.
 func pausarGrupo(pid int) error {
 	if pid <= 0 {
 		return nil
@@ -80,12 +80,12 @@ func pausarGrupo(pid int) error {
 		if errors.Is(err, syscall.ESRCH) {
 			return nil
 		}
-		return fmt.Errorf("pausando grupo %d con SIGSTOP: %w", pid, err)
+		return fmt.Errorf("pausing group %d with SIGSTOP: %w", pid, err)
 	}
 	return nil
 }
 
-// reanudarGrupo envía SIGCONT al grupo de procesos (-pid) en Linux.
+// reanudarGrupo sends SIGCONT to the process group (-pid) on Linux.
 func reanudarGrupo(pid int) error {
 	if pid <= 0 {
 		return nil
@@ -94,12 +94,12 @@ func reanudarGrupo(pid int) error {
 		if errors.Is(err, syscall.ESRCH) {
 			return nil
 		}
-		return fmt.Errorf("reanudando grupo %d con SIGCONT: %w", pid, err)
+		return fmt.Errorf("resuming group %d with SIGCONT: %w", pid, err)
 	}
 	return nil
 }
 
-// ObtenerIOPrio consulta el valor actual de ionice del proceso vía ioprio_get.
+// ObtenerIOPrio queries the process's current ionice value via ioprio_get.
 func ObtenerIOPrio(pid int) (int, error) {
 	r1, _, errno := syscall.RawSyscall(
 		syscall.SYS_IOPRIO_GET,
@@ -108,7 +108,7 @@ func ObtenerIOPrio(pid int) (int, error) {
 		0,
 	)
 	if errno != 0 {
-		return 0, fmt.Errorf("consultando ioprio_get para pid %d: %w", pid, errno)
+		return 0, fmt.Errorf("querying ioprio_get for pid %d: %w", pid, errno)
 	}
 	return int(r1), nil
 }

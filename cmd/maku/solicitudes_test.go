@@ -15,18 +15,18 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// aceptSolStore abre un store real en un directorio temporal.
+// aceptSolStore opens a real store in a temporary directory.
 func aceptSolStore(t *testing.T) *store.Store {
 	t.Helper()
 	st, err := store.Abrir(filepath.Join(t.TempDir(), "maku.db"))
 	if err != nil {
-		t.Fatalf("abriendo el store: %v", err)
+		t.Fatalf("opening the store: %v", err)
 	}
 	t.Cleanup(func() { st.Cerrar() })
 	return st
 }
 
-// aceptSolCfg devuelve una configuración con solo los campos de arr indicados.
+// aceptSolCfg returns a configuration with only the given arr fields.
 func aceptSolCfg(radarrURL, radarrClave, sonarrURL, sonarrClave string) *config.Config {
 	return &config.Config{
 		RadarrURL: radarrURL, RadarrClave: radarrClave,
@@ -34,15 +34,15 @@ func aceptSolCfg(radarrURL, radarrClave, sonarrURL, sonarrClave string) *config.
 	}
 }
 
-// CA-2: sin TMDB el servicio es nil y se registra un único aviso.
-func TestAceptacionSolicitudesSinTMDB(t *testing.T) {
+// without TMDB the service is nil and a single warning is logged.
+func TestSolicitudesSinTMDB(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	cfg := aceptSolCfg("http://127.0.0.1:1", "k", "http://127.0.0.1:1", "k")
 
 	svc := construirSolicitudes(cfg, aceptSolStore(t), nil, logger)
 	if svc != nil {
-		t.Fatal("con TMDB sin configurar se esperaba un servicio nil")
+		t.Fatal("with TMDB unconfigured a nil service was expected")
 	}
 	var avisos []string
 	for _, l := range strings.Split(buf.String(), "\n") {
@@ -51,70 +51,70 @@ func TestAceptacionSolicitudesSinTMDB(t *testing.T) {
 		}
 	}
 	if len(avisos) != 1 {
-		t.Fatalf("avisos = %d; se esperaba 1. Log: %q", len(avisos), buf.String())
+		t.Fatalf("warnings = %d; want 1. Log: %q", len(avisos), buf.String())
 	}
-	if !strings.Contains(strings.ToLower(avisos[0]), "solicitud") {
-		t.Fatalf("el aviso no habla de las solicitudes: %q", avisos[0])
+	if !strings.Contains(strings.ToLower(avisos[0]), "request") {
+		t.Fatalf("the warning does not mention requests: %q", avisos[0])
 	}
 }
 
-// CA-3: Disponibilidad según qué cliente arr está configurado.
-func TestAceptacionSolicitudesDisponibilidad(t *testing.T) {
+// Disponibilidad depends on which arr client is configured.
+func TestSolicitudesDisponibilidad(t *testing.T) {
 	casos := []struct {
 		nombre          string
 		cfg             *config.Config
 		pelicula, serie bool
 	}{
-		{"solo radarr", aceptSolCfg("http://radarr.test", "k", "", ""), true, false},
-		{"solo sonarr", aceptSolCfg("", "", "http://sonarr.test", "k"), false, true},
-		{"ambos", aceptSolCfg("http://radarr.test", "k", "http://sonarr.test", "k"), true, true},
-		{"ninguno", aceptSolCfg("", "", "", ""), false, false},
+		{"radarr only", aceptSolCfg("http://radarr.test", "k", "", ""), true, false},
+		{"sonarr only", aceptSolCfg("", "", "http://sonarr.test", "k"), false, true},
+		{"both", aceptSolCfg("http://radarr.test", "k", "http://sonarr.test", "k"), true, true},
+		{"none", aceptSolCfg("", "", "", ""), false, false},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
 			svc := construirSolicitudes(c.cfg, aceptSolStore(t), meta.Nuevo("clave", "es-MX"), slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
 			if svc == nil {
-				t.Fatal("con TMDB configurado se esperaba un servicio no nil")
+				t.Fatal("with TMDB configured a non-nil service was expected")
 			}
 			if got := svc.Disponibilidad("movie"); got != c.pelicula {
-				t.Errorf("Disponibilidad(movie) = %v; se esperaba %v", got, c.pelicula)
+				t.Errorf("Disponibilidad(movie) = %v; want %v", got, c.pelicula)
 			}
 			if got := svc.Disponibilidad("show"); got != c.serie {
-				t.Errorf("Disponibilidad(show) = %v; se esperaba %v", got, c.serie)
+				t.Errorf("Disponibilidad(show) = %v; want %v", got, c.serie)
 			}
 		})
 	}
 }
 
-// CA-4: con url o api_key incompletos el cliente no se construye (interfaz nula, no puntero nil dentro).
-// Si se colara un *arr.Radarr/*arr.Sonarr nil en la interfaz, Disponibilidad daría true.
-func TestAceptacionSolicitudesClienteIncompleto(t *testing.T) {
+// with an incomplete url or api_key the client is not built (nil interface, not a nil pointer inside).
+// If a nil *arr.Radarr/*arr.Sonarr slipped into the interface, Disponibilidad would be true.
+func TestSolicitudesClienteIncompleto(t *testing.T) {
 	casos := []struct {
 		nombre, url, clave string
 	}{
-		{"solo url", "http://arr.test", ""},
-		{"solo api_key", "", "k"},
-		{"ninguno", "", ""},
+		{"url only", "http://arr.test", ""},
+		{"api_key only", "", "k"},
+		{"none", "", ""},
 	}
 	for _, c := range casos {
 		t.Run(c.nombre, func(t *testing.T) {
 			cfg := aceptSolCfg(c.url, c.clave, c.url, c.clave)
 			svc := construirSolicitudes(cfg, aceptSolStore(t), meta.Nuevo("clave", "es-MX"), slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
 			if svc == nil {
-				t.Fatal("con TMDB configurado se esperaba un servicio no nil")
+				t.Fatal("with TMDB configured a non-nil service was expected")
 			}
 			if svc.Disponibilidad("movie") {
-				t.Error("Radarr incompleto: Disponibilidad(movie) debería ser false")
+				t.Error("incomplete Radarr: Disponibilidad(movie) should be false")
 			}
 			if svc.Disponibilidad("show") {
-				t.Error("Sonarr incompleto: Disponibilidad(show) debería ser false")
+				t.Error("incomplete Sonarr: Disponibilidad(show) should be false")
 			}
 		})
 	}
 }
 
-// CA-5: construir el servicio no hace ninguna petición a Radarr ni a Sonarr.
-func TestAceptacionSolicitudesNoContactaConArr(t *testing.T) {
+// building the service makes no request to Radarr or Sonarr.
+func TestSolicitudesNoContactaConArr(t *testing.T) {
 	var peticiones atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		peticiones.Add(1)
@@ -125,9 +125,9 @@ func TestAceptacionSolicitudesNoContactaConArr(t *testing.T) {
 	cfg := aceptSolCfg(srv.URL, "k", srv.URL, "k")
 	svc := construirSolicitudes(cfg, aceptSolStore(t), meta.Nuevo("clave", "es-MX"), slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil)))
 	if svc == nil {
-		t.Fatal("se esperaba un servicio no nil")
+		t.Fatal("a non-nil service was expected")
 	}
 	if n := peticiones.Load(); n != 0 {
-		t.Fatalf("peticiones a Radarr/Sonarr = %d; se esperaban 0", n)
+		t.Fatalf("requests to Radarr/Sonarr = %d; want 0", n)
 	}
 }

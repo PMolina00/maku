@@ -16,7 +16,7 @@ func esperarCanal(t *testing.T, c <-chan struct{}) {
 	select {
 	case <-c:
 	case <-time.After(10 * time.Second):
-		t.Fatal("tiempo agotado esperando")
+		t.Fatal("timed out waiting")
 	}
 }
 
@@ -35,7 +35,7 @@ func TestServicioEscaneaYGuarda(t *testing.T) {
 	cancelar()
 	s.Esperar()
 	if n := cuenta(t, st, "file"); n != 3 {
-		t.Fatalf("files en la base: %d, quería 3", n)
+		t.Fatalf("files in the database: %d, want 3", n)
 	}
 }
 
@@ -59,15 +59,15 @@ func TestServicioNoSolapaEscaneos(t *testing.T) {
 	s.Pedir()
 	esperarCanal(t, entra)
 	for i := 0; i < 5; i++ {
-		s.Pedir() // con uno en curso solo queda uno pendiente
+		s.Pedir() // with one running, only one stays pending
 	}
 	libera <- struct{}{}
-	esperarCanal(t, entra) // el pendiente arranca tras terminar el primero
+	esperarCanal(t, entra) // the pending one starts after the first finishes
 	libera <- struct{}{}
 	cancelar()
 	s.Esperar()
 	if maximo.Load() != 1 || total.Load() != 2 {
-		t.Fatalf("concurrencia máxima %d, ejecuciones %d; quería 1 y 2", maximo.Load(), total.Load())
+		t.Fatalf("max concurrency %d, runs %d; want 1 and 2", maximo.Load(), total.Load())
 	}
 }
 

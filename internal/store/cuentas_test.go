@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// CA-5: borrar una cuenta quita sus perfiles y progreso y deja intacta la otra.
+// Deleting an account removes its profiles and progress and leaves the other account intact.
 func TestBorrarCuentaConProgreso(t *testing.T) {
 	s := abrirTemp(t)
 	lib := ok(s.InsertarLibrary(Library{Kind: "movies", Root: "/m"}))
@@ -24,7 +24,7 @@ func TestBorrarCuentaConProgreso(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, hay, err := s.CuentaPorID(a); hay || err != nil {
-		t.Errorf("la cuenta sigue: %v, %v", hay, err)
+		t.Errorf("account still exists: %v, %v", hay, err)
 	}
 	var perfiles, progresos int
 	if err := s.db.QueryRow(`SELECT COUNT(*) FROM profile WHERE cuenta_id = ?`, a).Scan(&perfiles); err != nil {
@@ -34,22 +34,22 @@ func TestBorrarCuentaConProgreso(t *testing.T) {
 		t.Fatal(err)
 	}
 	if perfiles != 0 || progresos != 1 {
-		t.Errorf("perfiles de la borrada = %d, progresos totales = %d; quería 0 y 1", perfiles, progresos)
+		t.Errorf("profiles of the deleted account = %d, total progress rows = %d; want 0 and 1", perfiles, progresos)
 	}
 	if _, hay, _ := s.CuentaPorID(b); !hay {
-		t.Error("la otra cuenta debería seguir")
+		t.Error("the other account should remain")
 	}
 }
 
-// Usuario repetido con otras mayúsculas: error y sin cambios en cuentas ni perfiles.
+// Duplicate username with different case: error and no change to accounts or profiles.
 func TestCrearCuentaRepetidaSinMayusculas(t *testing.T) {
 	s := abrirTemp(t)
 	ok(s.CrearCuenta(Cuenta{Usuario: "Ana", Hash: "h", Rol: "usuario", Activa: true}))
 	_, err := s.CrearCuenta(Cuenta{Usuario: "ANA", Hash: "h", Rol: "usuario", Activa: true})
 	if !errors.Is(err, ErrUsuarioRepetido) {
-		t.Fatalf("err = %v, quería ErrUsuarioRepetido", err)
+		t.Fatalf("err = %v, want ErrUsuarioRepetido", err)
 	}
 	if n := len(ok(s.ListarCuentas())); n != 1 {
-		t.Errorf("cuentas = %d, quería 1", n)
+		t.Errorf("accounts = %d, want 1", n)
 	}
 }

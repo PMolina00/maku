@@ -22,13 +22,13 @@ func TestTitulosLista(t *testing.T) {
 	}
 	ls, err := s.TitulosLista()
 	if err != nil || len(ls) != 2 {
-		t.Fatalf("lista: %v %v", ls, err)
+		t.Fatalf("list: %v %v", ls, err)
 	}
 	a, l := ls[0], ls[1]
 	if a.Nombre != "Akira ES" || a.Base != "akira" || !a.Poster || a.Nota != 8.1 || a.Generos != "Animación, Ciencia ficción" || a.Alta != 300 {
-		t.Errorf("película: %+v", a)
+		t.Errorf("movie: %+v", a)
 	}
 	if l.Nombre != "lain" || l.Poster || l.Alta != 200 {
-		t.Errorf("serie: %+v", l)
+		t.Errorf("show: %+v", l)
 	}
 }

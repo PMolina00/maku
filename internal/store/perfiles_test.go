@@ -11,7 +11,7 @@ func cuentaDePrueba(t *testing.T, s *Store, usuario string) int64 {
 	return ok(s.CrearCuenta(Cuenta{Usuario: usuario, Hash: "h", Rol: "usuario", Activa: true}))
 }
 
-// CA-2: crear, consultar, listar y editar.
+// Create, query, list and edit.
 func TestPerfilesCrudBasico(t *testing.T) {
 	s := abrirTemp(t)
 	a := cuentaDePrueba(t, s, "ana")
@@ -24,7 +24,7 @@ func TestPerfilesCrudBasico(t *testing.T) {
 		t.Fatalf("PerfilDe = %+v, %v, %v", p, hay, err)
 	}
 	if _, hay, err := s.PerfilDe(9999); hay || err != nil {
-		t.Errorf("PerfilDe inexistente = %v, %v", hay, err)
+		t.Errorf("PerfilDe missing = %v, %v", hay, err)
 	}
 	lista := ok(s.PerfilesDe(a))
 	if len(lista) != 2 || lista[0].Nombre != "ana" || lista[1].ID != id {
@@ -34,14 +34,14 @@ func TestPerfilesCrudBasico(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p, _, _ := s.PerfilDe(id); p.Nombre != "niños" || p.Color != "verde" {
-		t.Errorf("tras editar = %+v", p)
+		t.Errorf("after edit = %+v", p)
 	}
 	if err := s.EditarPerfil(9999, "x", ""); err == nil {
-		t.Error("editar un id inexistente debería fallar")
+		t.Error("editing a missing id should fail")
 	}
 }
 
-// CA-3 (parte): el séptimo perfil se rechaza.
+// The seventh profile is rejected.
 func TestCrearPerfilLimite(t *testing.T) {
 	s := abrirTemp(t)
 	a := cuentaDePrueba(t, s, "ana")
@@ -49,27 +49,27 @@ func TestCrearPerfilLimite(t *testing.T) {
 		ok(s.CrearPerfil(a, n, ""))
 	}
 	if _, err := s.CrearPerfil(a, "p7", ""); !errors.Is(err, ErrDemasiadosPerfiles) {
-		t.Fatalf("err = %v, quería ErrDemasiadosPerfiles", err)
+		t.Fatalf("err = %v, want ErrDemasiadosPerfiles", err)
 	}
 	if n := len(ok(s.PerfilesDe(a))); n != 6 {
-		t.Errorf("perfiles = %d, quería 6", n)
+		t.Errorf("profiles = %d, want 6", n)
 	}
 }
 
-// CA-1/CA-3: no se puede borrar el último perfil.
+// The last profile cannot be deleted.
 func TestBorrarUltimoPerfil(t *testing.T) {
 	s := abrirTemp(t)
 	a := cuentaDePrueba(t, s, "ana")
 	unico := ok(s.PerfilesDe(a))[0].ID
 	if err := s.BorrarPerfil(unico); !errors.Is(err, ErrUltimoPerfil) {
-		t.Fatalf("err = %v, quería ErrUltimoPerfil", err)
+		t.Fatalf("err = %v, want ErrUltimoPerfil", err)
 	}
 	if _, hay, _ := s.PerfilDe(unico); !hay {
-		t.Error("el perfil no debería haberse borrado")
+		t.Error("the profile should not have been deleted")
 	}
 }
 
-// CA-5: borrar un perfil borra su progreso y no toca otros perfiles ni cuentas.
+// Deleting a profile deletes its progress and leaves other profiles and accounts alone.
 func TestBorrarPerfilConProgreso(t *testing.T) {
 	s := abrirTemp(t)
 	a := cuentaDePrueba(t, s, "ana")
@@ -95,7 +95,7 @@ func TestBorrarPerfilConProgreso(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, hay, _ := s.PerfilDe(p1); hay {
-		t.Error("PerfilDe(p1) debería devolver false")
+		t.Error("PerfilDe(p1) should return false")
 	}
 	var n1, n2 int
 	for p, n := range map[int64]*int{p1: &n1, p2: &n2} {
@@ -104,14 +104,14 @@ func TestBorrarPerfilConProgreso(t *testing.T) {
 		}
 	}
 	if n1 != 0 || n2 != 1 {
-		t.Errorf("progreso p1 = %d, p2 = %d; quería 0 y 1", n1, n2)
+		t.Errorf("progress p1 = %d, p2 = %d; want 0 and 1", n1, n2)
 	}
 	if despues := ok(s.PerfilesDe(b)); !reflect.DeepEqual(antes, despues) {
-		t.Errorf("perfiles de b cambiaron: %+v -> %+v", antes, despues)
+		t.Errorf("b's profiles changed: %+v -> %+v", antes, despues)
 	}
 }
 
-// CA-4: validación del nombre al crear y editar.
+// Name validation on create and edit.
 func TestNombrePerfil(t *testing.T) {
 	s := abrirTemp(t)
 	a := cuentaDePrueba(t, s, "ana")
@@ -143,6 +143,6 @@ func TestNombrePerfil(t *testing.T) {
 		}
 	}
 	if n := len(ok(s.PerfilesDe(a))); n != 2 {
-		t.Errorf("perfiles de a = %d, quería 2", n)
+		t.Errorf("a's profiles = %d, want 2", n)
 	}
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// dispAlm es un almacén en memoria con una solicitud enviada de la película 100.
+// dispAlm is an in-memory store with one submitted request for movie 100.
 type dispAlm struct {
 	estado  string
 	errList error
@@ -47,7 +47,7 @@ func (dispCat) IDsExternos(context.Context, string, int64) (string, int64, error
 	return "", 0, nil
 }
 
-// CA-4: tras la identificación la solicitud enviada pasa a disponible; con servicio nil solo se identifica.
+// after identification the submitted request becomes available; with a nil service it only identifies.
 func TestEncadenarDisponibles(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
 	alm := &dispAlm{estado: "enviada"}
@@ -56,24 +56,24 @@ func TestEncadenarDisponibles(t *testing.T) {
 
 	encadenarDisponibles(previa, solicitud.Nuevo(alm, dispCat{}, nil, nil), logger)(context.Background())
 	if !identificado || alm.estado != "disponible" {
-		t.Fatalf("identificado = %v, estado = %q; quería true y disponible", identificado, alm.estado)
+		t.Fatalf("identified = %v, state = %q; want true and disponible", identificado, alm.estado)
 	}
 
 	identificado = false
 	encadenarDisponibles(previa, nil, logger)(context.Background())
 	if !identificado {
-		t.Fatal("con servicio nil no se ejecutó la identificación")
+		t.Fatal("with a nil service identification did not run")
 	}
 }
 
-// CA-5: un fallo del almacén se registra y no se propaga.
+// a store failure is logged and not propagated.
 func TestEncadenarDisponiblesRegistraError(t *testing.T) {
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&buf, nil))
-	alm := &dispAlm{errList: errors.New("fallo simulado")}
+	alm := &dispAlm{errList: errors.New("simulated failure")}
 
 	encadenarDisponibles(func(context.Context) {}, solicitud.Nuevo(alm, dispCat{}, nil, nil), logger)(context.Background())
-	if !strings.Contains(buf.String(), "fallo simulado") {
-		t.Fatalf("el log no contiene el error: %q", buf.String())
+	if !strings.Contains(buf.String(), "simulated failure") {
+		t.Fatalf("the log does not contain the error: %q", buf.String())
 	}
 }

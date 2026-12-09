@@ -1,5 +1,5 @@
-// Package config carga la configuración de maku desde un archivo YAML opcional
-// y variables de entorno MAKU_*, que tienen prioridad sobre el archivo.
+// Package config loads maku's configuration from an optional YAML file
+// and MAKU_* environment variables, which take precedence over the file.
 package config
 
 import (
@@ -12,18 +12,18 @@ import (
 	"time"
 )
 
-// EscucharPorDefecto es la dirección de escucha si no se configura otra.
-// Nunca debe ser 0.0.0.0.
+// EscucharPorDefecto is the listen address when none is configured.
+// It must never be 0.0.0.0.
 const EscucharPorDefecto = "127.0.0.1:8097"
 
-// Errores base para poder comprobarlos con errors.Is.
+// Base errors, so they can be checked with errors.Is.
 var (
-	ErrSinRaices     = errors.New("no hay ninguna raíz de biblioteca configurada")
-	ErrRaizNoExiste  = errors.New("la raíz de biblioteca no existe")
-	ErrRaizNoCarpeta = errors.New("la raíz de biblioteca no es una carpeta")
+	ErrSinRaices     = errors.New("no library root is configured")
+	ErrRaizNoExiste  = errors.New("the library root does not exist")
+	ErrRaizNoCarpeta = errors.New("the library root is not a directory")
 )
 
-// Config es la configuración completa del servicio.
+// Config is the service's full configuration.
 type Config struct {
 	Raices   []string `yaml:"raices"`
 	Escuchar []string `yaml:"escuchar"`
@@ -32,10 +32,10 @@ type Config struct {
 	DirDatos string   `yaml:"dir_datos"`
 	DirCache string   `yaml:"dir_cache"`
 
-	// PasswordHash es el hash bcrypt de la contraseña única (auth.password_hash).
+	// PasswordHash is the bcrypt hash used to seed the admin account (auth.password_hash).
 	PasswordHash string `yaml:"auth.password_hash"`
 
-	// Límites (arquitectura §8).
+	// Limits.
 	MaxSesiones         int           `yaml:"max_sesiones"`
 	MaxTrabajosFondo    int           `yaml:"max_trabajos_fondo"`
 	SesionInactiva      time.Duration `yaml:"sesion_inactiva"`
@@ -45,21 +45,21 @@ type Config struct {
 	NiceFondo           int           `yaml:"nice_fondo"`
 	HilosAudio          int           `yaml:"hilos_audio"`
 
-	// ScanIntervalo es cada cuánto se reescanea la biblioteca (scan.intervalo); 0 lo desactiva.
+	// ScanIntervalo is how often the library is rescanned (scan.intervalo); 0 disables it.
 	ScanIntervalo time.Duration `yaml:"scan.intervalo"`
 
-	// ScanToken (scan.token) permite a Sonarr/Radarr llamar a POST /api/scan sin sesión; vacío lo desactiva.
+	// ScanToken (scan.token) lets Sonarr/Radarr call POST /api/scan without a session; empty disables it.
 	ScanToken string `yaml:"scan.token"`
 
-	// OptimizarMax es el tope de la caché de vídeos optimizados (optimizar.max); OptimizarAuto activa la generación automática (uso en M-23b).
+	// OptimizarMax is the cap of the optimized-video cache (optimizar.max); OptimizarAuto enables automatic generation.
 	OptimizarMax  int64 `yaml:"optimizar.max"`
 	OptimizarAuto bool  `yaml:"optimizar.auto"`
 
-	// TMDBClave (tmdb.api_key, API Key v3) activa metadatos y pósters; vacía los desactiva. TMDBIdioma es el idioma preferido.
+	// TMDBClave (tmdb.api_key, API Key v3) enables metadata and posters; empty disables them. TMDBIdioma is the preferred language.
 	TMDBClave  string `yaml:"tmdb.api_key"`
 	TMDBIdioma string `yaml:"tmdb.idioma"`
 
-	// Acceso a Radarr y Sonarr; todo vacío desactiva la integración. Perfil y raíz son opcionales.
+	// Radarr and Sonarr access; leaving everything empty disables the integration. Profile and root are optional.
 	RadarrURL    string `yaml:"radarr.url"`
 	RadarrClave  string `yaml:"radarr.api_key"`
 	RadarrPerfil string `yaml:"radarr.perfil_calidad"`
@@ -70,12 +70,12 @@ type Config struct {
 	SonarrRaiz   string `yaml:"sonarr.carpeta_raiz"`
 }
 
-// ScanTokenMinimo es la longitud mínima de scan.token.
+// ScanTokenMinimo is the minimum length of scan.token.
 const ScanTokenMinimo = 16
 
 const gib = int64(1) << 30
 
-// porDefecto devuelve la configuración con los valores de arquitectura §8.
+// porDefecto returns the configuration with the default values.
 func porDefecto() Config {
 	return Config{
 		Escuchar:            []string{EscucharPorDefecto},
@@ -98,18 +98,18 @@ func porDefecto() Config {
 	}
 }
 
-// Cargar lee el YAML de ruta (si no está vacía), aplica las variables MAKU_*,
-// rellena los valores por defecto y valida el resultado.
+// Cargar reads the YAML at ruta (if not empty), applies the MAKU_* variables,
+// fills in the defaults and validates the result.
 func Cargar(ruta string) (*Config, error) {
 	cfg := porDefecto()
 
 	if ruta != "" {
 		datos, err := os.ReadFile(ruta)
 		if err != nil {
-			return nil, fmt.Errorf("leyendo el archivo de configuración %q: %w", ruta, err)
+			return nil, fmt.Errorf("reading configuration file %q: %w", ruta, err)
 		}
 		if err := interpretarYAML(datos, &cfg); err != nil {
-			return nil, fmt.Errorf("interpretando el archivo de configuración %q: %w", ruta, err)
+			return nil, fmt.Errorf("parsing configuration file %q: %w", ruta, err)
 		}
 	}
 
@@ -127,10 +127,10 @@ func Cargar(ruta string) (*Config, error) {
 	return &cfg, nil
 }
 
-// validar comprueba que haya raíces y que existan.
+// validar checks the configuration, including that the library roots exist.
 func (c *Config) validar() error {
 	if c.ScanToken != "" && len(c.ScanToken) < ScanTokenMinimo {
-		return fmt.Errorf("configuración no válida: scan.token debe tener al menos %d caracteres (genera uno con «openssl rand -hex 24»)", ScanTokenMinimo)
+		return fmt.Errorf("invalid configuration: scan.token must be at least %d characters long (generate one with \"openssl rand -hex 24\")", ScanTokenMinimo)
 	}
 	if err := validarServicio("radarr", c.RadarrURL, c.RadarrClave); err != nil {
 		return err
@@ -139,48 +139,48 @@ func (c *Config) validar() error {
 		return err
 	}
 	if c.CacheSegmentosMax < CacheSegmentosMinimo {
-		return fmt.Errorf("configuración no válida: cache.max_segmentos debe ser al menos 100MB (es %d bytes)", c.CacheSegmentosMax)
+		return fmt.Errorf("invalid configuration: cache.max_segmentos must be at least 100MB (it is %d bytes)", c.CacheSegmentosMax)
 	}
 	if len(c.Raices) == 0 {
-		return fmt.Errorf("configuración no válida: %w", ErrSinRaices)
+		return fmt.Errorf("invalid configuration: %w", ErrSinRaices)
 	}
 	for _, r := range c.Raices {
 		info, err := os.Stat(r)
 		if err != nil {
 			if errors.Is(err, os.ErrNotExist) {
-				return fmt.Errorf("configuración no válida: %w: %s", ErrRaizNoExiste, r)
+				return fmt.Errorf("invalid configuration: %w: %s", ErrRaizNoExiste, r)
 			}
-			return fmt.Errorf("comprobando la raíz de biblioteca %q: %w", r, err)
+			return fmt.Errorf("checking library root %q: %w", r, err)
 		}
 		if !info.IsDir() {
-			return fmt.Errorf("configuración no válida: %w: %s", ErrRaizNoCarpeta, r)
+			return fmt.Errorf("invalid configuration: %w: %s", ErrRaizNoCarpeta, r)
 		}
 	}
 	return nil
 }
 
-// validarServicio comprueba que url y api_key de un servicio vayan juntas y que la url sea http(s) con host.
+// validarServicio checks that a service's url and api_key come together and that the url is http(s) with a host.
 func validarServicio(nombre, direccion, clave string) error {
 	if direccion == "" && clave == "" {
 		return nil
 	}
 	if direccion == "" {
-		return fmt.Errorf("configuración no válida: %s.api_key requiere %s.url", nombre, nombre)
+		return fmt.Errorf("invalid configuration: %s.api_key requires %s.url", nombre, nombre)
 	}
 	if clave == "" {
-		return fmt.Errorf("configuración no válida: %s.url requiere %s.api_key", nombre, nombre)
+		return fmt.Errorf("invalid configuration: %s.url requires %s.api_key", nombre, nombre)
 	}
 	u, err := url.Parse(direccion)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Errorf("configuración no válida: %s.url debe ser una dirección http o https con host (es %q)", nombre, direccion)
+		return fmt.Errorf("invalid configuration: %s.url must be an http or https address with a host (it is %q)", nombre, direccion)
 	}
 	return nil
 }
 
-// CacheSegmentosMinimo es el tope mínimo aceptado para la caché de segmentos (100 MB).
+// CacheSegmentosMinimo is the minimum accepted cap for the segment cache (100 MB).
 const CacheSegmentosMinimo = 100 << 20
 
-// parseTamano convierte "2GB", "500MB", "1.5GB", "512KB" o bytes sin sufijo en bytes.
+// parseTamano converts "2GB", "500MB", "1.5GB", "512KB" or suffixless bytes into bytes.
 func parseTamano(s string) (int64, error) {
 	t := strings.ToUpper(strings.TrimSpace(s))
 	mult := int64(1)
@@ -192,12 +192,12 @@ func parseTamano(s string) (int64, error) {
 	}
 	f, err := strconv.ParseFloat(t, 64)
 	if err != nil || f <= 0 {
-		return 0, fmt.Errorf("tamaño no válido (use p. ej. 2GB o 500MB)")
+		return 0, fmt.Errorf("invalid size (use e.g. 2GB or 500MB)")
 	}
 	return int64(f * float64(mult)), nil
 }
 
-// quitarComentario elimina un comentario "#" final fuera de comillas.
+// quitarComentario removes a trailing "#" comment outside quotes.
 func quitarComentario(s string) string {
 	var comilla rune
 	for i, r := range s {
@@ -215,7 +215,7 @@ func quitarComentario(s string) string {
 	return strings.TrimSpace(s)
 }
 
-// sinComillas quita un par de comillas simples o dobles que rodee al valor.
+// sinComillas strips a pair of single or double quotes surrounding the value.
 func sinComillas(s string) string {
 	s = strings.TrimSpace(s)
 	if len(s) >= 2 && (s[0] == '"' || s[0] == '\'') && s[len(s)-1] == s[0] {
@@ -229,8 +229,8 @@ func sinComillas(s string) string {
 	return s
 }
 
-// interpretarYAML lee el subconjunto de YAML que usa maku: pares clave: valor,
-// listas en línea ([a, b]) y listas en bloque (- a), con comentarios.
+// interpretarYAML reads the YAML subset maku uses: key: value pairs,
+// inline lists ([a, b]) and block lists (- a), with comments.
 func interpretarYAML(datos []byte, c *Config) error {
 	var claveBloque string
 	enBloque := map[string][]string{}
@@ -243,7 +243,7 @@ func interpretarYAML(datos []byte, c *Config) error {
 		}
 		if t == "-" || strings.HasPrefix(t, "- ") {
 			if claveBloque == "" {
-				return fmt.Errorf("línea %d: elemento de lista sin clave", n+1)
+				return fmt.Errorf("line %d: list item without a key", n+1)
 			}
 			item := sinComillas(quitarComentario(strings.TrimPrefix(t, "-")))
 			if item != "" {
@@ -253,7 +253,7 @@ func interpretarYAML(datos []byte, c *Config) error {
 		}
 		clave, valor, ok := strings.Cut(t, ":")
 		if !ok {
-			return fmt.Errorf("línea %d: se esperaba «clave: valor»", n+1)
+			return fmt.Errorf("line %d: expected \"key: value\"", n+1)
 		}
 		clave = strings.TrimSpace(clave)
 		valor = quitarComentario(valor)
@@ -271,12 +271,12 @@ func interpretarYAML(datos []byte, c *Config) error {
 				}
 			}
 			if err := asignarLista(c, clave, items); err != nil {
-				return fmt.Errorf("línea %d: %w", n+1, err)
+				return fmt.Errorf("line %d: %w", n+1, err)
 			}
 			continue
 		}
 		if err := asignarEscalar(c, clave, sinComillas(valor)); err != nil {
-			return fmt.Errorf("línea %d: %w", n+1, err)
+			return fmt.Errorf("line %d: %w", n+1, err)
 		}
 	}
 	for clave, items := range enBloque {
@@ -294,7 +294,7 @@ func asignarLista(c *Config, clave string, items []string) error {
 	case "escuchar":
 		c.Escuchar = items
 	default:
-		return fmt.Errorf("la clave %q no es una lista conocida", clave)
+		return fmt.Errorf("key %q is not a known list", clave)
 	}
 	return nil
 }
@@ -325,37 +325,37 @@ func asignarEscalar(c *Config, clave, v string) error {
 	case enteros[clave] != nil:
 		n, err := strconv.Atoi(v)
 		if err != nil {
-			return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+			return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 		}
 		*enteros[clave] = n
 	case grandes[clave] != nil:
 		n, err := strconv.ParseInt(v, 10, 64)
 		if err != nil {
-			return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+			return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 		}
 		*grandes[clave] = n
 	case clave == "optimizar.auto":
 		b, err := strconv.ParseBool(v)
 		if err != nil {
-			return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+			return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 		}
 		c.OptimizarAuto = b
 	case clave == "optimizar.max":
 		n, err := parseTamano(v)
 		if err != nil {
-			return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+			return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 		}
 		c.OptimizarMax = n
 	case clave == "cache.max_segmentos":
 		n, err := parseTamano(v)
 		if err != nil {
-			return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+			return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 		}
 		c.CacheSegmentosMax = n
 	case clave == "sesion_inactiva" || clave == "scan.intervalo":
 		d, err := time.ParseDuration(v)
 		if err != nil {
-			return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+			return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 		}
 		if clave == "scan.intervalo" {
 			c.ScanIntervalo = d
@@ -363,12 +363,12 @@ func asignarEscalar(c *Config, clave, v string) error {
 			c.SesionInactiva = d
 		}
 	default:
-		return fmt.Errorf("clave desconocida %q", clave)
+		return fmt.Errorf("unknown key %q", clave)
 	}
 	return nil
 }
 
-// lista separa un valor por comas, descartando elementos vacíos.
+// lista splits a value on commas, discarding empty items.
 func lista(v string) []string {
 	var res []string
 	for _, p := range strings.Split(v, ",") {
@@ -413,7 +413,7 @@ func aplicarEntorno(c *Config) error {
 		if v, ok := os.LookupEnv(clave); ok && v != "" {
 			n, err := strconv.Atoi(v)
 			if err != nil {
-				return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+				return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 			}
 			*dst = n
 		}
@@ -427,7 +427,7 @@ func aplicarEntorno(c *Config) error {
 		if v, ok := os.LookupEnv(clave); ok && v != "" {
 			n, err := strconv.ParseInt(v, 10, 64)
 			if err != nil {
-				return fmt.Errorf("valor no válido en %s=%q: %w", clave, v, err)
+				return fmt.Errorf("invalid value in %s=%q: %w", clave, v, err)
 			}
 			*dst = n
 		}
@@ -436,7 +436,7 @@ func aplicarEntorno(c *Config) error {
 	if v, ok := os.LookupEnv("MAKU_SESION_INACTIVA"); ok && v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil {
-			return fmt.Errorf("valor no válido en MAKU_SESION_INACTIVA=%q: %w", v, err)
+			return fmt.Errorf("invalid value in MAKU_SESION_INACTIVA=%q: %w", v, err)
 		}
 		c.SesionInactiva = d
 	}

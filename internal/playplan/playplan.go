@@ -1,4 +1,4 @@
-// Package playplan decide, de forma pura, cómo se reproduce un archivo (arquitectura §2).
+// Package playplan decides, as a pure function, how a file is played.
 package playplan
 
 import (
@@ -8,15 +8,15 @@ import (
 	"github.com/PMolina00/maku/internal/store"
 )
 
-// Caps es lo que el navegador declara poder reproducir vía MSE/fMP4.
-// Claves de Video: "h264", "hevc", "hevc-10", "av1", "av1-10", "vp9" (las variantes "-10"
-// se consultan solo cuando el stream tiene 10 bits o más).
-// Claves de Audio: "aac", "opus", "flac", "mp3", "ac3", "eac3".
+// Caps is what the browser declares it can play via MSE/fMP4.
+// Video keys: "h264", "hevc", "hevc-10", "av1", "av1-10", "vp9" (the "-10" variants
+// are consulted only when the stream is 10-bit or deeper).
+// Audio keys: "aac", "opus", "flac", "mp3", "ac3", "eac3".
 type Caps struct {
 	Video, Audio map[string]bool
 }
 
-// Via es la vía de reproducción elegida.
+// Via is the chosen playback route.
 type Via string
 
 const (
@@ -25,7 +25,7 @@ const (
 	Externo Via = "externo"
 )
 
-// Accion es lo que se hace con una pista de audio.
+// Accion is what is done with an audio track.
 type Accion string
 
 const (
@@ -34,28 +34,28 @@ const (
 	AAAC   Accion = "aac"
 )
 
-// PlanAudio describe una pista de audio del archivo y su tratamiento.
+// PlanAudio describes an audio track of the file and how it is handled.
 type PlanAudio struct {
-	Idx     int // índice del stream en el archivo
+	Idx     int // stream index in the file
 	Accion  Accion
-	Codecs  string // CODECS resultante (el del destino si se transcodifica)
-	Canales int    // canales de salida
+	Codecs  string // resulting CODECS (the target's if transcoded)
+	Canales int    // output channels
 	Lang    string
-	Codec   string // códec original del stream
+	Codec   string // original codec of the stream
 	Title   string
 	Default bool
 }
 
-// Plan es la decisión de reproducción.
+// Plan is the playback decision.
 type Plan struct {
 	Via    Via
-	Video  int // índice del stream de vídeo elegido; -1 si no hay
+	Video  int // index of the chosen video stream; -1 if none
 	Codecs string
 	Audios []PlanAudio
 	Motivo string
 }
 
-// codecs reutiliza la tabla de probe; ante un error devuelve fallback.
+// codecs reuses the probe table; on error it returns fallback.
 func codecs(s store.Stream, fallback string) string {
 	c, err := probe.Codecs(probe.Stream{Codec: s.Codec, Perfil: s.Profile, Nivel: s.Level, Bits: s.BitDepth})
 	if err != nil {
@@ -64,16 +64,16 @@ func codecs(s store.Stream, fallback string) string {
 	return c
 }
 
-// clave devuelve la clave de Caps.Video del stream.
+// clave returns the stream's Caps.Video key.
 func clave(s store.Stream) string {
-	// h264-10 (Hi10P) no lo declara ningún navegador: queda como no soportado.
+	// No browser declares h264-10 (Hi10P): it stays unsupported.
 	if s.BitDepth >= 10 && (s.Codec == "av1" || s.Codec == "hevc" || s.Codec == "h264") {
 		return s.Codec + "-10"
 	}
 	return s.Codec
 }
 
-// Planificar decide la vía y la acción de cada audio. Función pura.
+// Planificar decides the route and the action for each audio. Pure function.
 func Planificar(contenedor string, streams []store.Stream, caps Caps) Plan {
 	p := Plan{Via: Externo, Video: -1}
 	var vs *store.Stream
@@ -84,12 +84,12 @@ func Planificar(contenedor string, streams []store.Stream, caps Caps) Plan {
 		}
 	}
 	if vs == nil {
-		p.Motivo = "sin vídeo: abrir en reproductor externo"
+		p.Motivo = "no video: open in an external player"
 		return p
 	}
 	p.Video = int(vs.Idx)
 	if !caps.Video[clave(*vs)] {
-		p.Motivo = "vídeo " + clave(*vs) + " no soportado: abrir en reproductor externo"
+		p.Motivo = "video " + clave(*vs) + " not supported: open in an external player"
 		return p
 	}
 	p.Codecs = codecs(*vs, "")
@@ -104,7 +104,7 @@ func Planificar(contenedor string, streams []store.Stream, caps Caps) Plan {
 		copiable := s.Codec == "aac" || (caps.Audio[s.Codec] && (s.Codec == "opus" || s.Codec == "flac" ||
 			s.Codec == "mp3" || s.Codec == "ac3" || s.Codec == "eac3"))
 		if !copiable {
-			// FLAC en fMP4 admite hasta 8 canales; con más se reduce a estéreo AAC.
+			// FLAC in fMP4 supports up to 8 channels; with more it is reduced to stereo AAC.
 			if caps.Audio["flac"] && s.Channels <= 8 {
 				a.Accion, a.Codecs, transcodifica = AFLAC, "fLaC", "FLAC"
 			} else {

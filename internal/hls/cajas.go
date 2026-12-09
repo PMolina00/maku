@@ -6,32 +6,32 @@ import (
 	"fmt"
 )
 
-// caja es una caja MP4 dentro de un búfer: tipo y posiciones de inicio, cuerpo y fin.
+// caja is an MP4 box inside a buffer: type and start, body and end positions.
 type caja struct {
 	tipo             string
 	ini, cuerpo, fin int
 }
 
-// cajas recorre las cajas hermanas de b. Soporta tamaño de 64 bits; el tamaño 0 (hasta el final)
-// se acepta como cierre del búfer.
+// cajas walks the sibling boxes of b. It supports 64-bit sizes; size 0 (to the end)
+// is accepted as closing the buffer.
 func cajas(b []byte) ([]caja, error) {
 	var cs []caja
 	for pos := 0; pos < len(b); {
 		if len(b)-pos < 8 {
-			return nil, fmt.Errorf("caja truncada en %d", pos)
+			return nil, fmt.Errorf("truncated box at %d", pos)
 		}
 		tam, cab := uint64(binary.BigEndian.Uint32(b[pos:])), 8
 		switch tam {
 		case 1:
 			if len(b)-pos < 16 {
-				return nil, fmt.Errorf("caja de 64 bits truncada en %d", pos)
+				return nil, fmt.Errorf("truncated 64-bit box at %d", pos)
 			}
 			tam, cab = binary.BigEndian.Uint64(b[pos+8:]), 16
 		case 0:
 			tam = uint64(len(b) - pos)
 		}
 		if tam < uint64(cab) || tam > uint64(len(b)-pos) {
-			return nil, fmt.Errorf("tamaño de caja %d inválido en %d", tam, pos)
+			return nil, fmt.Errorf("invalid box size %d at %d", tam, pos)
 		}
 		cs = append(cs, caja{string(b[pos+4 : pos+8]), pos, pos + cab, pos + int(tam)})
 		pos += int(tam)
@@ -39,7 +39,7 @@ func cajas(b []byte) ([]caja, error) {
 	return cs, nil
 }
 
-// hijos devuelve los cuerpos de las cajas hermanas de b con el tipo dado (comparten memoria).
+// hijos returns the bodies of the sibling boxes of b with the given type (they share memory).
 func hijos(b []byte, tipo string) ([][]byte, error) {
 	cs, err := cajas(b)
 	if err != nil {
@@ -54,12 +54,12 @@ func hijos(b []byte, tipo string) ([][]byte, error) {
 	return r, nil
 }
 
-// SepararInit divide un MP4 fragmentado autónomo en la cabecera (ftyp + moov, en su orden) y el
-// resto (styp/sidx/moof/mdat...). Ambos son subrebanadas de mp4: no se copia nada.
+// SepararInit splits a self-contained fragmented MP4 into the header (ftyp + moov, in that order) and
+// the rest (styp/sidx/moof/mdat...). Both are subslices of mp4: nothing is copied.
 func SepararInit(mp4 []byte) (init, resto []byte, err error) {
 	cs, err := cajas(mp4)
 	if err != nil {
-		return nil, nil, fmt.Errorf("separar init: %w", err)
+		return nil, nil, fmt.Errorf("split init: %w", err)
 	}
 	fin, hayMoov := 0, false
 	for _, c := range cs {
@@ -67,37 +67,37 @@ func SepararInit(mp4 []byte) (init, resto []byte, err error) {
 			continue
 		}
 		if c.ini != fin {
-			return nil, nil, errors.New("separar init: ftyp/moov no son contiguos al inicio")
+			return nil, nil, errors.New("split init: ftyp/moov are not contiguous at the start")
 		}
 		fin, hayMoov = c.fin, hayMoov || c.tipo == "moov"
 	}
 	if !hayMoov {
-		return nil, nil, errors.New("separar init: falta la caja moov")
+		return nil, nil, errors.New("split init: missing moov box")
 	}
 	return mp4[:fin], mp4[fin:], nil
 }
 
-// Timescale lee el timescale de la pista (moov/trak/mdia/mdhd, versiones 0 y 1).
+// Timescale reads the track's timescale (moov/trak/mdia/mdhd, versions 0 and 1).
 func Timescale(init []byte) (uint32, error) {
 	b := init
 	for _, tipo := range []string{"moov", "trak", "mdia", "mdhd"} {
 		hs, err := hijos(b, tipo)
 		if err != nil || len(hs) == 0 {
-			return 0, fmt.Errorf("timescale: falta la caja %s (%v)", tipo, err)
+			return 0, fmt.Errorf("timescale: missing %s box (%v)", tipo, err)
 		}
 		b = hs[0]
 	}
-	off := 12 // versión 0: version+flags, creación, modificación
+	off := 12 // version 0: version+flags, creation, modification
 	if len(b) > 0 && b[0] == 1 {
 		off = 20
 	}
 	if len(b) < off+4 {
-		return 0, errors.New("timescale: mdhd corto")
+		return 0, errors.New("timescale: mdhd too short")
 	}
 	return binary.BigEndian.Uint32(b[off:]), nil
 }
 
-// tfdts devuelve los cuerpos de todos los moof/traf/tfdt de seg (comparten memoria con seg).
+// tfdts returns the bodies of all moof/traf/tfdt boxes of seg (they share memory with seg).
 func tfdts(seg []byte) ([][]byte, error) {
 	var r [][]byte
 	moofs, err := hijos(seg, "moof")
@@ -119,35 +119,35 @@ func tfdts(seg []byte) ([][]byte, error) {
 	}
 	for _, t := range r {
 		if len(t) < 8 || (t[0] == 1 && len(t) < 12) {
-			return nil, errors.New("tfdt corto")
+			return nil, errors.New("tfdt too short")
 		}
 	}
 	if len(r) == 0 {
-		return nil, errors.New("falta la caja tfdt")
+		return nil, errors.New("missing tfdt box")
 	}
 	return r, nil
 }
 
-// DesplazarTfdt suma delta (en unidades del timescale) al baseMediaDecodeTime de todos los tfdt
-// del segmento, en sitio. En versión 0 un resultado que no cabe en 32 bits es un error y no se
-// modifica nada.
+// DesplazarTfdt adds delta (in timescale units) to the baseMediaDecodeTime of every tfdt
+// in the segment, in place. In version 0 a result that does not fit in 32 bits is an error and
+// nothing is modified.
 func DesplazarTfdt(seg []byte, delta int64) error {
 	ts, err := tfdts(seg)
 	if err != nil {
-		return fmt.Errorf("desplazar tfdt: %w", err)
+		return fmt.Errorf("shift tfdt: %w", err)
 	}
 	nuevos := make([]int64, len(ts))
-	for i, t := range ts { // se valida todo antes de escribir nada
+	for i, t := range ts { // everything is validated before writing anything
 		v := int64(binary.BigEndian.Uint32(t[4:]))
 		if t[0] == 1 {
 			v = int64(binary.BigEndian.Uint64(t[4:]))
 		}
 		nuevos[i] = v + delta
 		if nuevos[i] < 0 {
-			return errors.New("desplazar tfdt: el resultado sería negativo")
+			return errors.New("shift tfdt: the result would be negative")
 		}
 		if t[0] == 0 && nuevos[i] > 0xffffffff {
-			return errors.New("desplazar tfdt: desbordamiento de tfdt versión 0 (32 bits)")
+			return errors.New("shift tfdt: version 0 tfdt overflow (32 bits)")
 		}
 	}
 	for i, t := range ts {
@@ -160,11 +160,11 @@ func DesplazarTfdt(seg []byte, delta int64) error {
 	return nil
 }
 
-// PrimerTfdt devuelve el baseMediaDecodeTime del primer moof.
+// PrimerTfdt returns the baseMediaDecodeTime of the first moof.
 func PrimerTfdt(seg []byte) (uint64, error) {
 	ts, err := tfdts(seg)
 	if err != nil {
-		return 0, fmt.Errorf("primer tfdt: %w", err)
+		return 0, fmt.Errorf("first tfdt: %w", err)
 	}
 	if ts[0][0] == 1 {
 		return binary.BigEndian.Uint64(ts[0][4:]), nil
@@ -172,12 +172,12 @@ func PrimerTfdt(seg []byte) (uint64, error) {
 	return uint64(binary.BigEndian.Uint32(ts[0][4:])), nil
 }
 
-// SoloFragmentos devuelve una copia de seg con solo las cajas moof y mdat, en su orden:
-// descarta ftyp/moov/styp/sidx/mfra. Es un error que no haya ningún moof.
+// SoloFragmentos returns a copy of seg with only the moof and mdat boxes, in order:
+// it drops ftyp/moov/styp/sidx/mfra. It is an error if there is no moof.
 func SoloFragmentos(seg []byte) ([]byte, error) {
 	cs, err := cajas(seg)
 	if err != nil {
-		return nil, fmt.Errorf("solo fragmentos: %w", err)
+		return nil, fmt.Errorf("fragments only: %w", err)
 	}
 	var r []byte
 	hayMoof := false
@@ -188,7 +188,7 @@ func SoloFragmentos(seg []byte) ([]byte, error) {
 		}
 	}
 	if !hayMoof {
-		return nil, errors.New("solo fragmentos: falta la caja moof")
+		return nil, errors.New("fragments only: missing moof box")
 	}
 	return r, nil
 }
