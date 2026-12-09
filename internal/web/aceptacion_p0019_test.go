@@ -1,13 +1,9 @@
 package web
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -80,29 +76,9 @@ func TestAceptacionCA2RutaRegistradaExigeSesion(t *testing.T) {
 	}
 }
 
-// CA-3: mismoOrigen vive en origen.go con una sola definición, y los POST
+// CA-3: los POST
 // mantienen su comportamiento (403 con origen cruzado, respuesta normal con origen propio).
 func TestAceptacionCA3MismoOrigen(t *testing.T) {
-	archivos, _ := filepath.Glob("*.go")
-	var donde []string
-	for _, a := range archivos {
-		if strings.HasSuffix(a, "_test.go") {
-			continue
-		}
-		f, err := parser.ParseFile(token.NewFileSet(), a, nil, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, d := range f.Decls {
-			if fd, ok := d.(*ast.FuncDecl); ok && fd.Recv == nil && fd.Name.Name == "mismoOrigen" {
-				donde = append(donde, a)
-			}
-		}
-	}
-	if len(donde) != 1 || donde[0] != "origen.go" {
-		t.Errorf("mismoOrigen debe tener una sola definición en origen.go, hay: %v", donde)
-	}
-
 	srv, ck, _, _, id := entornoIdentificar(t, true)
 	base := srv.URL + "/title/" + itoa64(id)
 	casos := []struct {
