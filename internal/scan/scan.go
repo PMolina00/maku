@@ -72,7 +72,7 @@ func escanearRaiz(ctx context.Context, st *store.Store, raiz string, r *Resumen)
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("recorrer %q: %w", raiz, err)
+		return fmt.Errorf("walking %q: %w", raiz, err)
 	}
 	// A root with no videos when there used to be some is usually an unmounted NFS share:
 	// nothing is deleted so the library is not lost.

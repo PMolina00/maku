@@ -7,7 +7,9 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -23,6 +25,36 @@ func entornoBase(t *testing.T) {
 	t.Setenv("MAKU_DIR_DATOS", t.TempDir())
 	t.Setenv("MAKU_RAICES", t.TempDir())
 	t.Setenv("MAKU_ESCUCHAR", "")
+	// Startup requires ffmpeg and ffprobe; hosts without them use a harmless stand-in.
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Setenv("MAKU_FFMPEG", "/bin/true")
+	}
+	if _, err := exec.LookPath("ffprobe"); err != nil {
+		t.Setenv("MAKU_FFPROBE", "/bin/true")
+	}
+}
+
+// Startup fails fast, with a clear message, when ffmpeg or ffprobe is missing.
+func TestArranqueSinFFmpegOFFprobe(t *testing.T) {
+	for _, c := range []struct{ env, nombre string }{{"MAKU_FFMPEG", "ffmpeg"}, {"MAKU_FFPROBE", "ffprobe"}} {
+		t.Run(c.nombre, func(t *testing.T) {
+			entornoBase(t)
+			t.Setenv(c.env, "/nonexistent/"+c.nombre)
+			err := ejecutar(context.Background(), []string{"--escuchar", "127.0.0.1:0"}, nil)
+			if err == nil || !strings.Contains(err.Error(), c.nombre+" not found or not executable") {
+				t.Fatalf("err = %v, want a clear \"not found or not executable\" error", err)
+			}
+		})
+	}
+}
+
+// Without --config and without roots the error points at --config.
+func TestSinConfigSugiereConfig(t *testing.T) {
+	t.Setenv("MAKU_RAICES", "")
+	_, err := cargarConfig(nil)
+	if err == nil || !strings.Contains(err.Error(), "--config") {
+		t.Fatalf("err = %v, want a hint about --config", err)
+	}
 }
 
 // arrancar runs ejecutar and returns the addresses and the result channel.

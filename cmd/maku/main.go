@@ -10,6 +10,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strings"
@@ -62,6 +63,9 @@ func cargarConfig(args []string) (*config.Config, error) {
 
 	cfg, err := config.Cargar(*ruta)
 	if err != nil {
+		if *ruta == "" && errors.Is(err, config.ErrSinRaices) {
+			return nil, fmt.Errorf("loading configuration: %w (pass --config <file> or set MAKU_RAICES)", err)
+		}
 		return nil, fmt.Errorf("loading configuration: %w", err)
 	}
 
@@ -79,6 +83,21 @@ func cargarConfig(args []string) (*config.Config, error) {
 	return cfg, nil
 }
 
+// comprobarHerramientas fails fast when the configured ffmpeg or ffprobe cannot be found or
+// executed, instead of letting scans and playback fail later without a clear cause.
+func comprobarHerramientas(cfg *config.Config) error {
+	for _, h := range []struct{ nombre, ruta, clave string }{
+		{"ffmpeg", cfg.FFmpeg, "ffmpeg"},
+		{"ffprobe", cfg.FFprobe, "ffprobe"},
+	} {
+		if _, err := exec.LookPath(h.ruta); err != nil {
+			return fmt.Errorf("%s not found or not executable (%q): install ffmpeg or set %q in the configuration file (or MAKU_%s): %w",
+				h.nombre, h.ruta, h.clave, strings.ToUpper(h.clave), err)
+		}
+	}
+	return nil
+}
+
 // ejecutar is run with an optional hook that receives the actual addresses
 // once the listeners are open and the signals registered.
 func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error {
@@ -87,6 +106,10 @@ func ejecutar(ctx context.Context, args []string, listo func([]net.Addr)) error 
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
+		return err
+	}
+
+	if err := comprobarHerramientas(cfg); err != nil {
 		return err
 	}
 
